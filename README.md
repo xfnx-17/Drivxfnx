@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="branding/store/drivxfnx-play-store-512.png" alt="Drivxfnx logo" width="160" height="160">
+</p>
+
 # Drivxfnx
 
 Android Auto receiver app with synced lyrics: turns an Android tablet or car head unit
