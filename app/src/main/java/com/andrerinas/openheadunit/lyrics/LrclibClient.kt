@@ -40,7 +40,7 @@ class LrclibClient(private val baseUrl: String = "https://lrclib.net/api") {
             conn.connectTimeout = TIMEOUT_MS
             conn.readTimeout = TIMEOUT_MS
             // LRCLIB asks clients to identify themselves.
-            conn.setRequestProperty("User-Agent", "MyLink/${BuildConfig.VERSION_NAME}")
+            conn.setRequestProperty("User-Agent", "Drivxfnx/${BuildConfig.VERSION_NAME}")
             return when (val code = conn.responseCode) {
                 200 -> conn.inputStream.bufferedReader().use { it.readText() }
                 404 -> null

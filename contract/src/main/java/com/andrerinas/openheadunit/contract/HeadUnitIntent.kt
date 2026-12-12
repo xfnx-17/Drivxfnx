@@ -12,7 +12,7 @@ import android.view.KeyEvent
  */
 
 object HeadUnit {
-    const val packageName = "com.mylink.headunit"
+    const val packageName = "com.xfnx.drivxfnx"
 }
 
 class KeyIntent(event: KeyEvent): Intent(action) {

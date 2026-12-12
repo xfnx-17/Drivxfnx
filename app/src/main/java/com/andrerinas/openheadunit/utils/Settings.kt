@@ -295,7 +295,7 @@ class Settings(private val context: Context) {
         get() = prefs.getStringSet(KEY_NAVIGATION_UPDATE_SHARE_PACKAGES, null)?.toSet() ?: emptySet()
         set(value) { prefs.edit().putStringSet(KEY_NAVIGATION_UPDATE_SHARE_PACKAGES, value).apply() }
 
-    // --- MyLink lyrics ---
+    // --- Drivxfnx lyrics ---
     /** 0 = off, 1 = current line, 2 = current + next line. */
     var lyricsMode: Int
         get() = prefs.getInt(KEY_LYRICS_MODE, LYRICS_MODE_CURRENT)
@@ -2441,10 +2441,10 @@ class Settings(private val context: Context) {
 
         /** SharedPreferences key; also used by [com.andrerinas.openheadunit.aap.AapService] for change listener. */
         const val KEY_SYNC_MEDIA_SESSION_AA_METADATA = "sync-media-session-aa-metadata"
-        const val KEY_LYRICS_MODE = "mylink-lyrics-mode"
-        const val KEY_LYRICS_POSITION = "mylink-lyrics-position"
-        const val KEY_LYRICS_OFFSET_MS = "mylink-lyrics-offset-ms"
-        const val KEY_LYRICS_VISIBLE = "mylink-lyrics-visible"
+        const val KEY_LYRICS_MODE = "drivxfnx-lyrics-mode"
+        const val KEY_LYRICS_POSITION = "drivxfnx-lyrics-position"
+        const val KEY_LYRICS_OFFSET_MS = "drivxfnx-lyrics-offset-ms"
+        const val KEY_LYRICS_VISIBLE = "drivxfnx-lyrics-visible"
         const val LYRICS_MODE_OFF = 0
         const val LYRICS_MODE_CURRENT = 1
         const val LYRICS_MODE_TWO_LINES = 2

@@ -222,7 +222,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private var activityFullscreenOverride: Settings.FullscreenMode? = null
     private var touchOverlayView: OverlayTouchView? = null
     private var nightOverlay: NightProjectionOverlay? = null
-    private var lyricsStrip: LyricsStripView? = null // MyLink lyrics
+    private var lyricsStrip: LyricsStripView? = null // Drivxfnx lyrics
     /** True while the night overlay is up because "Night overlay while locked" put it up. */
     private var lockedUnitOwnsOverlay = false
 
@@ -1412,7 +1412,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
             }
 
         container.addView(overlayView)
-        // MyLink lyrics: above Android Auto's touch layer, below the night overlay and dimmer.
+        // Drivxfnx lyrics: above Android Auto's touch layer, below the night overlay and dimmer.
         lyricsStrip = LyricsStripView(this) { out -> lyricsPictureBounds(container, out) }.also {
             container.addView(it, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -1587,7 +1587,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
     override fun onResume() {
         super.onResume()
-        lyricsStrip?.reloadSettings() // MyLink lyrics: pick up changes saved in Settings
+        lyricsStrip?.reloadSettings() // Drivxfnx lyrics: pick up changes saved in Settings
         isForeground = true
         userLeftDeliberately = false
         userMovedToHome = false
@@ -2781,7 +2781,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
         // 2. Legacy Touch handling for older devices (API < 19), moved into the overlay's frame for mapRemote.
         if (RemoteTouchPolicy.sentFromDispatch(Build.VERSION.SDK_INT) &&
-            lyricsStrip?.consumesTouchAt(ev.x, ev.y) != true // MyLink lyrics: the strip keeps its touches
+            lyricsStrip?.consumesTouchAt(ev.x, ev.y) != true // Drivxfnx lyrics: the strip keeps its touches
         ) {
             val local = MotionEvent.obtain(ev)
             local.offsetLocation(-overlayOrigin[0].toFloat(), -overlayOrigin[1].toFloat())
@@ -2796,7 +2796,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         }
     }
 
-    /** MyLink lyrics: the Android Auto picture's on-screen bounds, in [container]'s coordinates. */
+    /** Drivxfnx lyrics: the Android Auto picture's on-screen bounds, in [container]'s coordinates. */
     private fun lyricsPictureBounds(container: View, out: android.graphics.Rect): Boolean {
         if (!::projectionView.isInitialized) return false
         val view = projectionView as? View ?: return false

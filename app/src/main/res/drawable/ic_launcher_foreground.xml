@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drivxfnx · concept 2 "Road to sound wave" · foreground layer.
+     108x108 dp canvas; all artwork sits inside the central 66 dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+        <!-- lane dashes -->
+        <path
+            android:fillColor="#FFF3F5F8"
+            android:pathData="M25,50 h4 a4,4 0 0 1 0,8 h-4 a4,4 0 0 1 0,-8 z" />
+        <path
+            android:fillColor="#FFF3F5F8"
+            android:pathData="M41,50 h4 a4,4 0 0 1 0,8 h-4 a4,4 0 0 1 0,-8 z" />
+        <!-- sound-wave bars (accent) -->
+        <path
+            android:fillColor="#FFFF6B2C"
+            android:pathData="M53,48 a4,4 0 0 1 8,0 v12 a4,4 0 0 1 -8,0 z" />
+        <path
+            android:fillColor="#FFFF6B2C"
+            android:pathData="M65,37 a4,4 0 0 1 8,0 v34 a4,4 0 0 1 -8,0 z" />
+        <path
+            android:fillColor="#FFFF6B2C"
+            android:pathData="M77,44 a4,4 0 0 1 8,0 v20 a4,4 0 0 1 -8,0 z" />
+    </group>
+</vector>

@@ -87,9 +87,9 @@ sealed class SettingItem {
         val stepSize: Float,
         /** The text the (?) opens. */
         @StringRes val helpResId: Int? = null,
-        /** MyLink: snap to [stepSize] exactly instead of the default 100 positions. */
+        /** Drivxfnx: snap to [stepSize] exactly instead of the default 100 positions. */
         val exactSteps: Boolean = false,
-        /** MyLink: label for a value; when null the label is the whole number plus the old suffix. */
+        /** Drivxfnx: label for a value; when null the label is the whole number plus the old suffix. */
         val format: ((Float) -> String)? = null,
         val onValueChanged: (Float) -> Unit
     ) : SettingItem()

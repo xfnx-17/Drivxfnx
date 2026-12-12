@@ -85,9 +85,9 @@ object UpdateChecker {
     private const val TAG = "UpdateChecker"
 
     /**
-     * MyLink: update checks are off. The release URLs below belong to the upstream
+     * Drivxfnx: update checks are off. The release URLs below belong to the upstream
      * Open Headunit project, whose APKs are a different app (different applicationId).
-     * Point them at MyLink's own releases before turning this back on.
+     * Point them at Drivxfnx's own releases before turning this back on.
      */
     const val ENABLED = false
     private const val GITHUB_RELEASES_API = "https://api.github.com/repos/andreknieriem/open-headunit/releases?per_page=5"
@@ -109,7 +109,7 @@ object UpdateChecker {
     }
 
     suspend fun check(context: Context): Result<UpdateInfo> = withContext(Dispatchers.IO) {
-        if (!ENABLED) return@withContext Result.failure(IllegalStateException("Update checks are disabled in MyLink"))
+        if (!ENABLED) return@withContext Result.failure(IllegalStateException("Update checks are disabled in Drivxfnx"))
         try {
             val url = URL(GITHUB_RELEASES_API)
             val conn = (url.openConnection() as HttpURLConnection).apply {

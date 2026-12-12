@@ -26,7 +26,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * MyLink lyrics strip: a pill over the Android Auto picture with a show/hide button at its
+ * Drivxfnx lyrics strip: a pill over the Android Auto picture with a show/hide button at its
  * right end.
  *
  * - Full-screen but not clickable itself, so touches outside the pill and button fall
@@ -72,7 +72,7 @@ class LyricsStripView(
     }
 
     private val toggle = ImageButton(context).apply {
-        setImageResource(R.drawable.ic_mylink_lyrics)
+        setImageResource(R.drawable.ic_drivxfnx_lyrics)
         contentDescription = context.getString(R.string.lyrics_toggle)
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL

@@ -2210,7 +2210,7 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // --- MyLink lyrics ---
+        // --- Drivxfnx lyrics ---
         items.add(SettingItem.SubHeader("lyricsHeader", R.string.lyrics_settings))
         items.add(SettingItem.SegmentedButtonSettingEntry(
             stableId = "lyricsMode",
@@ -3418,7 +3418,7 @@ class SettingsFragment : Fragment() {
             onClick = { /* Read only */ }
         ))
 
-        // MyLink: hidden while UpdateChecker.ENABLED is false (it points at the upstream project).
+        // Drivxfnx: hidden while UpdateChecker.ENABLED is false (it points at the upstream project).
         if (UpdateChecker.ENABLED) items.add(SettingItem.SettingEntry(
             stableId = "check_for_updates",
             nameResId = R.string.check_for_updates,

@@ -698,7 +698,7 @@ class AapService : Service() {
 
     private fun onAaPresentationClosed(session: AaPresentationSession) {
         if (!isDestroying && aaPresentationSession === session) clearAaPresentationMetadata()
-        LyricsRepository.reset() // MyLink lyrics
+        LyricsRepository.reset() // Drivxfnx lyrics
         // Keep the last playback state until onDisconnected records resume intent. A new
         // session resets it on its first update even if that state-flow emission was skipped.
     }
@@ -720,7 +720,7 @@ class AapService : Service() {
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData, session: AaPresentationSession) {
         if (!acceptPresentationSession(session)) return
         lastAaMediaMetadata = meta
-        // MyLink lyrics: independent of the media-session sync setting below.
+        // Drivxfnx lyrics: independent of the media-session sync setting below.
         LyricsRepository.onTrack(
             meta.song, meta.artist, meta.album,
             if (meta.hasDurationSeconds()) meta.durationSeconds.protoUint32ToLong().toInt() else null,
@@ -737,7 +737,7 @@ class AapService : Service() {
             lastAaPlaybackPositionMs = status.playbackSeconds.protoUint32ToLong() * 1000L
         }
         val isPlayingFromStatus = resolveIsPlayingFromStatus(status)
-        LyricsRepository.onPlayback( // MyLink lyrics
+        LyricsRepository.onPlayback( // Drivxfnx lyrics
             if (status.hasPlaybackSeconds()) status.playbackSeconds.protoUint32ToLong() * 1000L else null,
             isPlayingFromStatus,
         )
@@ -3869,7 +3869,7 @@ class AapService : Service() {
         mediaNotification.cancel()
         commManager.onAaMediaMetadata = null
         commManager.onAaPlaybackStatus = null
-        LyricsRepository.reset() // MyLink lyrics
+        LyricsRepository.reset() // Drivxfnx lyrics
         commManager.onAaPresentationClosed = null
         Esp32RelaySession.onProjectionRecordFailed = null
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)

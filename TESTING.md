@@ -1,6 +1,6 @@
-# Testing MyLink without a head unit (emulator + phone over Wi-Fi protocol)
+# Testing Drivxfnx without a head unit (emulator + phone over Wi-Fi protocol)
 
-This runs a full Android Auto session from a real phone into MyLink running in the
+This runs a full Android Auto session from a real phone into Drivxfnx running in the
 Android Studio emulator. The phone's Android Auto "head unit server" listens on TCP
 port 5277; `adb forward` exposes that port on the PC, and the emulator reaches the PC
 at the special address `10.0.2.2`.
@@ -30,11 +30,11 @@ Device names below are examples; check yours with `adb devices`
    ```
    "%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe" -avd Pixel_4
    ```
-2. Install / update MyLink on the emulator:
+2. Install / update Drivxfnx on the emulator:
    ```
-   adb -s emulator-5554 install -r app\build\outputs\apk\github\debug\com.mylink.headunit_4.2.0_debug.apk
+   adb -s emulator-5554 install -r app\build\outputs\apk\github\debug\com.xfnx.drivxfnx_4.2.0_debug.apk
    ```
-3. In MyLink on the emulator (first time only): **Settings → Wireless Connection →
+3. In Drivxfnx on the emulator (first time only): **Settings → Wireless Connection →
    Wireless Mode → Headunit Server → Save**.
    The default (Native) keeps trying Wi-Fi Direct, which the emulator can't do.
 4. Phone: Android Auto settings → **⋮** → **Start head unit server**.
@@ -43,7 +43,7 @@ Device names below are examples; check yours with `adb devices`
    adb -s <PHONE_SERIAL> forward tcp:5277 tcp:5277
    adb -s <PHONE_SERIAL> forward --list
    ```
-6. Tell MyLink to connect. The `headunit://connect` link connects straight to
+6. Tell Drivxfnx to connect. The `headunit://connect` link connects straight to
    `<ip>:5277`, whatever the Wireless Mode setting is:
    ```
    adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d "headunit://connect?ip=10.0.2.2"
@@ -54,7 +54,7 @@ Device names below are examples; check yours with `adb devices`
 
 Lyrics come from LRCLIB (lrclib.net), so the emulator/head unit needs internet.
 
-### Settings (MyLink → Settings → Audio → Lyrics, then **Save**)
+### Settings (Drivxfnx → Settings → Audio → Lyrics, then **Save**)
 
 - **Lyrics**: Off / Current line (default) / Two lines (next line dimmed).
 - **Lyrics position**: Media card (default, inside the left music card) / Top centre /
@@ -96,7 +96,7 @@ Changes apply when you return to the projection screen.
 
 ## Troubleshooting
 
-- After reinstalling MyLink, stop and restart the head unit server on the phone
+- After reinstalling Drivxfnx, stop and restart the head unit server on the phone
   (or force-stop Android Auto). Otherwise the phone accepts the connection but never
   answers; logcat shows `Handshake: no peer bytes arrived before the opening version
   deadline`.
