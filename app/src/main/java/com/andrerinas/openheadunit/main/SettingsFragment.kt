@@ -3368,7 +3368,8 @@ class SettingsFragment : Fragment() {
             onClick = { /* Read only */ }
         ))
 
-        items.add(SettingItem.SettingEntry(
+        // MyLink: hidden while UpdateChecker.ENABLED is false (it points at the upstream project).
+        if (UpdateChecker.ENABLED) items.add(SettingItem.SettingEntry(
             stableId = "check_for_updates",
             nameResId = R.string.check_for_updates,
             value = getString(R.string.check_for_updates_description),
