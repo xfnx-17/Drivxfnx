@@ -2050,4 +2050,8 @@
     <string name="home_action_connect_carplay_usb">Sprawdź połączenie USB</string>
     <string name="carplay_connecting">Łączenie z Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Zamknąć Apple CarPlay?</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">Pokazuje zsynchronizowany tekst utworu odtwarzanego w telefonie na małym pasku nad Android Auto. Teksty pochodzą z LRCLIB (lrclib.net), więc to urządzenie potrzebuje internetu. Dwie linie pokazuje też następną linię, przyciemnioną.</string>
+    <string name="lyrics_position_help">Gdzie znajduje się pasek tekstu. Karta multimediów umieszcza go w pustej górnej części karty muzyki po lewej stronie podzielonego ekranu. Pozycje skalują się z rozmiarem ekranu.</string>
+    <string name="lyrics_offset_help">Przesuń każdą linię później (+) lub wcześniej (−), jeśli tekst pojawia się przed lub po zaśpiewaniu. Co 0,1 sekundy.</string>
 </resources>

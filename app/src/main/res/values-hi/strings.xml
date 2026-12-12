@@ -2095,4 +2095,8 @@
     <string name="home_action_connect_carplay_usb">USB कनेक्शन जांचें</string>
     <string name="carplay_connecting">Apple CarPlay से कनेक्ट हो रहा है…</string>
     <string name="exit_dialog_title_carplay">Apple CarPlay से बाहर निकलें?</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">फ़ोन पर चल रहे गाने के सिंक किए गए बोल Android Auto के ऊपर एक छोटी पट्टी में दिखाता है। बोल LRCLIB (lrclib.net) से आते हैं, इसलिए इस यूनिट को इंटरनेट चाहिए। दो पंक्तियाँ अगली पंक्ति भी हल्के रंग में दिखाता है।</string>
+    <string name="lyrics_position_help">बोल की पट्टी कहाँ दिखे। मीडिया कार्ड इसे स्प्लिट स्क्रीन में बाईं ओर के संगीत कार्ड के खाली ऊपरी भाग में रखता है। स्थिति स्क्रीन के आकार के अनुसार बदलती है।</string>
+    <string name="lyrics_offset_help">अगर बोल गाए जाने से पहले या बाद में दिखें, तो हर पंक्ति को बाद में (+) या पहले (−) करें। 0.1 सेकंड के चरणों में।</string>
 </resources>

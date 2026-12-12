@@ -2079,4 +2079,8 @@
     <string name="home_action_connect_carplay_usb">Перевірити USB-підключення</string>
     <string name="carplay_connecting">Підключення до Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Вийти з Apple CarPlay?</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">Показує синхронізований текст пісні, що грає на телефоні, у невеликій смузі над Android Auto. Тексти беруться з LRCLIB (lrclib.net), тому пристрою потрібен інтернет. «Два рядки» також показує наступний рядок, приглушено.</string>
+    <string name="lyrics_position_help">Де розташована смуга з текстом. «Картка медіа» розміщує її в порожній верхній частині музичної картки ліворуч на розділеному екрані. Позиції масштабуються під розмір екрана.</string>
+    <string name="lyrics_offset_help">Зсуньте кожен рядок пізніше (+) або раніше (−), якщо текст з’являється до або після співу. Крок 0,1 секунди.</string>
 </resources>

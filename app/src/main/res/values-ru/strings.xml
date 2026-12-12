@@ -2089,4 +2089,8 @@ Drivxfnx предоставляется «как есть» без каких-л
     <string name="home_action_connect_carplay_usb">Проверить USB-подключение</string>
     <string name="carplay_connecting">Подключение к Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Выйти из Apple CarPlay?</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">Показывает синхронизированный текст песни, играющей на телефоне, в небольшой полосе поверх Android Auto. Тексты берутся из LRCLIB (lrclib.net), поэтому устройству нужен интернет. «Две строки» также показывает следующую строку, приглушённо.</string>
+    <string name="lyrics_position_help">Где находится полоса с текстом. «Карточка медиа» помещает её в пустую верхнюю часть музыкальной карточки слева на разделённом экране. Позиции масштабируются под размер экрана.</string>
+    <string name="lyrics_offset_help">Сдвиньте каждую строку позже (+) или раньше (−), если текст появляется до или после пения. Шаг 0,1 секунды.</string>
 </resources>

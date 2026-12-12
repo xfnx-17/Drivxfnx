@@ -2030,4 +2030,8 @@
     <string name="home_action_connect_carplay_usb">USB კავშირის შემოწმება</string>
     <string name="carplay_connecting">Apple CarPlay-თან დაკავშირება…</string>
     <string name="exit_dialog_title_carplay">გამოვიდეთ Apple CarPlay-დან?</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">აჩვენებს ტელეფონზე მიმდინარე სიმღერის სინქრონიზებულ ტექსტს პატარა ზოლში Android Auto-ს ზემოთ. ტექსტები მოდის LRCLIB-დან (lrclib.net), ამიტომ ამ მოწყობილობას ინტერნეტი სჭირდება. ორი ხაზი შემდეგ ხაზსაც აჩვენებს, მკრთალად.</string>
+    <string name="lyrics_position_help">სად არის ტექსტის ზოლი. მედია ბარათი მას ათავსებს გაყოფილი ეკრანის მარცხენა მუსიკის ბარათის ცარიელ ზედა ნაწილში. პოზიციები ეკრანის ზომას ერგება.</string>
+    <string name="lyrics_offset_help">გადაწიეთ ყოველი ხაზი გვიან (+) ან ადრე (−), თუ ტექსტი სიმღერამდე ან მის შემდეგ ჩნდება. 0,1 წამის ბიჯით.</string>
 </resources>

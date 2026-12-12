@@ -2047,4 +2047,8 @@
     <string name="home_action_connect_carplay_usb">检查 USB 连接</string>
     <string name="carplay_connecting">正在连接 Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">退出 Apple CarPlay？</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">在 Android Auto 上方的小条中显示手机上正在播放歌曲的同步歌词。歌词来自 LRCLIB (lrclib.net)，因此本设备需要联网。“两行”还会以较暗的颜色显示下一行。</string>
+    <string name="lyrics_position_help">歌词条的位置。“媒体卡片”会把它放在分屏左侧音乐卡片上方的空白处。位置会随屏幕尺寸缩放。</string>
+    <string name="lyrics_offset_help">如果歌词早于或晚于演唱出现，可将每一行推迟 (+) 或提前 (−)。每次调整 0.1 秒。</string>
 </resources>

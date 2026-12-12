@@ -2052,4 +2052,8 @@
     <string name="device_specific_lynk_co_wifi">WLAN für diese Headunit beheben</string>
     <string name="device_specific_lynk_co_wifi_summary">Ermöglicht der App die Nutzung des internen WLANs der Headunit.</string>
     <string name="device_specific_lynk_co_wifi_help">Nur auf Lynk &amp; Co 09 getestet.</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">Zeigt synchronisierte Liedtexte zum Song auf dem Telefon in einer kleinen Leiste über Android Auto. Die Texte stammen von LRCLIB (lrclib.net), daher braucht dieses Gerät Internet. Zwei Zeilen zeigt zusätzlich die nächste Zeile, abgedunkelt.</string>
+    <string name="lyrics_position_help">Wo die Liedtext-Leiste sitzt. Medienkarte legt sie in den leeren oberen Teil der Musikkarte links im geteilten Bildschirm. Die Positionen passen sich der Bildschirmgröße an.</string>
+    <string name="lyrics_offset_help">Verschiebt jede Zeile später (+) oder früher (−), wenn der Text vor oder nach dem Gesang erscheint. In Schritten von 0,1 Sekunden.</string>
 </resources>

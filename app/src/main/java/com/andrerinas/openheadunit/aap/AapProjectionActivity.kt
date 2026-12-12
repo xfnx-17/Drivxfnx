@@ -2780,13 +2780,14 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         }
 
         // 2. Legacy Touch handling for older devices (API < 19), moved into the overlay's frame for mapRemote.
-        if (RemoteTouchPolicy.sentFromDispatch(Build.VERSION.SDK_INT) &&
-            lyricsStrip?.consumesTouchAt(ev.x, ev.y) != true // Drivxfnx lyrics: the strip keeps its touches
-        ) {
-            val local = MotionEvent.obtain(ev)
-            local.offsetLocation(-overlayOrigin[0].toFloat(), -overlayOrigin[1].toFloat())
-            sendTouchEvent(local)
-            local.recycle()
+        if (RemoteTouchPolicy.sentFromDispatch(Build.VERSION.SDK_INT)) {
+            // Drivxfnx lyrics: the strip keeps its touches.
+            if (lyricsStrip?.consumesTouchAt(ev.x, ev.y) != true) {
+                val local = MotionEvent.obtain(ev)
+                local.offsetLocation(-overlayOrigin[0].toFloat(), -overlayOrigin[1].toFloat())
+                sendTouchEvent(local)
+                local.recycle()
+            }
         }
 
         try {

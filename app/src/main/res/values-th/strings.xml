@@ -2098,4 +2098,8 @@
     <string name="home_action_connect_carplay_usb">ตรวจสอบการเชื่อมต่อ USB</string>
     <string name="carplay_connecting">กำลังเชื่อมต่อ Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">ออกจาก Apple CarPlay?</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">แสดงเนื้อเพลงแบบซิงก์ของเพลงที่เล่นบนโทรศัพท์ในแถบเล็กๆ เหนือ Android Auto เนื้อเพลงมาจาก LRCLIB (lrclib.net) เครื่องนี้จึงต้องใช้อินเทอร์เน็ต แบบสองบรรทัดจะแสดงบรรทัดถัดไปแบบจางด้วย</string>
+    <string name="lyrics_position_help">ตำแหน่งของแถบเนื้อเพลง การ์ดสื่อจะวางไว้ในส่วนบนที่ว่างของการ์ดเพลงทางซ้ายของหน้าจอแบ่ง ตำแหน่งจะปรับตามขนาดหน้าจอ</string>
+    <string name="lyrics_offset_help">เลื่อนทุกบรรทัดให้ช้าลง (+) หรือเร็วขึ้น (−) หากเนื้อเพลงขึ้นก่อนหรือหลังการร้อง ปรับครั้งละ 0.1 วินาที</string>
 </resources>

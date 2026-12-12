@@ -2044,4 +2044,8 @@
     <string name="home_action_connect_carplay_usb">USB bağlantısını kontrol et</string>
     <string name="carplay_connecting">Apple CarPlay\'e bağlanılıyor…</string>
     <string name="exit_dialog_title_carplay">Apple CarPlay\'den çıkılsın mı?</string>
+    <!-- Drivxfnx lyrics -->
+    <string name="lyrics_mode_help">Telefonda çalan şarkının senkronize sözlerini Android Auto üzerinde küçük bir şeritte gösterir. Sözler LRCLIB (lrclib.net) kaynağından gelir, bu yüzden bu ünitenin internete ihtiyacı vardır. İki satır, sonraki satırı da soluk gösterir.</string>
+    <string name="lyrics_position_help">Söz şeridinin konumu. Medya kartı, onu bölünmüş ekranın solundaki müzik kartının boş üst kısmına yerleştirir. Konumlar ekran boyutuna göre ölçeklenir.</string>
+    <string name="lyrics_offset_help">Sözler söylenmeden önce veya sonra görünüyorsa her satırı daha geç (+) veya daha erken (−) kaydırın. 0,1 saniyelik adımlarla.</string>
 </resources>
