@@ -9,6 +9,7 @@ plugins {
 
 android {
     compileSdk = 36
+    buildToolsVersion = "36.1.0"
     ndkVersion = "29.0.14206865"
     namespace = "com.andrerinas.openheadunit"
 
