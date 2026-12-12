@@ -25,6 +25,11 @@ class LrclibClient(
     private val context: Context?,
     private val baseUrl: String = "https://lrclib.net/api",
 ) {
+    /**
+     * The network each request is bound to (e.g. Bluetooth tethering), or null for the system
+     * default. Asked per request, so a network that comes up mid-session is used at once.
+     */
+    var networkProvider: (() -> android.net.Network?)? = null
 
     /** Exact lookup. Returns null when LRCLIB has no entry (HTTP 404) or the artist is unknown. */
     fun get(track: String, artist: String, album: String?, durationSec: Int?): LyricsCandidate? {
@@ -50,7 +55,9 @@ class LrclibClient(
 
     private fun request(path: String, params: List<Pair<String, String>>): String? {
         val query = params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
-        val conn = URL("$baseUrl$path?$query").openConnection() as HttpURLConnection
+        val url = URL("$baseUrl$path?$query")
+        val network = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) networkProvider?.invoke() else null
+        val conn = (network?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
         try {
             if (conn is HttpsURLConnection && context != null) {
                 ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }

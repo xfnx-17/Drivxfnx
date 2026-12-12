@@ -105,6 +105,27 @@ Changes apply when you return to the projection screen.
 - Debug log: Settings → Debug → Log Level → Verbose, reproduce the problem, then
   Settings → **Export Logs**. A copy is saved as `Download/Drivxfnx-log-<time>.txt`.
 
+## Lyrics over Bluetooth (Native wireless + head unit hotspot)
+
+In Native wireless on the head unit's own hotspot, the unit has no internet. The phone can
+share its mobile data over Bluetooth tethering; Drivxfnx sends lyrics requests over whichever
+network Android has checked reaches the internet.
+
+Phone:
+1. Settings → Network & internet → Hotspot & tethering → **Bluetooth tethering** on.
+
+Head unit:
+1. Pair the phone with the head unit's **Android** Bluetooth (Android Settings → Bluetooth),
+   not only with the car Bluetooth module/app.
+2. Tap the gear next to the phone → turn on **Internet access**.
+   Shortcut: Drivxfnx Settings → Audio → Lyrics → **Bluetooth settings**, or tap the lyrics
+   pill while it says "No internet".
+3. Check: long-press 🎵 → the second line says **"Internet via Bluetooth"**.
+
+If it never works: export the log and look for `Bluetooth PAN check:`. "PAN profile NOT
+supported" means this unit's Android Bluetooth can't do tethering (some units run car
+Bluetooth on a separate module that Android doesn't control).
+
 ## Troubleshooting
 
 - After reinstalling Drivxfnx, stop and restart the head unit server on the phone

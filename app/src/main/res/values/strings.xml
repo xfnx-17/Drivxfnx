@@ -2199,7 +2199,7 @@
     <string name="lyrics_status_plain">Plain lyrics only (not synced): %1$s</string>
     <string name="lyrics_status_instrumental">Instrumental: %1$s</string>
     <string name="lyrics_status_no_match">No match for %1$s</string>
-    <string name="lyrics_status_no_internet">No internet. Connect this unit to Wi-Fi or a phone hotspot.</string>
+    <string name="lyrics_status_no_internet">Lyrics need internet.</string>
     <string name="lyrics_status_timeout">Lyrics server not responding (timeout)</string>
     <string name="lyrics_status_clock">Connection/TLS error: check date/time (this unit says %1$s)</string>
     <string name="lyrics_status_tls">Connection/TLS error (check date/time)</string>
@@ -2219,4 +2219,17 @@
     <string name="stall_hint_generic">Try again, or save the debug log and send it.</string>
     <!-- Drivxfnx: debug log copy -->
     <string name="debug_log_saved_public">Debug log also saved to Download/%1$s</string>
+    <!-- Drivxfnx: which network lyrics use -->
+    <string name="lyrics_net_via">Internet via %1$s</string>
+    <string name="lyrics_net_bluetooth">Bluetooth</string>
+    <string name="lyrics_net_cellular">mobile data</string>
+    <string name="lyrics_net_ethernet">Ethernet</string>
+    <string name="lyrics_net_wifi">Wi-Fi</string>
+    <string name="lyrics_net_vpn">VPN</string>
+    <string name="lyrics_net_other">a network</string>
+    <string name="lyrics_net_none">No internet: turn on Bluetooth tethering on your phone and enable \"Internet access\" for it on this unit. Tap to open Bluetooth settings.</string>
+    <string name="lyrics_net_bt_no_internet">Bluetooth is connected but has no internet yet: check Bluetooth tethering on the phone. Tap to open Bluetooth settings.</string>
+    <string name="lyrics_open_bluetooth">Bluetooth settings</string>
+    <string name="lyrics_open_bluetooth_value">Enable \"Internet access\" for your phone (lyrics over Bluetooth tethering)</string>
+    <string name="lyrics_bluetooth_settings_missing">This unit has no Bluetooth settings screen to open</string>
 </resources>

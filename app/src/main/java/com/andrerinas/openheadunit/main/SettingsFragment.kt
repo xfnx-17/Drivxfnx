@@ -2260,6 +2260,17 @@ class SettingsFragment : Fragment() {
             value = lyricsStatusLine(),
             onClick = { updateSettingsList() }
         ))
+        // One tap to where the phone's "Internet access" (Bluetooth tethering) switch is.
+        items.add(SettingItem.SettingEntry(
+            stableId = "lyricsBluetooth",
+            nameResId = R.string.lyrics_open_bluetooth,
+            value = getString(R.string.lyrics_open_bluetooth_value),
+            onClick = {
+                if (!com.andrerinas.openheadunit.lyrics.LyricsNetworks.openBluetoothSettings(requireContext())) {
+                    ToastUtils.showToast(requireContext(), getString(R.string.lyrics_bluetooth_settings_missing), Toast.LENGTH_LONG, force = true)
+                }
+            }
+        ))
 
         items.add(SettingItem.ToggleSettingEntry(
             stableId = "autoResumePlaybackOnReconnect",
@@ -5957,7 +5968,7 @@ class SettingsFragment : Fragment() {
 
     private fun lyricsStatusLine(): String {
         val ctx = requireContext()
-        val text = com.andrerinas.openheadunit.lyrics.LyricsRepository.statusText(ctx)
+        val text = com.andrerinas.openheadunit.lyrics.LyricsRepository.statusWithNetwork(ctx)
         val at = com.andrerinas.openheadunit.lyrics.LyricsRepository.stateChangedAtMs
         return if (at == 0L) text
             else getString(R.string.lyrics_status_at, text, java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(at)))

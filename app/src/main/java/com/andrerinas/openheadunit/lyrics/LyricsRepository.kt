@@ -52,7 +52,23 @@ object LyricsRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var appContext: Context? = null
-    private val client by lazy { LrclibClient(appContext) }
+    private val client by lazy {
+        LrclibClient(appContext).apply {
+            // Bind each request to a network that really reaches the internet (e.g. Bluetooth
+            // tethering), not the head unit's own WiFi/hotspot used by Android Auto.
+            networkProvider = {
+                appContext?.let { ctx ->
+                    val picked = LyricsNetworks.pick(ctx)
+                    lastNetwork = picked?.second
+                    picked?.first
+                }
+            }
+        }
+    }
+
+    /** The network the last lookup was sent over, or null (system default / none found). */
+    @Volatile var lastNetwork: LyricsNetworkPolicy.Transport? = null
+        private set
     private val clock = PlaybackClock()
     private val lock = Any()
 
@@ -74,7 +90,10 @@ object LyricsRepository {
 
     /** Call once with any context; the application context is kept (TLS setup for old Android, strings). */
     fun init(context: Context) {
-        if (appContext == null) appContext = context.applicationContext
+        if (appContext != null) return
+        appContext = context.applicationContext
+        // So a log shows whether Bluetooth tethering can work on this unit at all.
+        LyricsNetworks.logPanSupport(context.applicationContext)
     }
 
     /** New now-playing info from the phone. Ignored if it's the same song. */
@@ -165,6 +184,23 @@ object LyricsRepository {
     /** One line describing the current state, for the strip (long-press) and Settings. */
     fun statusText(context: Context): String = statusText(context, _state.value)
 
+    /** Status plus which network lyrics use, e.g. "Found 38 lines… · Internet via Bluetooth". */
+    fun statusWithNetwork(context: Context, state: LyricsState = _state.value): String =
+        statusText(context, state) + "\n" + networkLine(context)
+
+    /** True when the advice is to turn on Bluetooth tethering (so a tap can open Bluetooth settings). */
+    fun needsTethering(context: Context): Boolean = LyricsNetworks.pick(context) == null
+
+    fun networkLine(context: Context): String {
+        val all = LyricsNetworks.snapshot(context)
+        val picked = LyricsNetworkPolicy.pick(all)
+        return when {
+            picked != null -> context.getString(R.string.lyrics_net_via, LyricsNetworks.label(context, picked.transport))
+            LyricsNetworkPolicy.bluetoothWithoutInternet(all) -> context.getString(R.string.lyrics_net_bt_no_internet)
+            else -> context.getString(R.string.lyrics_net_none)
+        }
+    }
+
     fun statusText(context: Context, state: LyricsState): String = when (state) {
         LyricsState.Idle -> context.getString(R.string.lyrics_status_no_song)
         is LyricsState.NoTitle -> context.getString(R.string.lyrics_status_no_title)
@@ -207,6 +243,7 @@ object LyricsRepository {
         }
     } catch (e: Exception) {
         val kind = LyricsFailure.classify(e, System.currentTimeMillis())
+        appContext?.let { AppLog.i("$TAG: networks at failure: ${LyricsNetworks.describe(LyricsNetworks.snapshot(it))}") }
         val detail = if (e is LrclibHttpException) e.code.toString() else e.javaClass.simpleName
         AppLog.w("$TAG: lookup failed for $track: $kind (${e.javaClass.name}: ${e.message})")
         LyricsState.Failed(track, kind, detail, willRetry)

@@ -38,7 +38,7 @@ object SettingsFilterPolicy {
         "staticAudioFocus", "playbackFocusMode", "playbackFocusModeStaticHint", "speedVolumeMode",
         "audioStreamSettings", "useAAudioOutput", "useAacAudio", "attachHwDspEqualizer",
         "syncMediaSessionAaMetadata", "autoResumePlaybackOnReconnect",
-        "lyricsHeader", "lyricsMode", "lyricsPosition", "lyricsOffset", "lyricsStatus",
+        "lyricsHeader", "lyricsMode", "lyricsPosition", "lyricsOffset", "lyricsStatus", "lyricsBluetooth",
         "audioMatchingMode", "audioMatchingModeHint", "audioLatencyMultiplier", "audioQueueCapacity",
         // Automation (aaExitAction is shared with CarPlay's OEM Return-to-Car icon)
         "autoConnectSettings", "raiseProjectionDuringCall", "showOverLockScreen",

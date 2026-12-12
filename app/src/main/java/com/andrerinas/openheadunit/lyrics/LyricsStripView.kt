@@ -65,6 +65,13 @@ class LyricsStripView(
         }
         // Clickable so a tap on the lyrics never reaches Android Auto underneath.
         isClickable = true
+        // While a status or failure is shown and no network reaches the internet, a tap opens
+        // Bluetooth settings, where the phone's "Internet access" (tethering) switch is.
+        setOnClickListener {
+            if (showingStatus && LyricsRepository.needsTethering(context)) {
+                LyricsNetworks.openBluetoothSettings(context)
+            }
+        }
         isFocusable = false
         addView(currentText)
         addView(nextText)
@@ -112,6 +119,8 @@ class LyricsStripView(
     private var lastState: LyricsState = LyricsState.Idle
     private var messageUntil = 0L
     private var statusUntil = 0L
+    /** The pill shows a status/failure text (not lyrics) right now. */
+    private var showingStatus = false
     private var shownKey: String? = null
     private var textWidthPx = 0
     private val videoRect = Rect()
@@ -187,7 +196,7 @@ class LyricsStripView(
             is LyricsState.Instrumental -> message(now, R.string.lyrics_instrumental)
             // Failures say why (no internet, clock, TLS...), so the driver can act on it.
             is LyricsState.Failed, is LyricsState.NoTitle ->
-                if (now < messageUntil) LyricsRepository.statusText(context, state) to null else null
+                if (now < messageUntil) LyricsRepository.statusWithNetwork(context, state) to null else null
             is LyricsState.Loading, LyricsState.Idle -> null
         }
     }
@@ -226,8 +235,10 @@ class LyricsStripView(
         toggle.alpha = if (visibleSetting) 1f else 0.55f
 
         val c = if (SystemClock.elapsedRealtime() < statusUntil) {
-            LyricsRepository.statusText(context, lastState) to null
+            LyricsRepository.statusWithNetwork(context, lastState) to null
         } else if (visibleSetting) content() else null
+        showingStatus = SystemClock.elapsedRealtime() < statusUntil ||
+            (c != null && (lastState is LyricsState.Failed || lastState is LyricsState.NoTitle))
         val key = c?.let { "${it.first}\u0000${it.second}\u0000$textWidthPx" }
         if (key == shownKey) return
         shownKey = key
