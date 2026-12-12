@@ -110,6 +110,8 @@ import com.andrerinas.openheadunit.connection.usb.UsbLinkLossRecheckPolicy
 import com.andrerinas.openheadunit.connection.usb.UsbReceiver
 import com.andrerinas.openheadunit.location.GpsLocationService
 import com.andrerinas.openheadunit.lyrics.LyricsRepository
+import com.andrerinas.openheadunit.main.dash.DashNavigation
+import com.andrerinas.openheadunit.main.dash.NowPlayingRepository
 import com.andrerinas.openheadunit.utils.LocaleHelper
 import com.andrerinas.openheadunit.utils.LogExporter
 import com.andrerinas.openheadunit.utils.NightModeManager
@@ -699,6 +701,8 @@ class AapService : Service() {
     private fun onAaPresentationClosed(session: AaPresentationSession) {
         if (!isDestroying && aaPresentationSession === session) clearAaPresentationMetadata()
         LyricsRepository.reset() // Drivxfnx lyrics
+        NowPlayingRepository.onDisconnected() // Drivxfnx dashboard
+        DashNavigation.publish(null)
         // Keep the last playback state until onDisconnected records resume intent. A new
         // session resets it on its first update even if that state-flow emission was skipped.
     }
@@ -725,6 +729,11 @@ class AapService : Service() {
             meta.song, meta.artist, meta.album,
             if (meta.hasDurationSeconds()) meta.durationSeconds.protoUint32ToLong().toInt() else null,
         )
+        NowPlayingRepository.onMetadata( // Drivxfnx dashboard
+            this, meta.song, meta.artist, meta.album.takeIf { meta.hasAlbum() },
+            meta.albumArt.takeIf { meta.hasAlbumArt() && !it.isEmpty }?.toByteArray(),
+            if (meta.hasDurationSeconds()) meta.durationSeconds.protoUint32ToLong().toInt() else null,
+        )
         if (!shouldSyncAaMediaMetadata()) return
         // Avoid showing a previous track's art with new title/artist until decode finishes.
         cachedAaAlbumArtBitmap = null
@@ -742,6 +751,7 @@ class AapService : Service() {
             isPlayingFromStatus,
         )
         lastAaPlaybackIsPlaying = isPlayingFromStatus
+        NowPlayingRepository.onPlaying(isPlayingFromStatus) // Drivxfnx dashboard
         mediaSessionIsPlaying = isPlayingFromStatus
         lastAaPlaybackPaused = MediaSessionStatePolicy.phonePaused(
             if (status.hasState()) status.state else null, lastAaPlaybackPaused,
@@ -3871,6 +3881,8 @@ class AapService : Service() {
         commManager.onAaMediaMetadata = null
         commManager.onAaPlaybackStatus = null
         LyricsRepository.reset() // Drivxfnx lyrics
+        NowPlayingRepository.onDisconnected() // Drivxfnx dashboard
+        DashNavigation.publish(null)
         commManager.onAaPresentationClosed = null
         Esp32RelaySession.onProjectionRecordFailed = null
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)

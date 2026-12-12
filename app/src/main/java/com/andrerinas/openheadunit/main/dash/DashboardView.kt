@@ -82,6 +82,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val forecastViews = ArrayList<View>()
     private var placeView: View? = null
 
+    private val nowPlaying = NowPlayingCard(context, p, m) { hooks.onOpenProjection() }
+    private val side = SideColumn(context, p, m) { hooks.onOpenProjection() }
+
     private var scope: CoroutineScope? = null
     private var shownAa: Aa? = null
 
@@ -311,15 +314,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         statusIcons["loc"]?.setImageDrawable(tinted(icon(if (locOn) R.drawable.ic_dash_near_me_fill else R.drawable.ic_dash_location_off), if (locOn) p.label else p.label3))
     }
 
-    // ---------------------------------------------------------------- middle (step 3)
+    // ---------------------------------------------------------------- middle
 
-    private fun buildMiddle(): View = FrameLayout(context).apply {
-        background = DashStyle.card(context, p, m.radiusCard)
-        addView(TextView(context).apply {
-            setText(R.string.dash_middle_placeholder)
-            gravity = Gravity.CENTER
-            DashStyle.text(this, T.body, m.body, p.label3)
-        }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    private fun buildMiddle(): View = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(nowPlaying, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        addView(side, LinearLayout.LayoutParams(dp(m.side), LinearLayout.LayoutParams.MATCH_PARENT).apply { leftMargin = dp(m.gap) })
     }
 
     // ---------------------------------------------------------------- phone bar
@@ -411,15 +411,29 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
         WeatherRepository.start(context)
+        NowPlayingRepository.init(context)
+        DriveRepository.start(context)
+        val comm = App.provide(context).commManager
         s.launch { WeatherRepository.weather.collect { setWeather(it) } }
+        s.launch { NowPlayingRepository.song.collect { nowPlaying.setSong(it, comm.isConnected) } }
+        s.launch { DashNavigation.nav.collect { side.setNav(it) } }
+        s.launch { DriveRepository.drive.collect { side.setDrive(it) } }
         s.launch {
-            val comm = App.provide(context).commManager
             while (isActive) {
+                nowPlaying.tick()
+                delay(250)
+            }
+        }
+        s.launch {
+            while (isActive) {
+                val wasConnected = shownAa == Aa.CONNECTED
                 renderAa(when {
                     comm.isConnected -> Aa.CONNECTED
                     ConnectionStageTracker.stage.value != null -> Aa.CONNECTING
                     else -> Aa.WAITING
                 })
+                if (wasConnected != (shownAa == Aa.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
+                DriveRepository.tick()
                 tickClock()
                 refreshStatus()
                 delay(1_000)
@@ -431,6 +445,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         scope?.cancel()
         scope = null
         WeatherRepository.stop()
+        DriveRepository.stop()
         super.onDetachedFromWindow()
     }
 
