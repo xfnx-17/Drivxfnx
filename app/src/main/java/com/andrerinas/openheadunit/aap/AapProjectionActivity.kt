@@ -3560,7 +3560,9 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         HeadUnitScreenConfig.init(this, displayMetrics, settings)
 
         val view = projectionView as View
-        container.addView(view)
+        // Bottom layer: a rebuild (view-mode switch, surface loss) must not cover the touch
+        // layer, the Drivxfnx lyrics strip or the overlays added after the first build.
+        container.addView(view, 0)
         videoDecoder.softwareYuvFrameSink = projectionView as? SoftwareYuvFrameSink
         if (videoDecoder.softwareYuvFrameSink != null) {
             AppLog.i("GLES YUV output sink attached")
