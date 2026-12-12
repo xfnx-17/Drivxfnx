@@ -153,6 +153,7 @@ object SettingsBackupManager {
         Settings.KEY_LYRICS_POSITION to ValueType.INT,
         Settings.KEY_LYRICS_OFFSET_MS to ValueType.INT,
         Settings.KEY_LYRICS_VISIBLE to ValueType.BOOLEAN,
+        Settings.KEY_LYRICS_DRAG to ValueType.STRING,
         Settings.KEY_HOME_DASHBOARD to ValueType.BOOLEAN,
         "night-mode" to ValueType.INT,
         "night-mode-threshold-lux" to ValueType.INT,

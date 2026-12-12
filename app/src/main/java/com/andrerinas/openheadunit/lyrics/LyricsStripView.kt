@@ -9,6 +9,8 @@ import android.graphics.drawable.GradientDrawable
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -35,6 +37,8 @@ import kotlinx.coroutines.launch
  *   hidden only the button remains, in the same place.
  * - Zones are fractions of the Android Auto picture ([videoBounds]), so they scale.
  * - Text is never ellipsized: see [LyricsTextFit].
+ * - Drag the pill or button to move it anywhere on the picture; the spot is saved
+ *   ([Settings.lyricsDrag]) and kept inside the picture. Picking a position in Settings resets it.
  */
 @SuppressLint("ViewConstructor")
 class LyricsStripView(
@@ -114,6 +118,15 @@ class LyricsStripView(
     private var position = Settings.LYRICS_POSITION_MEDIA_CARD
     private var offsetMs = 0
     private var visibleSetting = true
+    /** Dragged spot (pill left, top) as fractions of the picture, or null for the preset zone. */
+    private var drag: Pair<Float, Float>? = null
+
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    private var startLeft = 0
+    private var startTop = 0
+    private var dragging = false
 
     private var scope: CoroutineScope? = null
     private var lastState: LyricsState = LyricsState.Idle
@@ -140,6 +153,7 @@ class LyricsStripView(
         position = settings.lyricsPosition
         offsetMs = settings.lyricsOffsetMs
         visibleSetting = settings.lyricsVisible
+        drag = parseDrag(settings.lyricsDrag)
         shownKey = null
         requestLayout()
         render()
@@ -151,6 +165,57 @@ class LyricsStripView(
         return listOf(pill, toggle).any { v ->
             v.visibility == VISIBLE && x >= v.left && x < v.right && y >= v.top && y < v.bottom
         }
+    }
+
+    // A touch on the pill or button that moves past the touch slop becomes a drag: the child's
+    // tap/long-press is cancelled and the strip follows the finger. Touches elsewhere never get
+    // here as a drag, because no child takes their ACTION_DOWN.
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.x; downY = ev.y
+                startLeft = pill.left
+                startTop = if (pill.visibility == VISIBLE) pill.top else toggle.top - inset
+                dragging = false
+            }
+            MotionEvent.ACTION_MOVE -> if (!dragging &&
+                (Math.abs(ev.x - downX) > touchSlop || Math.abs(ev.y - downY) > touchSlop)) {
+                dragging = true
+                parent?.requestDisallowInterceptTouchEvent(true)
+                return true
+            }
+        }
+        return false
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (!dragging) return false
+        val pic = picture(width, height)
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                drag = toFractions(pic, startLeft + (ev.x - downX).toInt(), startTop + (ev.y - downY).toInt())
+                requestLayout()
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                dragging = false
+                drag?.let { (x, y) ->
+                    settings.lyricsDrag = "$x,$y"
+                    AppLog.i("Lyrics: strip dragged to left=%.3f top=%.3f of the picture".format(x, y))
+                }
+            }
+        }
+        return true
+    }
+
+    /** Pill top-left in px to clamped fractions of [pic], so the whole pill and button stay on it. */
+    private fun toFractions(pic: Rect, left: Int, top: Int): Pair<Float, Float> {
+        val maxLeft = (pic.right - pill.measuredWidth).coerceAtLeast(pic.left)
+        val maxTop = (pic.bottom - maxOf(pill.measuredHeight, buttonSize + 2 * inset)).coerceAtLeast(pic.top)
+        val l = left.coerceIn(pic.left, maxLeft)
+        val t = top.coerceIn(pic.top, maxTop)
+        return (l - pic.left).toFloat() / pic.width().coerceAtLeast(1) to
+            (t - pic.top).toFloat() / pic.height().coerceAtLeast(1)
     }
 
     override fun onAttachedToWindow() {
@@ -305,9 +370,23 @@ class LyricsStripView(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val pic = picture(r - l, b - t)
         val z = zone()
-        val zoneLeft = pic.left + (z.left * pic.width()).toInt()
-        val zoneRight = pic.left + (z.right * pic.width()).toInt()
-        val anchor = if (z.fromBottom) pic.bottom - (z.y * pic.height()).toInt() else pic.top + (z.y * pic.height()).toInt()
+        var zoneLeft = pic.left + (z.left * pic.width()).toInt()
+        var zoneRight = pic.left + (z.right * pic.width()).toInt()
+        var anchor = if (z.fromBottom) pic.bottom - (z.y * pic.height()).toInt() else pic.top + (z.y * pic.height()).toInt()
+        drag?.let { (fx, fy) ->
+            // Dragged: anchored at the top, same width as the preset; re-clamped in case the
+            // picture or the pill's height changed since.
+            val zoneW = zoneRight - zoneLeft
+            val (cx, cy) = toFractions(pic, pic.left + (fx * pic.width()).toInt(), pic.top + (fy * pic.height()).toInt())
+            zoneLeft = pic.left + (cx * pic.width()).toInt()
+            zoneRight = zoneLeft + zoneW
+            val ph = pill.measuredHeight
+            val pillTop = pic.top + (cy * pic.height()).toInt()
+            pill.layout(zoneLeft, pillTop, zoneRight, pillTop + ph)
+            val btnLeft = zoneRight - inset - buttonSize
+            toggle.layout(btnLeft, pillTop + inset, btnLeft + buttonSize, pillTop + inset + buttonSize)
+            return
+        }
 
         val ph = pill.measuredHeight
         val pillTop = if (z.fromBottom) anchor - ph else anchor
@@ -318,6 +397,14 @@ class LyricsStripView(
         val btnLeft = zoneRight - inset - buttonSize
         val btnTop = if (z.fromBottom) anchor - inset - buttonSize else anchor + inset
         toggle.layout(btnLeft, btnTop, btnLeft + buttonSize, btnTop + buttonSize)
+    }
+
+    private fun parseDrag(s: String): Pair<Float, Float>? {
+        val parts = s.split(',')
+        if (parts.size != 2) return null
+        val x = parts[0].toFloatOrNull() ?: return null
+        val y = parts[1].toFloatOrNull() ?: return null
+        return if (x in 0f..1f && y in 0f..1f) x to y else null
     }
 
     private fun lyricText(color: Int) = TextView(context).apply {

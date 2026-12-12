@@ -678,7 +678,8 @@ class SettingsFragment : Fragment() {
         pendingNavigationUpdateSharePackages?.let { if (it != settings.navigationUpdateSharePackages) settings.navigationUpdateSharePackages = it }
         pendingSyncMediaSessionAaMetadata?.let { if (it != settings.syncMediaSessionWithAaMetadata) settings.syncMediaSessionWithAaMetadata = it }
         pendingLyricsMode?.let { if (it != settings.lyricsMode) settings.lyricsMode = it }
-        pendingLyricsPosition?.let { if (it != settings.lyricsPosition) settings.lyricsPosition = it }
+        pendingHomeDashboard?.let { if (it != settings.homeDashboard) settings.homeDashboard = it }
+        pendingLyricsPosition?.let { if (it != settings.lyricsPosition) { settings.lyricsPosition = it; settings.lyricsDrag = "" } }
         pendingLyricsOffsetMs?.let { if (it != settings.lyricsOffsetMs) settings.lyricsOffsetMs = it }
         pendingAutoResumePlaybackOnReconnect?.let { if (it != settings.autoResumePlaybackOnReconnect) settings.autoResumePlaybackOnReconnect = it }
         // The way back from a link the app measured as too slow: it lowered the profile after three

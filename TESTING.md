@@ -59,6 +59,8 @@ Lyrics come from LRCLIB (lrclib.net), so the emulator/head unit needs internet.
 - **Lyrics**: Off / Current line (default) / Two lines (next line dimmed).
 - **Lyrics position**: Media card (default, inside the left music card) / Top centre /
   Bottom centre.
+  You can also drag the lyrics (or their button) anywhere on the Android Auto picture;
+  the spot is kept. Picking another position here puts them back on that preset.
 - **Lyrics timing**: −3.0 s … +3.0 s in 0.1 s steps. "+" shows lines later.
 
 Changes apply when you return to the projection screen.

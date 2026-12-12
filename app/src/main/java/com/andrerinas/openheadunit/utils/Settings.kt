@@ -316,6 +316,14 @@ class Settings(private val context: Context) {
         get() = prefs.getInt(KEY_LYRICS_OFFSET_MS, LYRICS_OFFSET_DEFAULT_MS).coerceIn(-LYRICS_OFFSET_MAX_MS, LYRICS_OFFSET_MAX_MS)
         set(value) { prefs.edit().putInt(KEY_LYRICS_OFFSET_MS, value.coerceIn(-LYRICS_OFFSET_MAX_MS, LYRICS_OFFSET_MAX_MS)).apply() }
 
+    /**
+     * Where the lyrics strip was dragged to: "left,top" as fractions of the Android Auto picture,
+     * or "" for the preset [lyricsPosition]. Saved at once; picking a position in Settings clears it.
+     */
+    var lyricsDrag: String
+        get() = prefs.getString(KEY_LYRICS_DRAG, "") ?: ""
+        set(value) { prefs.edit().putString(KEY_LYRICS_DRAG, value).apply() }
+
     /** The strip's show/hide button. Saved at once, not through the Settings screen's Save. */
     var lyricsVisible: Boolean
         get() = prefs.getBoolean(KEY_LYRICS_VISIBLE, true)
@@ -2451,6 +2459,7 @@ class Settings(private val context: Context) {
         const val KEY_LYRICS_POSITION = "drivxfnx-lyrics-position"
         const val KEY_LYRICS_OFFSET_MS = "drivxfnx-lyrics-offset-ms"
         const val KEY_LYRICS_VISIBLE = "drivxfnx-lyrics-visible"
+        const val KEY_LYRICS_DRAG = "drivxfnx-lyrics-drag"
         const val LYRICS_MODE_OFF = 0
         const val LYRICS_MODE_CURRENT = 1
         const val LYRICS_MODE_TWO_LINES = 2
