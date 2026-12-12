@@ -1,21 +1,34 @@
 package com.andrerinas.openheadunit.lyrics
 
+import android.content.Context
 import com.andrerinas.openheadunit.BuildConfig
+import com.andrerinas.openheadunit.ssl.ConscryptInitializer
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import javax.net.ssl.HttpsURLConnection
+
+/** LRCLIB answered with an HTTP status other than 200/404. */
+class LrclibHttpException(val code: Int) : IOException("LRCLIB HTTP $code")
 
 /**
  * Minimal client for LRCLIB (https://lrclib.net), a free, open lyrics database that needs
  * no API key. Blocking calls: run them off the main thread.
+ *
+ * [context] lets Android < 5 use TLS 1.2 and up-to-date root certificates (Conscrypt), as
+ * the platform HTTPS stack there can't reach LRCLIB.
  */
-class LrclibClient(private val baseUrl: String = "https://lrclib.net/api") {
+class LrclibClient(
+    private val context: Context?,
+    private val baseUrl: String = "https://lrclib.net/api",
+) {
 
-    /** Exact lookup. Returns null when LRCLIB has no entry (HTTP 404). */
+    /** Exact lookup. Returns null when LRCLIB has no entry (HTTP 404) or the artist is unknown. */
     fun get(track: String, artist: String, album: String?, durationSec: Int?): LyricsCandidate? {
+        if (artist.isBlank()) return null
         val params = buildList {
             add("track_name" to track)
             add("artist_name" to artist)
@@ -26,9 +39,11 @@ class LrclibClient(private val baseUrl: String = "https://lrclib.net/api") {
         return parse(JSONObject(body))
     }
 
-    /** Looser search by title and artist. */
+    /** Looser search by title and artist, or by title alone when the phone sent no artist. */
     fun search(track: String, artist: String): List<LyricsCandidate> {
-        val body = request("/search", listOf("track_name" to track, "artist_name" to artist)) ?: return emptyList()
+        val params = if (artist.isBlank()) listOf("q" to track)
+            else listOf("track_name" to track, "artist_name" to artist)
+        val body = request("/search", params) ?: return emptyList()
         val arr = JSONArray(body)
         return (0 until arr.length()).map { parse(arr.getJSONObject(it)) }
     }
@@ -37,6 +52,9 @@ class LrclibClient(private val baseUrl: String = "https://lrclib.net/api") {
         val query = params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
         val conn = URL("$baseUrl$path?$query").openConnection() as HttpURLConnection
         try {
+            if (conn is HttpsURLConnection && context != null) {
+                ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
+            }
             conn.connectTimeout = TIMEOUT_MS
             conn.readTimeout = TIMEOUT_MS
             // LRCLIB asks clients to identify themselves.
@@ -44,7 +62,7 @@ class LrclibClient(private val baseUrl: String = "https://lrclib.net/api") {
             return when (val code = conn.responseCode) {
                 200 -> conn.inputStream.bufferedReader().use { it.readText() }
                 404 -> null
-                else -> throw IOException("LRCLIB HTTP $code")
+                else -> throw LrclibHttpException(code)
             }
         } finally {
             conn.disconnect()

@@ -2253,6 +2253,13 @@ class SettingsFragment : Fragment() {
                 checkChanges()
             }
         ))
+        // Last lyrics lookup status (same text as the strip's long-press). Tap to refresh.
+        items.add(SettingItem.SettingEntry(
+            stableId = "lyricsStatus",
+            nameResId = R.string.lyrics_status,
+            value = lyricsStatusLine(),
+            onClick = { updateSettingsList() }
+        ))
 
         items.add(SettingItem.ToggleSettingEntry(
             stableId = "autoResumePlaybackOnReconnect",
@@ -5943,6 +5950,14 @@ class SettingsFragment : Fragment() {
         }
 
         alertDialog.show()
+    }
+
+    private fun lyricsStatusLine(): String {
+        val ctx = requireContext()
+        val text = com.andrerinas.openheadunit.lyrics.LyricsRepository.statusText(ctx)
+        val at = com.andrerinas.openheadunit.lyrics.LyricsRepository.stateChangedAtMs
+        return if (at == 0L) text
+            else getString(R.string.lyrics_status_at, text, java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(at)))
     }
 
     /** "+0.5 s (later)", "−1.2 s (earlier)", "0.0 s". */

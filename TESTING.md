@@ -32,7 +32,7 @@ Device names below are examples; check yours with `adb devices`
    ```
 2. Install / update Drivxfnx on the emulator:
    ```
-   adb -s emulator-5554 install -r app\build\outputs\apk\github\debug\com.xfnx.drivxfnx_4.2.0_debug.apk
+   adb -s emulator-5554 install -r app\build\outputs\apk\github\debug\com.xfnx.drivxfnx_<version>_debug.apk
    ```
 3. In Drivxfnx on the emulator (first time only): **Settings → Wireless Connection →
    Wireless Mode → Headunit Server → Save**.
@@ -79,6 +79,10 @@ Changes apply when you return to the projection screen.
    unsynced-only "Plain lyrics only"; then the pill hides until the next song.
 7. Two lines mode: the next line appears dimmed and smaller below the current one.
 8. Timing: if lines appear early/late, adjust **Lyrics timing** and re-check.
+9. No lyrics? Long-press the 🎵 button: the pill shows the lookup status for 5 s
+   (e.g. "No song info from phone yet", "No internet", "Connection/TLS error (check
+   date/time)", "No match for …", "Found N lines") and retries a failed lookup. The same
+   status is under Settings → Audio → Lyrics → **Lyrics status**.
 
 ### Checking from the PC
 

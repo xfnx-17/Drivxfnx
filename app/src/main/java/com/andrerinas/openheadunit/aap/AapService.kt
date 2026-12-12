@@ -1373,6 +1373,7 @@ class AapService : Service() {
         super.onCreate()
         AppLog.i("AapService creating...")
         instance = this
+        LyricsRepository.init(this) // Drivxfnx lyrics: TLS setup for old Android
         callControl = CallControl(
             this, serviceScope, App.provide(this).settings,
             isSessionLive = { commManager.isConnected },

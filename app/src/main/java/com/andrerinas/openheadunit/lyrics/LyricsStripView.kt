@@ -86,6 +86,16 @@ class LyricsStripView(
             AppLog.i("Lyrics: strip ${if (visibleSetting) "shown" else "hidden"} by button")
             render()
         }
+        // Long-press: show what the lyrics lookup is doing (no logcat in a car), and retry a
+        // failed or empty lookup.
+        setOnLongClickListener {
+            val retried = LyricsRepository.retry()
+            statusUntil = SystemClock.elapsedRealtime() + STATUS_MS
+            AppLog.i("Lyrics: status shown by long-press" + if (retried) ", retrying lookup" else "")
+            shownKey = null
+            render()
+            true
+        }
     }
 
     private val fit = LyricsTextFit(
@@ -101,6 +111,7 @@ class LyricsStripView(
     private var scope: CoroutineScope? = null
     private var lastState: LyricsState = LyricsState.Idle
     private var messageUntil = 0L
+    private var statusUntil = 0L
     private var shownKey: String? = null
     private var textWidthPx = 0
     private val videoRect = Rect()
@@ -160,7 +171,8 @@ class LyricsStripView(
 
     private fun onNewState(state: LyricsState) {
         val showsMessage = state is LyricsState.NotFound || state is LyricsState.Instrumental ||
-            state is LyricsState.Failed || (state is LyricsState.Found && !state.isSynced)
+            state is LyricsState.Failed || state is LyricsState.NoTitle ||
+            (state is LyricsState.Found && !state.isSynced)
         messageUntil = if (showsMessage) SystemClock.elapsedRealtime() + MESSAGE_MS else 0L
     }
 
@@ -173,7 +185,9 @@ class LyricsStripView(
             }
             is LyricsState.NotFound -> message(now, R.string.lyrics_no_lyrics)
             is LyricsState.Instrumental -> message(now, R.string.lyrics_instrumental)
-            is LyricsState.Failed -> message(now, R.string.lyrics_unavailable)
+            // Failures say why (no internet, clock, TLS...), so the driver can act on it.
+            is LyricsState.Failed, is LyricsState.NoTitle ->
+                if (now < messageUntil) LyricsRepository.statusText(context, state) to null else null
             is LyricsState.Loading, LyricsState.Idle -> null
         }
     }
@@ -211,7 +225,9 @@ class LyricsStripView(
         visibility = VISIBLE
         toggle.alpha = if (visibleSetting) 1f else 0.55f
 
-        val c = if (visibleSetting) content() else null
+        val c = if (SystemClock.elapsedRealtime() < statusUntil) {
+            LyricsRepository.statusText(context, lastState) to null
+        } else if (visibleSetting) content() else null
         val key = c?.let { "${it.first}\u0000${it.second}\u0000$textWidthPx" }
         if (key == shownKey) return
         shownKey = key
@@ -312,6 +328,7 @@ class LyricsStripView(
     private companion object {
         const val TICK_MS = 100L
         const val MESSAGE_MS = 4_000L
+        const val STATUS_MS = 5_000L
         const val NOTE = "♪"
         const val MAX_LINES = 3
         const val START_SP = 30f

@@ -2190,6 +2190,21 @@
     <string name="lyrics_no_lyrics">No lyrics found</string>
     <string name="lyrics_plain_only">Plain lyrics only</string>
     <string name="lyrics_instrumental">Instrumental</string>
-    <string name="lyrics_unavailable">Lyrics unavailable</string>
-    <string name="lyrics_toggle">Show or hide lyrics</string>
+    <string name="lyrics_toggle">Show or hide lyrics. Long-press for lyrics status.</string>
+    <string name="lyrics_status">Lyrics status</string>
+    <string name="lyrics_status_no_song">No song info from phone yet. Play a song on the phone.</string>
+    <string name="lyrics_status_no_title">The phone sent song info without a title</string>
+    <string name="lyrics_status_searching">Searching… %1$s</string>
+    <string name="lyrics_status_found">Found %1$d lines: %2$s</string>
+    <string name="lyrics_status_plain">Plain lyrics only (not synced): %1$s</string>
+    <string name="lyrics_status_instrumental">Instrumental: %1$s</string>
+    <string name="lyrics_status_no_match">No match for %1$s</string>
+    <string name="lyrics_status_no_internet">No internet. Connect this unit to Wi-Fi or a phone hotspot.</string>
+    <string name="lyrics_status_timeout">Lyrics server not responding (timeout)</string>
+    <string name="lyrics_status_clock">Connection/TLS error: check date/time (this unit says %1$s)</string>
+    <string name="lyrics_status_tls">Connection/TLS error (check date/time)</string>
+    <string name="lyrics_status_http">Lyrics server error (HTTP %1$s)</string>
+    <string name="lyrics_status_other">Lookup failed (%1$s)</string>
+    <string name="lyrics_status_retrying">Retrying soon.</string>
+    <string name="lyrics_status_at">%1$s (at %2$s)</string>
 </resources>
