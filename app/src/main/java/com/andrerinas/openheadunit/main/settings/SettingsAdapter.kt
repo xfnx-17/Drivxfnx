@@ -87,6 +87,10 @@ sealed class SettingItem {
         val stepSize: Float,
         /** The text the (?) opens. */
         @StringRes val helpResId: Int? = null,
+        /** MyLink: snap to [stepSize] exactly instead of the default 100 positions. */
+        val exactSteps: Boolean = false,
+        /** MyLink: label for a value; when null the label is the whole number plus the old suffix. */
+        val format: ((Float) -> String)? = null,
         val onValueChanged: (Float) -> Unit
     ) : SettingItem()
 
@@ -450,16 +454,26 @@ class SettingsAdapter : ListAdapter<SettingItem, RecyclerView.ViewHolder>(Settin
             // We map the float range [valueFrom, valueTo] to [0, 1000] for precision if needed,
             // but for desaturation 0-100 is enough.
             val range = setting.valueTo - setting.valueFrom
-            val steps = if (range > 0) 100 else 1
+            val steps = when {
+                range <= 0 -> 1
+                setting.exactSteps && setting.stepSize > 0 -> Math.round(range / setting.stepSize).coerceAtLeast(1)
+                else -> 100
+            }
 
             settingSlider.max = steps
-            val progress = (((setting.sliderValue - setting.valueFrom) / range) * steps).toInt()
+            val exact = ((setting.sliderValue - setting.valueFrom) / range) * steps
+            val progress = if (setting.exactSteps) Math.round(exact) else exact.toInt()
             settingSlider.progress = progress
 
             settingSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     if (fromUser) {
                         val newValue = setting.valueFrom + (progress.toFloat() / steps) * range
+                        setting.format?.let {
+                            settingValue.text = it(newValue)
+                            setting.onValueChanged(newValue)
+                            return
+                        }
                         val intVal = newValue.toInt()
                         val suffix = when {
                             setting.value.endsWith("%") -> "%"

@@ -145,12 +145,12 @@ object LyricsRepository {
     }
 
     /**
-     * Logs each new line as the song reaches it, so sync can be checked in logcat before
-     * the on-screen strip exists.
-     * TODO(lyrics UI): drive the strip from here and lower these logs to debug.
+     * Debug aid: logs each new line as the song reaches it (only at log level Debug or
+     * Verbose). The on-screen strip (LyricsStripView) does its own timing.
      */
     private fun startLineLogger() {
         tickJob?.cancel()
+        if (!AppLog.LOG_DEBUG) return
         tickJob = scope.launch {
             while (isActive) {
                 val found = _state.value as? LyricsState.Found ?: return@launch
@@ -160,7 +160,7 @@ object LyricsRepository {
                     if (idx != lastLoggedIndex) {
                         lastLoggedIndex = idx
                         val text = found.lines.getOrNull(idx)?.text ?: "(intro)"
-                        AppLog.i("$TAG: ${formatMs(pos)} line ${idx + 1}/${found.lines.size}: $text")
+                        AppLog.d("$TAG: ${formatMs(pos)} line ${idx + 1}/${found.lines.size}: $text")
                     }
                 }
                 delay(TICK_MS)

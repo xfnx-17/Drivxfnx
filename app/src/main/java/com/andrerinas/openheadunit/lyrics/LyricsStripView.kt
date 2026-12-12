@@ -1,0 +1,322 @@
+package com.andrerinas.openheadunit.lyrics
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.Settings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+/**
+ * MyLink lyrics strip: a pill over the Android Auto picture with a show/hide button at its
+ * right end.
+ *
+ * - Full-screen but not clickable itself, so touches outside the pill and button fall
+ *   through to Android Auto. The pill and button are clickable, so their touches stay here.
+ * - The pill has a fixed width (its zone), so the button never moves. When lyrics are
+ *   hidden only the button remains, in the same place.
+ * - Zones are fractions of the Android Auto picture ([videoBounds]), so they scale.
+ * - Text is never ellipsized: see [LyricsTextFit].
+ */
+@SuppressLint("ViewConstructor")
+class LyricsStripView(
+    context: Context,
+    /** Fills the Android Auto picture's bounds in this view's coordinates; false = use the whole view. */
+    private val videoBounds: (Rect) -> Boolean,
+) : ViewGroup(context) {
+
+    /** Zone as fractions of the picture: horizontal span, and distance from the top (or bottom). */
+    private data class Zone(val left: Float, val right: Float, val y: Float, val fromBottom: Boolean)
+
+    private val settings: Settings = App.provide(context).settings
+    private val density = resources.displayMetrics.density
+    private val buttonSize = (40 * density).toInt()
+    private val inset = (8 * density).toInt()
+    private val padH = (14 * density).toInt()
+    private val padV = (10 * density).toInt()
+
+    private val currentText = lyricText(Color.WHITE)
+    private val nextText = lyricText(0x99FFFFFF.toInt())
+
+    private val pill = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_HORIZONTAL
+        background = GradientDrawable().apply {
+            setColor(0xD9000000.toInt())
+            cornerRadius = 20 * density
+        }
+        // Clickable so a tap on the lyrics never reaches Android Auto underneath.
+        isClickable = true
+        isFocusable = false
+        addView(currentText)
+        addView(nextText)
+        visibility = GONE
+    }
+
+    private val toggle = ImageButton(context).apply {
+        setImageResource(R.drawable.ic_mylink_lyrics)
+        contentDescription = context.getString(R.string.lyrics_toggle)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(0xB3000000.toInt())
+        }
+        scaleType = android.widget.ImageView.ScaleType.CENTER
+        isFocusable = false
+        setOnClickListener {
+            visibleSetting = !visibleSetting
+            settings.lyricsVisible = visibleSetting
+            AppLog.i("Lyrics: strip ${if (visibleSetting) "shown" else "hidden"} by button")
+            render()
+        }
+    }
+
+    private val fit = LyricsTextFit(
+        bold = Typeface.DEFAULT_BOLD,
+        spToPx = { sp -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, resources.displayMetrics) },
+    )
+
+    private var mode = Settings.LYRICS_MODE_CURRENT
+    private var position = Settings.LYRICS_POSITION_MEDIA_CARD
+    private var offsetMs = 0
+    private var visibleSetting = true
+
+    private var scope: CoroutineScope? = null
+    private var lastState: LyricsState = LyricsState.Idle
+    private var messageUntil = 0L
+    private var shownKey: String? = null
+    private var textWidthPx = 0
+    private val videoRect = Rect()
+
+    init {
+        addView(pill)
+        addView(toggle)
+        // Not clickable: empty areas pass touches on to the next view (Android Auto's touch layer).
+        isClickable = false
+        isFocusable = false
+        reloadSettings()
+    }
+
+    /** Re-read the lyrics settings (call when returning from the Settings screen). */
+    fun reloadSettings() {
+        mode = settings.lyricsMode
+        position = settings.lyricsPosition
+        offsetMs = settings.lyricsOffsetMs
+        visibleSetting = settings.lyricsVisible
+        shownKey = null
+        requestLayout()
+        render()
+    }
+
+    /** For Android < 4.4, where the activity sends touches to Android Auto before views see them. */
+    fun consumesTouchAt(x: Float, y: Float): Boolean {
+        if (visibility != VISIBLE) return false
+        return listOf(pill, toggle).any { v ->
+            v.visibility == VISIBLE && x >= v.left && x < v.right && y >= v.top && y < v.bottom
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        scope = s
+        s.launch {
+            LyricsRepository.state.collect { state ->
+                if (state != lastState) onNewState(state)
+                lastState = state
+                render()
+            }
+        }
+        s.launch {
+            while (isActive) {
+                delay(TICK_MS)
+                render()
+            }
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        scope?.cancel()
+        scope = null
+        super.onDetachedFromWindow()
+    }
+
+    private fun onNewState(state: LyricsState) {
+        val showsMessage = state is LyricsState.NotFound || state is LyricsState.Instrumental ||
+            state is LyricsState.Failed || (state is LyricsState.Found && !state.isSynced)
+        messageUntil = if (showsMessage) SystemClock.elapsedRealtime() + MESSAGE_MS else 0L
+    }
+
+    /** What the pill should say right now (current, optional next), or null to hide it. */
+    private fun content(): Pair<String, String?>? {
+        val now = SystemClock.elapsedRealtime()
+        return when (val state = lastState) {
+            is LyricsState.Found -> {
+                if (!state.isSynced) message(now, R.string.lyrics_plain_only) else syncedContent(state)
+            }
+            is LyricsState.NotFound -> message(now, R.string.lyrics_no_lyrics)
+            is LyricsState.Instrumental -> message(now, R.string.lyrics_instrumental)
+            is LyricsState.Failed -> message(now, R.string.lyrics_unavailable)
+            is LyricsState.Loading, LyricsState.Idle -> null
+        }
+    }
+
+    private fun syncedContent(state: LyricsState.Found): Pair<String, String?> {
+        val pos = LyricsRepository.positionMs() - offsetMs
+        val lines = state.lines
+        val idx = LrcParser.indexAt(lines, pos)
+        val line = lines.getOrNull(idx)
+        val text = line?.text.orEmpty()
+        if (text.isBlank()) return NOTE to nextOf(lines, idx)
+
+        // Last resort for a line too long even at the minimum size: show its halves in turn,
+        // switching halfway between this line's start and the next line's start.
+        var shown = text
+        if (textWidthPx > 0 && fit.fit(text, textWidthPx, MAX_LINES, START_SP, MIN_SP) == null) {
+            val (first, second) = LyricsTextFit.splitHalves(text)
+            val end = lines.getOrNull(idx + 1)?.timeMs ?: (line!!.timeMs + 6_000)
+            shown = if (pos < line!!.timeMs + (end - line.timeMs) / 2) first else second
+        }
+        return shown to nextOf(lines, idx)
+    }
+
+    private fun nextOf(lines: List<LyricLine>, idx: Int): String? =
+        if (mode == Settings.LYRICS_MODE_TWO_LINES) lines.drop(idx + 1).firstOrNull { it.text.isNotBlank() }?.text else null
+
+    private fun message(now: Long, res: Int): Pair<String, String?>? =
+        if (now < messageUntil) context.getString(res) to null else null
+
+    private fun render() {
+        if (mode == Settings.LYRICS_MODE_OFF) {
+            visibility = GONE
+            return
+        }
+        visibility = VISIBLE
+        toggle.alpha = if (visibleSetting) 1f else 0.55f
+
+        val c = if (visibleSetting) content() else null
+        val key = c?.let { "${it.first}\u0000${it.second}\u0000$textWidthPx" }
+        if (key == shownKey) return
+        shownKey = key
+        if (c == null) {
+            pill.visibility = GONE
+        } else {
+            applyText(currentText, c.first, MAX_LINES, START_SP, MIN_SP)
+            val next = c.second
+            if (next.isNullOrBlank()) {
+                nextText.visibility = GONE
+            } else {
+                // The next line is only a preview: two lines at most, its first half if longer.
+                val nextShown = if (textWidthPx > 0 && fit.fit(next, textWidthPx, 2, NEXT_START_SP, NEXT_MIN_SP) == null)
+                    LyricsTextFit.splitHalves(next).first else next
+                applyText(nextText, nextShown, 2, NEXT_START_SP, NEXT_MIN_SP)
+                nextText.visibility = VISIBLE
+            }
+            pill.visibility = VISIBLE
+            AppLog.d("Lyrics: showing '${c.first}' at ${currentText.textSize / resources.displayMetrics.scaledDensity}sp" +
+                (next?.let { " / next '$it'" } ?: ""))
+        }
+        requestLayout()
+    }
+
+    /** Largest size from [startSp] down to [minSp] that fits in [maxLines]; [minSp] otherwise. */
+    private fun applyText(view: TextView, text: String, maxLines: Int, startSp: Float, minSp: Float) {
+        val sp = if (textWidthPx > 0) fit.fit(text, textWidthPx, maxLines, startSp, minSp) ?: minSp else startSp
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        view.text = text
+    }
+
+    private fun zone(): Zone = when (position) {
+        Settings.LYRICS_POSITION_TOP_CENTER -> Zone(0.30f, 0.70f, 0.03f, fromBottom = false)
+        Settings.LYRICS_POSITION_BOTTOM_CENTER -> Zone(0.30f, 0.70f, 0.04f, fromBottom = true)
+        // Inside the Spotify/media card on the left of Android Auto's split screen
+        // (card spans ~1%..31% of the width): below its logo row, with a margin each side.
+        else -> Zone(0.025f, 0.295f, 0.12f, fromBottom = false)
+    }
+
+    private fun picture(w: Int, h: Int): Rect {
+        if (!videoBounds(videoRect) || videoRect.isEmpty) videoRect.set(0, 0, w, h)
+        return videoRect
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val h = MeasureSpec.getSize(heightMeasureSpec)
+        setMeasuredDimension(w, h)
+        val pic = picture(w, h)
+        val z = zone()
+        val zoneW = ((z.right - z.left) * pic.width()).toInt()
+        // Text column: the pill minus its padding and the button at its right end.
+        val newTextWidth = (zoneW - 2 * padH - buttonSize - inset).coerceAtLeast(buttonSize)
+        if (newTextWidth != textWidthPx) {
+            textWidthPx = newTextWidth
+            shownKey = null
+            post { render() }
+        }
+        pill.setPadding(padH, padV, padH + buttonSize + inset, padV)
+        pill.measure(MeasureSpec.makeMeasureSpec(zoneW, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.AT_MOST))
+        toggle.measure(MeasureSpec.makeMeasureSpec(buttonSize, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(buttonSize, MeasureSpec.EXACTLY))
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val pic = picture(r - l, b - t)
+        val z = zone()
+        val zoneLeft = pic.left + (z.left * pic.width()).toInt()
+        val zoneRight = pic.left + (z.right * pic.width()).toInt()
+        val anchor = if (z.fromBottom) pic.bottom - (z.y * pic.height()).toInt() else pic.top + (z.y * pic.height()).toInt()
+
+        val ph = pill.measuredHeight
+        val pillTop = if (z.fromBottom) anchor - ph else anchor
+        pill.layout(zoneLeft, pillTop, zoneRight, pillTop + ph)
+
+        // The button sits at the pill's right end, against the anchored edge, so it stays put
+        // whether the pill shows one line, three, or nothing.
+        val btnLeft = zoneRight - inset - buttonSize
+        val btnTop = if (z.fromBottom) anchor - inset - buttonSize else anchor + inset
+        toggle.layout(btnLeft, btnTop, btnLeft + buttonSize, btnTop + buttonSize)
+    }
+
+    private fun lyricText(color: Int) = TextView(context).apply {
+        setTextColor(color)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER_HORIZONTAL
+        // Never ellipsize: LyricsTextFit picks a size (or a half) that fits.
+        maxLines = Int.MAX_VALUE
+        ellipsize = null
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+            hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
+        }
+        setShadowLayer(4f, 0f, 1f, Color.BLACK)
+        includeFontPadding = false
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
+    private companion object {
+        const val TICK_MS = 100L
+        const val MESSAGE_MS = 4_000L
+        const val NOTE = "♪"
+        const val MAX_LINES = 3
+        const val START_SP = 30f
+        const val MIN_SP = 20f
+        const val NEXT_START_SP = 22f
+        const val NEXT_MIN_SP = 16f
+    }
+}

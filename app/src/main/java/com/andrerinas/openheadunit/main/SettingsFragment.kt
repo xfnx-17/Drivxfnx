@@ -205,6 +205,9 @@ class SettingsFragment : Fragment() {
     private var pendingShowNavigationNotifications by pending::showNavigationNotifications
     private var pendingNavigationUpdateSharePackages by pending::navigationUpdateSharePackages
     private var pendingSyncMediaSessionAaMetadata by pending::syncMediaSessionAaMetadata
+    private var pendingLyricsMode by pending::lyricsMode
+    private var pendingLyricsPosition by pending::lyricsPosition
+    private var pendingLyricsOffsetMs by pending::lyricsOffsetMs
     private var pendingAutoResumePlaybackOnReconnect by pending::autoResumePlaybackOnReconnect
     private var pendingResolution by pending::resolution
     private var pendingDpi by pending::dpi
@@ -673,6 +676,9 @@ class SettingsFragment : Fragment() {
         pendingShowNavigationNotifications?.let { if (it != settings.showNavigationNotifications) settings.showNavigationNotifications = it }
         pendingNavigationUpdateSharePackages?.let { if (it != settings.navigationUpdateSharePackages) settings.navigationUpdateSharePackages = it }
         pendingSyncMediaSessionAaMetadata?.let { if (it != settings.syncMediaSessionWithAaMetadata) settings.syncMediaSessionWithAaMetadata = it }
+        pendingLyricsMode?.let { if (it != settings.lyricsMode) settings.lyricsMode = it }
+        pendingLyricsPosition?.let { if (it != settings.lyricsPosition) settings.lyricsPosition = it }
+        pendingLyricsOffsetMs?.let { if (it != settings.lyricsOffsetMs) settings.lyricsOffsetMs = it }
         pendingAutoResumePlaybackOnReconnect?.let { if (it != settings.autoResumePlaybackOnReconnect) settings.autoResumePlaybackOnReconnect = it }
         // The way back from a link the app measured as too slow: it lowered the profile after three
         // sessions that rendered nothing, and nothing else retires that, because the cap is what
@@ -2201,6 +2207,50 @@ class SettingsFragment : Fragment() {
                 pendingSyncMediaSessionAaMetadata = isChecked
                 checkChanges()
                 updateSettingsList()
+            }
+        ))
+
+        // --- MyLink lyrics ---
+        items.add(SettingItem.SubHeader("lyricsHeader", R.string.lyrics_settings))
+        items.add(SettingItem.SegmentedButtonSettingEntry(
+            stableId = "lyricsMode",
+            nameResId = R.string.lyrics_mode,
+            options = listOf(getString(R.string.lyrics_mode_off), getString(R.string.lyrics_mode_current), getString(R.string.lyrics_mode_two)),
+            selectedIndex = (pendingLyricsMode ?: settings.lyricsMode).coerceIn(0, 2),
+            helpResId = R.string.lyrics_mode_help,
+            onOptionSelected = { index ->
+                pendingLyricsMode = index
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
+        items.add(SettingItem.SegmentedButtonSettingEntry(
+            stableId = "lyricsPosition",
+            nameResId = R.string.lyrics_position,
+            options = listOf(getString(R.string.lyrics_position_media_card), getString(R.string.lyrics_position_top), getString(R.string.lyrics_position_bottom)),
+            selectedIndex = (pendingLyricsPosition ?: settings.lyricsPosition).coerceIn(0, 2),
+            helpResId = R.string.lyrics_position_help,
+            onOptionSelected = { index ->
+                pendingLyricsPosition = index
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
+        val lyricsOffsetSec = (pendingLyricsOffsetMs ?: settings.lyricsOffsetMs) / 1000f
+        items.add(SettingItem.SliderSettingEntry(
+            stableId = "lyricsOffset",
+            nameResId = R.string.lyrics_offset,
+            value = formatLyricsOffset(lyricsOffsetSec),
+            sliderValue = lyricsOffsetSec,
+            valueFrom = -3f,
+            valueTo = 3f,
+            stepSize = 0.1f,
+            helpResId = R.string.lyrics_offset_help,
+            exactSteps = true,
+            format = ::formatLyricsOffset,
+            onValueChanged = { sec ->
+                pendingLyricsOffsetMs = Math.round(sec * 10) * 100
+                checkChanges()
             }
         ))
 
@@ -5893,6 +5943,17 @@ class SettingsFragment : Fragment() {
         }
 
         alertDialog.show()
+    }
+
+    /** "+0.5 s (later)", "−1.2 s (earlier)", "0.0 s". */
+    private fun formatLyricsOffset(sec: Float): String {
+        val tenths = Math.round(sec * 10)
+        val abs = "%d.%d s".format(Math.abs(tenths) / 10, Math.abs(tenths) % 10)
+        return when {
+            tenths > 0 -> "+$abs (${getString(R.string.lyrics_offset_later)})"
+            tenths < 0 -> "−$abs (${getString(R.string.lyrics_offset_earlier)})"
+            else -> abs
+        }
     }
 
     private fun handleCheckForUpdates() {

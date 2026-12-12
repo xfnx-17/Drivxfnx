@@ -21,6 +21,9 @@ class SettingsPendingCopy {
     var showNavigationNotifications: Boolean? = null
     var navigationUpdateSharePackages: Set<String>? = null
     var syncMediaSessionAaMetadata: Boolean? = null
+    var lyricsMode: Int? = null
+    var lyricsPosition: Int? = null
+    var lyricsOffsetMs: Int? = null
     var autoResumePlaybackOnReconnect: Boolean? = null
     var resolution: Int? = null
     var dpi: Int? = null
@@ -130,6 +133,9 @@ class SettingsPendingCopy {
         showNavigationNotifications = settings.showNavigationNotifications
         navigationUpdateSharePackages = settings.navigationUpdateSharePackages
         syncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
+        lyricsMode = settings.lyricsMode
+        lyricsPosition = settings.lyricsPosition
+        lyricsOffsetMs = settings.lyricsOffsetMs
         autoResumePlaybackOnReconnect = settings.autoResumePlaybackOnReconnect
         resolution = settings.resolutionId
         dpi = settings.dpiPixelDensity
@@ -245,6 +251,9 @@ class SettingsPendingCopy {
         showNavigationNotifications != settings.showNavigationNotifications ||
         navigationUpdateSharePackages != settings.navigationUpdateSharePackages ||
         syncMediaSessionAaMetadata != settings.syncMediaSessionWithAaMetadata ||
+        lyricsMode != settings.lyricsMode ||
+        lyricsPosition != settings.lyricsPosition ||
+        lyricsOffsetMs != settings.lyricsOffsetMs ||
         autoResumePlaybackOnReconnect != settings.autoResumePlaybackOnReconnect ||
         resolution != settings.resolutionId ||
         dpi != settings.dpiPixelDensity ||

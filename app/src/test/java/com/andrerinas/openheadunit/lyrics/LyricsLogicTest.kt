@@ -76,4 +76,12 @@ class LyricsLogicTest {
         clock.update(positionMs = 83_000, playing = true, now = 101_000) // phone correction wins
         assertEquals(83_000L, clock.positionMs(now = 101_000))
     }
+
+    // --- LyricsTextFit.splitHalves ---
+
+    @Test fun splitsAtSpaceNearestMiddle() {
+        assertEquals("Perlahan menghantui" to "ke dalam mimpi", LyricsTextFit.splitHalves("Perlahan menghantui ke dalam mimpi"))
+        assertEquals("abc" to "def", LyricsTextFit.splitHalves("abcdef"))
+        assertEquals("a" to "b", LyricsTextFit.splitHalves(" a b "))
+    }
 }

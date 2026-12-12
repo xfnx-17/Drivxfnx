@@ -27,6 +27,7 @@ import androidx.core.content.IntentCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.andrerinas.openheadunit.lyrics.LyricsStripView
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.protocol.messages.TouchEvent
@@ -221,6 +222,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private var activityFullscreenOverride: Settings.FullscreenMode? = null
     private var touchOverlayView: OverlayTouchView? = null
     private var nightOverlay: NightProjectionOverlay? = null
+    private var lyricsStrip: LyricsStripView? = null // MyLink lyrics
     /** True while the night overlay is up because "Night overlay while locked" put it up. */
     private var lockedUnitOwnsOverlay = false
 
@@ -1410,6 +1412,13 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
             }
 
         container.addView(overlayView)
+        // MyLink lyrics: above Android Auto's touch layer, below the night overlay and dimmer.
+        lyricsStrip = LyricsStripView(this) { out -> lyricsPictureBounds(container, out) }.also {
+            container.addView(it, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+        }
         nightOverlay = NightProjectionOverlay(this).also { night ->
             container.addView(night, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -1578,6 +1587,7 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
     override fun onResume() {
         super.onResume()
+        lyricsStrip?.reloadSettings() // MyLink lyrics: pick up changes saved in Settings
         isForeground = true
         userLeftDeliberately = false
         userMovedToHome = false
@@ -2770,7 +2780,9 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         }
 
         // 2. Legacy Touch handling for older devices (API < 19), moved into the overlay's frame for mapRemote.
-        if (RemoteTouchPolicy.sentFromDispatch(Build.VERSION.SDK_INT)) {
+        if (RemoteTouchPolicy.sentFromDispatch(Build.VERSION.SDK_INT) &&
+            lyricsStrip?.consumesTouchAt(ev.x, ev.y) != true // MyLink lyrics: the strip keeps its touches
+        ) {
             val local = MotionEvent.obtain(ev)
             local.offsetLocation(-overlayOrigin[0].toFloat(), -overlayOrigin[1].toFloat())
             sendTouchEvent(local)
@@ -2782,6 +2794,18 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
         } finally {
             remoteGiveUpPending = false
         }
+    }
+
+    /** MyLink lyrics: the Android Auto picture's on-screen bounds, in [container]'s coordinates. */
+    private fun lyricsPictureBounds(container: View, out: android.graphics.Rect): Boolean {
+        if (!::projectionView.isInitialized) return false
+        val view = projectionView as? View ?: return false
+        if (!view.getGlobalVisibleRect(out)) return false
+        val winOrigin = IntArray(2)
+        container.getLocationInWindow(winOrigin)
+        // getGlobalVisibleRect is in window coordinates; shift into the container's.
+        out.offset(-winOrigin[0], -winOrigin[1])
+        return true
     }
 
     private fun clearTwoFingerTracking() {

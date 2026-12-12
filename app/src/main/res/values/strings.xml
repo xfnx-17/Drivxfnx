@@ -2171,4 +2171,25 @@
     <string name="bg_color_green">Green</string>
     <string name="bg_color_blue">Blue</string>
     <string name="bg_color_hex_hint">Color (#RRGGBB)</string>
+    <!-- MyLink lyrics -->
+    <string name="lyrics_settings">Lyrics</string>
+    <string name="lyrics_mode">Lyrics</string>
+    <string name="lyrics_mode_off">Off</string>
+    <string name="lyrics_mode_current">Current line</string>
+    <string name="lyrics_mode_two">Two lines</string>
+    <string name="lyrics_mode_help">Shows synced lyrics for the song playing on the phone in a small strip over Android Auto. Lyrics come from LRCLIB (lrclib.net), so this unit needs internet. Two lines also shows the next line, dimmed.</string>
+    <string name="lyrics_position">Lyrics position</string>
+    <string name="lyrics_position_media_card">Media card</string>
+    <string name="lyrics_position_top">Top centre</string>
+    <string name="lyrics_position_bottom">Bottom centre</string>
+    <string name="lyrics_position_help">Where the lyrics strip sits. Media card puts it in the empty upper part of the music card on the left of the split screen. Positions scale with the screen size.</string>
+    <string name="lyrics_offset">Lyrics timing</string>
+    <string name="lyrics_offset_help">Move every line later (+) or earlier (−) if the lyrics appear before or after they are sung. Steps of 0.1 seconds.</string>
+    <string name="lyrics_offset_later">later</string>
+    <string name="lyrics_offset_earlier">earlier</string>
+    <string name="lyrics_no_lyrics">No lyrics found</string>
+    <string name="lyrics_plain_only">Plain lyrics only</string>
+    <string name="lyrics_instrumental">Instrumental</string>
+    <string name="lyrics_unavailable">Lyrics unavailable</string>
+    <string name="lyrics_toggle">Show or hide lyrics</string>
 </resources>
