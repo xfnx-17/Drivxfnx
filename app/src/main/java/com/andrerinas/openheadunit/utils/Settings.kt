@@ -306,9 +306,9 @@ class Settings(private val context: Context) {
         get() = prefs.getInt(KEY_LYRICS_POSITION, LYRICS_POSITION_MEDIA_CARD)
         set(value) { prefs.edit().putInt(KEY_LYRICS_POSITION, value).apply() }
 
-    /** Positive shows each line later, negative earlier. -3000..3000 ms. */
+    /** Positive shows each line later, negative earlier. -3000..3000 ms. Default +0.5 s: LRCLIB lines ran ~0.5 s early in testing. */
     var lyricsOffsetMs: Int
-        get() = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0).coerceIn(-LYRICS_OFFSET_MAX_MS, LYRICS_OFFSET_MAX_MS)
+        get() = prefs.getInt(KEY_LYRICS_OFFSET_MS, LYRICS_OFFSET_DEFAULT_MS).coerceIn(-LYRICS_OFFSET_MAX_MS, LYRICS_OFFSET_MAX_MS)
         set(value) { prefs.edit().putInt(KEY_LYRICS_OFFSET_MS, value.coerceIn(-LYRICS_OFFSET_MAX_MS, LYRICS_OFFSET_MAX_MS)).apply() }
 
     /** The strip's show/hide button. Saved at once, not through the Settings screen's Save. */
@@ -2452,6 +2452,7 @@ class Settings(private val context: Context) {
         const val LYRICS_POSITION_TOP_CENTER = 1
         const val LYRICS_POSITION_BOTTOM_CENTER = 2
         const val LYRICS_OFFSET_MAX_MS = 3000
+        const val LYRICS_OFFSET_DEFAULT_MS = 500
         const val KEY_AUTO_RESUME_PLAYBACK_ON_RECONNECT = "auto-resume-playback-on-reconnect"
 
         /** SharedPreferences key; also used by [com.andrerinas.openheadunit.aap.AapService] for change listener. */
