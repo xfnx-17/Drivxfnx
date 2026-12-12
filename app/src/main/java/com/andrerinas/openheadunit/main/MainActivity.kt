@@ -42,6 +42,7 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.ConnectionNetworkDetail
 import com.andrerinas.openheadunit.connection.ConnectionNetworkDetailPolicy
 import com.andrerinas.openheadunit.connection.ConnectionStage
+import com.andrerinas.openheadunit.connection.StageStallPolicy
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
 import com.andrerinas.openheadunit.connection.PhoneExitQuietPolicy
 import com.andrerinas.openheadunit.utils.ActivityState
@@ -618,7 +619,10 @@ class MainActivity : BaseActivity() {
     private fun observeConnectionStage() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                ConnectionStageTracker.stage.collect { renderStagePill(it) }
+                ConnectionStageTracker.stage.collect {
+                    renderStagePill(it)
+                    trackStageForStall(it)
+                }
             }
         }
         // It does not move the tracker, so the pill has to be asked again when it changes.
@@ -1404,6 +1408,50 @@ class MainActivity : BaseActivity() {
     /** The condition the banner is currently reporting, so the log line is not repeated. */
     private var loggedBannerIssue: ConnectionIssue? = null
 
+    // Drivxfnx: stuck-step notice. When a bring-up step outlasts StageStallPolicy's limit, the
+    // issue banner (if no stored issue is showing) names the step, what to try and the last
+    // warning from the log, instead of leaving a progress bar that never moves.
+    private var stallStage: ConnectionStage? = null
+    private var stallSinceMs = 0L
+    private var stallDismissedStage: ConnectionStage? = null
+    private var stallJob: kotlinx.coroutines.Job? = null
+    private var loggedStall: ConnectionStage? = null
+
+    private fun trackStageForStall(stage: ConnectionStage?) {
+        if (stage == stallStage) return
+        stallStage = stage
+        stallSinceMs = SystemClock.elapsedRealtime()
+        stallDismissedStage = null
+        stallJob?.cancel()
+        val limit = StageStallPolicy.limitMs(stage)
+        if (limit != null) {
+            stallJob = lifecycleScope.launch {
+                delay(limit)
+                updateConnectionIssueBanner()
+            }
+        }
+        updateConnectionIssueBanner()
+    }
+
+    /** The stuck-step text, or null when nothing is stuck (or the user dismissed it). */
+    private fun stallText(): String? {
+        val stage = stallStage ?: return null
+        if (stage == stallDismissedStage) return null
+        if (App.provide(this).commManager.isConnected) return null
+        val now = SystemClock.elapsedRealtime()
+        if (!StageStallPolicy.isStalled(stage, stallSinceMs, now)) return null
+        val seconds = ((now - stallSinceMs) / 1000).toInt()
+        val base = getString(R.string.stall_message, getString(stage.label), seconds,
+            getString(StageStallPolicy.hint(stage)))
+        val problem = AppLog.lastProblem
+        // Only a warning from this attempt's time frame: an old one would mislead.
+        val recent = problem != null &&
+            System.currentTimeMillis() - AppLog.lastProblemAtMs <= now - stallSinceMs + 120_000L
+        return if (!recent) base else base + "\n" + getString(R.string.stall_last_warning,
+            java.text.DateFormat.getTimeInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(AppLog.lastProblemAtMs)),
+            StageStallPolicy.shortProblem(problem!!))
+    }
+
     /** Whether the connection issue banner is on screen, so the home holds its own hints back. */
     fun connectionIssueBannerShown(): Boolean =
         findViewById<View>(R.id.connection_issue_banner)?.visibility == View.VISIBLE
@@ -1441,8 +1489,24 @@ class MainActivity : BaseActivity() {
         }
 
         if (issue == null) {
-            banner.visibility = View.GONE
             loggedBannerIssue = null
+            val stall = stallText()
+            if (stall == null) {
+                banner.visibility = View.GONE
+                loggedStall = null
+                return
+            }
+            text?.text = stall
+            banner.setOnClickListener(null)
+            dismiss?.setOnClickListener {
+                stallDismissedStage = stallStage
+                banner.visibility = View.GONE
+            }
+            banner.visibility = View.VISIBLE
+            if (loggedStall != stallStage) {
+                loggedStall = stallStage
+                AppLog.i("MainActivity: connection stuck at ${stallStage?.name}: ${stall.replace('\n', ' ')}")
+            }
             return
         }
 

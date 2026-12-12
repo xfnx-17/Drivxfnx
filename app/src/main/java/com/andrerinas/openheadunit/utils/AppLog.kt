@@ -273,7 +273,20 @@ object AppLog {
     private fun log(priority: Int, msg: String) {
         ringBuffer.record(priorityChar(priority), TAG, msg)
         LOGGER.println(priority, TAG, msg)
+        if (priority >= Log.WARN) {
+            lastProblem = msg
+            lastProblemAtMs = System.currentTimeMillis()
+        }
     }
+
+    /**
+     * Drivxfnx: the most recent warning or error, for on-screen diagnostics where logcat is out
+     * of reach (a head unit in a car). Null until one is logged.
+     */
+    @Volatile var lastProblem: String? = null
+        private set
+    @Volatile var lastProblemAtMs: Long = 0L
+        private set
 
     private fun priorityChar(priority: Int): String = when (priority) {
         Log.VERBOSE -> "V"
