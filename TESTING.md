@@ -50,6 +50,50 @@ Device names below are examples; check yours with `adb devices`
    ```
 7. Allow the connection on the phone if asked. Android Auto appears in the emulator.
 
+## Testing lyrics
+
+Lyrics come from LRCLIB (lrclib.net), so the emulator/head unit needs internet.
+
+### Settings (MyLink → Settings → Audio → Lyrics, then **Save**)
+
+- **Lyrics**: Off / Current line (default) / Two lines (next line dimmed).
+- **Lyrics position**: Media card (default, inside the left music card) / Top centre /
+  Bottom centre.
+- **Lyrics timing**: −3.0 s … +3.0 s in 0.1 s steps. "+" shows lines later.
+
+Changes apply when you return to the projection screen.
+
+### What to look for
+
+1. Play a song with lyrics on the phone (e.g. "Usik" by Feby Putri).
+2. Within a few seconds a dark pill shows the current line; ♪ during the intro and
+   instrumental breaks. Lines switch instantly, no scrolling.
+3. Long lines wrap to up to 3 lines and shrink (30 → 20 sp). Text is never cut off
+   with "…". Extremely long lines show in two halves, one after the other.
+4. The pill stays inside its zone (Media card: inside the Spotify card, below its
+   logo row) and doesn't cover the play/skip buttons, Maps buttons or speed.
+5. The 🎵 button at the pill's right end hides the lyrics; it stays (dimmed) in the
+   same place. Tap again to show. Tapping the pill or button does nothing in
+   Android Auto underneath.
+6. Songs without lyrics show "No lyrics found" for 4 s, instrumentals "Instrumental",
+   unsynced-only "Plain lyrics only"; then the pill hides until the next song.
+7. Two lines mode: the next line appears dimmed and smaller below the current one.
+8. Timing: if lines appear early/late, adjust **Lyrics timing** and re-check.
+
+### Checking from the PC
+
+- Lookup results (always logged):
+  ```
+  adb -s emulator-5554 logcat -s OPENHU:I | findstr Lyrics
+  ```
+  Expect `Lyrics: now playing '<title>' by '<artist>' ...` then
+  `Lyrics: found N synced lines ...` (or `no lyrics found`).
+- Per-line timing logs appear only with Settings → Debug → Log Level = Debug.
+- Screenshot to check layout:
+  ```
+  adb -s emulator-5554 exec-out screencap -p > shot.png
+  ```
+
 ## Troubleshooting
 
 - After reinstalling MyLink, stop and restart the head unit server on the phone
