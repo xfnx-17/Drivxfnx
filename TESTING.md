@@ -52,6 +52,10 @@ Device names below are examples; check yours with `adb devices`
 
 ## Troubleshooting
 
+- After reinstalling MyLink, stop and restart the head unit server on the phone
+  (or force-stop Android Auto). Otherwise the phone accepts the connection but never
+  answers; logcat shows `Handshake: no peer bytes arrived before the opening version
+  deadline`.
 - `SocketTimeoutException: failed to connect to /10.0.2.2 (port 5277)` in logcat:
   the head unit server isn't running on the phone, or the `adb forward` is missing.
 - Video is choppy: the emulator decodes in software; use 720p or lower.
