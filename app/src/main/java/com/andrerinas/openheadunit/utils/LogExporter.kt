@@ -361,6 +361,38 @@ object LogExporter {
     }
 
     /**
+     * Drivxfnx: copies an exported log to the public Download folder as
+     * Drivxfnx-log-<time>.txt, where any file manager on a head unit can find it (the export
+     * itself may sit under Android/data, which newer file managers can't open). Returns the
+     * file name, or null if the copy failed (the original export is unaffected).
+     */
+    suspend fun copyToPublicDownloads(context: Context, source: File): String? = withContext(Dispatchers.IO) {
+        val name = "Drivxfnx-log-" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date()) + ".txt"
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@withContext null
+                resolver.openOutputStream(uri)?.use { out -> source.inputStream().use { it.copyTo(out) } } ?: return@withContext null
+            } else {
+                @Suppress("DEPRECATION")
+                val dir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                if (!dir.exists() && !dir.mkdirs()) return@withContext null
+                source.copyTo(File(dir, name), overwrite = true)
+            }
+            AppLog.i("LogExporter: copied the log to Download/$name")
+            name
+        } catch (e: Exception) {
+            AppLog.e("LogExporter: could not copy the log to the public Download folder", e)
+            null
+        }
+    }
+
+    /**
      * Writes logs to a timestamped file and returns it.
      * - If a capture file is available (capture was started, active or already stopped):
      *   copies its content into a fresh export file so the original capture file is preserved.

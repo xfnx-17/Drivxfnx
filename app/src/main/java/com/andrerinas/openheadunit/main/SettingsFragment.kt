@@ -3276,9 +3276,12 @@ class SettingsFragment : Fragment() {
                     updateSettingsList()
 
                     if (logFile != null) {
+                        // Drivxfnx: a copy in the public Download folder, easy to find on a head unit.
+                        val publicName = LogExporter.copyToPublicDownloads(context, logFile)
+                        val savedTo = getString(R.string.log_saved_to, logFile.absolutePath)
                         MaterialAlertDialogBuilder(context, R.style.DarkAlertDialog)
                             .setTitle(R.string.logs_exported)
-                            .setMessage(getString(R.string.log_saved_to, logFile.absolutePath))
+                            .setMessage(if (publicName == null) savedTo else savedTo + "\n\n" + getString(R.string.debug_log_saved_public, publicName))
                             .setPositiveButton(R.string.share) { _, _ ->
                                 LogExporter.shareLogFile(context, logFile)
                             }

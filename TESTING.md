@@ -98,6 +98,13 @@ Changes apply when you return to the projection screen.
   adb -s emulator-5554 exec-out screencap -p > shot.png
   ```
 
+## Diagnosing in the car (no logcat)
+
+- Stuck connection: if a step (e.g. "Your phone answered") lasts too long, the home
+  screen banner says which step is stuck, what to try, and the last warning from the log.
+- Debug log: Settings → Debug → Log Level → Verbose, reproduce the problem, then
+  Settings → **Export Logs**. A copy is saved as `Download/Drivxfnx-log-<time>.txt`.
+
 ## Troubleshooting
 
 - After reinstalling Drivxfnx, stop and restart the head unit server on the phone

@@ -2207,4 +2207,16 @@
     <string name="lyrics_status_other">Lookup failed (%1$s)</string>
     <string name="lyrics_status_retrying">Retrying soon.</string>
     <string name="lyrics_status_at">%1$s (at %2$s)</string>
+    <!-- Drivxfnx: stuck connection step -->
+    <string name="stall_message">Stuck at \"%1$s\" for %2$d s. %3$s</string>
+    <string name="stall_last_warning">Last warning (%1$s): %2$s</string>
+    <string name="stall_hint_creating_network">This unit could not start its WiFi network. Disconnect it from other WiFi (including the phone\'s hotspot), or switch the Native transport to the headunit hotspot.</string>
+    <string name="stall_hint_usb_switching">The phone did not switch to Android Auto over USB. Unlock the phone, accept any prompt, or try another cable.</string>
+    <string name="stall_hint_waking_phone">The phone does not answer over Bluetooth. Check it is paired with this unit and Bluetooth is on.</string>
+    <string name="stall_hint_phone_answered">The phone answered over Bluetooth but this unit\'s WiFi network is not ready. Turn the phone\'s hotspot off, disconnect this unit from other WiFi, or switch the Native transport to the headunit hotspot.</string>
+    <string name="stall_hint_phone_joining">The phone cannot join this unit\'s WiFi. Turn the phone\'s hotspot off. On 2.4 GHz some phones refuse to join.</string>
+    <string name="stall_hint_connecting">The phone joined but Android Auto did not start. Check the phone for an Android Auto prompt.</string>
+    <string name="stall_hint_generic">Try again, or save the debug log and send it.</string>
+    <!-- Drivxfnx: debug log copy -->
+    <string name="debug_log_saved_public">Debug log also saved to Download/%1$s</string>
 </resources>
