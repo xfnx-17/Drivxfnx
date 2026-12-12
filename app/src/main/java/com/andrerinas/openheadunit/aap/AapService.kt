@@ -109,6 +109,7 @@ import com.andrerinas.openheadunit.connection.usb.UsbDeviceCompat
 import com.andrerinas.openheadunit.connection.usb.UsbLinkLossRecheckPolicy
 import com.andrerinas.openheadunit.connection.usb.UsbReceiver
 import com.andrerinas.openheadunit.location.GpsLocationService
+import com.andrerinas.openheadunit.lyrics.LyricsRepository
 import com.andrerinas.openheadunit.utils.LocaleHelper
 import com.andrerinas.openheadunit.utils.LogExporter
 import com.andrerinas.openheadunit.utils.NightModeManager
@@ -697,6 +698,7 @@ class AapService : Service() {
 
     private fun onAaPresentationClosed(session: AaPresentationSession) {
         if (!isDestroying && aaPresentationSession === session) clearAaPresentationMetadata()
+        LyricsRepository.reset() // MyLink lyrics
         // Keep the last playback state until onDisconnected records resume intent. A new
         // session resets it on its first update even if that state-flow emission was skipped.
     }
@@ -718,6 +720,11 @@ class AapService : Service() {
     private fun onAaMediaMetadataFromPhone(meta: MediaPlayback.MediaMetaData, session: AaPresentationSession) {
         if (!acceptPresentationSession(session)) return
         lastAaMediaMetadata = meta
+        // MyLink lyrics: independent of the media-session sync setting below.
+        LyricsRepository.onTrack(
+            meta.song, meta.artist, meta.album,
+            if (meta.hasDurationSeconds()) meta.durationSeconds.protoUint32ToLong().toInt() else null,
+        )
         if (!shouldSyncAaMediaMetadata()) return
         // Avoid showing a previous track's art with new title/artist until decode finishes.
         cachedAaAlbumArtBitmap = null
@@ -730,6 +737,10 @@ class AapService : Service() {
             lastAaPlaybackPositionMs = status.playbackSeconds.protoUint32ToLong() * 1000L
         }
         val isPlayingFromStatus = resolveIsPlayingFromStatus(status)
+        LyricsRepository.onPlayback( // MyLink lyrics
+            if (status.hasPlaybackSeconds()) status.playbackSeconds.protoUint32ToLong() * 1000L else null,
+            isPlayingFromStatus,
+        )
         lastAaPlaybackIsPlaying = isPlayingFromStatus
         mediaSessionIsPlaying = isPlayingFromStatus
         lastAaPlaybackPaused = MediaSessionStatePolicy.phonePaused(
@@ -3858,6 +3869,7 @@ class AapService : Service() {
         mediaNotification.cancel()
         commManager.onAaMediaMetadata = null
         commManager.onAaPlaybackStatus = null
+        LyricsRepository.reset() // MyLink lyrics
         commManager.onAaPresentationClosed = null
         Esp32RelaySession.onProjectionRecordFailed = null
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)
