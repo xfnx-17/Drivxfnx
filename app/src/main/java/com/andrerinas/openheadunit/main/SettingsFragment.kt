@@ -206,6 +206,7 @@ class SettingsFragment : Fragment() {
     private var pendingNavigationUpdateSharePackages by pending::navigationUpdateSharePackages
     private var pendingSyncMediaSessionAaMetadata by pending::syncMediaSessionAaMetadata
     private var pendingLyricsMode by pending::lyricsMode
+    private var pendingHomeDashboard by pending::homeDashboard
     private var pendingLyricsPosition by pending::lyricsPosition
     private var pendingLyricsOffsetMs by pending::lyricsOffsetMs
     private var pendingAutoResumePlaybackOnReconnect by pending::autoResumePlaybackOnReconnect
@@ -2778,6 +2779,18 @@ class SettingsFragment : Fragment() {
 
         // --- Theming Settings ---
         items.add(SettingItem.CategoryHeader("theming", R.string.category_theming))
+
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "homeDashboard",
+            nameResId = R.string.home_dashboard,
+            descriptionResId = R.string.home_dashboard_desc,
+            isChecked = pendingHomeDashboard ?: settings.homeDashboard,
+            onCheckedChanged = { isChecked ->
+                pendingHomeDashboard = isChecked
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
 
         items.add(SettingItem.SettingEntry(
             stableId = "loadingScreen",

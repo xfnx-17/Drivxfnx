@@ -41,6 +41,8 @@ Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See
 
 Fonts: [Inter](https://github.com/rsms/inter) by Rasmus Andersson, SIL Open Font License 1.1
 (see `branding/fonts/Inter-LICENSE.txt`).
+Icons: [Material Symbols](https://github.com/google/material-design-icons) (Rounded) by Google,
+Apache License 2.0. Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 
 Android Auto is a trademark of Google LLC. Drivxfnx is an independent project and is not
 affiliated with or endorsed by Google.

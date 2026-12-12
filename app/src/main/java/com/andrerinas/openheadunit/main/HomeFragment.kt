@@ -224,6 +224,7 @@ class HomeFragment : Fragment() {
 
     private fun inflateHomeContent(container: FrameLayout) {
         cachedPalette = null
+        dashboard = null
         LayoutInflater.from(container.context).inflate(R.layout.fragment_home, container, true)
         selfModeTile = container.findViewById(R.id.self_mode_button)
         usbTile = container.findViewById(R.id.usb_button)
@@ -1247,6 +1248,71 @@ class HomeFragment : Fragment() {
     private data class FavoriteApp(val label: CharSequence, val icon: Drawable, val available: Boolean = true)
 
     /** Loads only the four favorites, off the main thread: the drawer's full list is not needed here. */
+    // ---------------------------------------------------------------- Drivxfnx dashboard
+
+    /**
+     * The Apple-style dashboard sits on top of the classic home, which stays inflated but
+     * invisible so all its connection logic keeps working; the dashboard's taps call the same
+     * handlers. Added or removed here when the "New dashboard home" setting changes.
+     */
+    private var dashboard: com.andrerinas.openheadunit.main.dash.DashboardView? = null
+
+    private fun syncDashboard() {
+        val container = view as? FrameLayout ?: return
+        val classic = container.getChildAt(0) ?: return
+        val want = App.provide(requireContext()).settings.homeDashboard
+        if (want && dashboard == null) {
+            val night = HomeThemePolicy.resolve(
+                App.provide(requireContext()).settings.appTheme,
+                App.provide(requireContext()).settings.useExtremeDarkMode, isNightActive(),
+            ) != HomeThemePolicy.Mode.DAY
+            val d = com.andrerinas.openheadunit.main.dash.DashboardView(requireContext(), night, dashboardHooks)
+            container.addView(d, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            dashboard = d
+            classic.visibility = View.INVISIBLE
+            AppLog.i("HomeFragment: dashboard home shown (night=$night)")
+        } else if (!want && dashboard != null) {
+            container.removeView(dashboard)
+            dashboard = null
+            classic.visibility = View.VISIBLE
+            AppLog.i("HomeFragment: classic home shown")
+        }
+        if (dashboard != null) loadDashboardFavorites()
+    }
+
+    private fun loadDashboardFavorites() {
+        val d = dashboard ?: return
+        val ctx = requireContext().applicationContext
+        val targets = App.provide(requireContext()).settings.homeFavoriteApps
+        viewLifecycleOwner.lifecycleScope.launch {
+            val apps = withContext(Dispatchers.IO) { targets.map { loadFavorite(ctx, ctx.packageManager, it) } }
+            val rail = apps.mapIndexedNotNull { slot, app ->
+                app?.let { com.andrerinas.openheadunit.main.dash.DashboardView.RailApp(slot, it.label.toString(), it.icon) }
+            }
+            if (dashboard === d) d.setFavorites(rail, hasFreeSlot = targets.size < FavoriteAppsPolicy.SLOT_COUNT || targets.any { it == FavoriteTarget.Empty } || rail.size < FavoriteAppsPolicy.SLOT_COUNT)
+        }
+    }
+
+    private val dashboardHooks = object : com.andrerinas.openheadunit.main.dash.DashboardView.Hooks {
+        override fun onUsb() = onUsbClicked()
+        override fun onWifi() = onWifiClicked()
+        override fun onOpenProjection() = openProjection()
+        override fun onSettings() { startActivity(Intent(requireContext(), SettingsActivity::class.java)) }
+        override fun onAllApps() = openAppDrawer()
+        override fun onAddFavorite() {
+            val targets = App.provide(requireContext()).settings.homeFavoriteApps
+            val free = (0 until FavoriteAppsPolicy.SLOT_COUNT).firstOrNull { targets.getOrNull(it) == null || targets[it] == FavoriteTarget.Empty } ?: 0
+            openAppDrawer(favoriteSlot = free)
+        }
+        override fun onFavorite(slot: Int) = onFavoriteClicked(slot)
+        override fun onFavoriteLongPress(slot: Int, anchor: View): Boolean = showFavoriteMenu(slot, anchor).also { loadDashboardFavorites() }
+        override fun onQuickSettings() {
+            if (childFragmentManager.findFragmentByTag("quick_settings") == null) {
+                QuickSettingsFragment().show(childFragmentManager, "quick_settings")
+            }
+        }
+    }
+
     private fun loadFavorites() {
         val ctx = requireContext().applicationContext
         val pm = ctx.packageManager
@@ -2293,6 +2359,7 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         AppLog.i("HomeFragment: onResume. isConnected=${commManager.isConnected}")
+        syncDashboard()
         val root = requireView()
         val homeSettings = App.provide(requireContext()).settings
         applyLayoutSettings(root, homeSettings)

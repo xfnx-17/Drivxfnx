@@ -2232,4 +2232,23 @@
     <string name="lyrics_open_bluetooth">Bluetooth settings</string>
     <string name="lyrics_open_bluetooth_value">Enable \"Internet access\" for your phone (lyrics over Bluetooth tethering)</string>
     <string name="lyrics_bluetooth_settings_missing">This unit has no Bluetooth settings screen to open</string>
+    <!-- Drivxfnx dashboard home -->
+    <string name="dash_good_morning">Good morning</string>
+    <string name="dash_good_afternoon">Good afternoon</string>
+    <string name="dash_good_evening">Good evening</string>
+    <string name="dash_settings">Settings</string>
+    <string name="dash_all_apps">All apps</string>
+    <string name="dash_add">Add</string>
+    <string name="dash_aa_waiting">Waiting for phone</string>
+    <string name="dash_aa_waiting_sub">Android Auto · Plug in by USB or turn on wireless on your phone</string>
+    <string name="dash_aa_connecting">Connecting…</string>
+    <string name="dash_aa_connecting_sub">Android Auto · keep your phone unlocked</string>
+    <string name="dash_aa_connected">Connected — tap to open</string>
+    <string name="dash_aa_connected_sub">Android Auto</string>
+    <string name="dash_usb">USB</string>
+    <string name="dash_wireless">Wireless</string>
+    <string name="dash_open_quick_settings">Open quick settings</string>
+    <string name="dash_middle_placeholder">Now playing, lyrics, speed and navigation arrive in the next build.</string>
+    <string name="home_dashboard">New dashboard home</string>
+    <string name="home_dashboard_desc">Apple-style home screen. Off: the classic home screen.</string>
 </resources>
