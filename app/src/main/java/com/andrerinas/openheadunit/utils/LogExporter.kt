@@ -404,6 +404,9 @@ object LogExporter {
             return@withContext null
         }
 
+        // Drivxfnx: what this unit's WiFi is doing right now (which network another app made, etc.).
+        WifiSnapshot.log(context)
+
         // Emit the banner to live logging too. Every export path also appends it directly
         // with retained audio events, without waiting for the asynchronous log writer.
         AppLog.w(sessionBanner(context))
