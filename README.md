@@ -39,5 +39,8 @@ Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See
 [LICENSE](LICENSE) and
 [COPYRIGHT_MICHAEL_REID_GPLv3AFFERO.txt](COPYRIGHT_MICHAEL_REID_GPLv3AFFERO.txt).
 
+Fonts: [Inter](https://github.com/rsms/inter) by Rasmus Andersson, SIL Open Font License 1.1
+(see `branding/fonts/Inter-LICENSE.txt`).
+
 Android Auto is a trademark of Google LLC. Drivxfnx is an independent project and is not
 affiliated with or endorsed by Google.
