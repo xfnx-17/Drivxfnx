@@ -68,10 +68,10 @@ object DashTokens {
         val pad: Int, val gap: Int, val rail: Int, val railGap: Int, val railButton: Int, val logoH: Int, val railLabel: Int, val icon: Int,
         val band: Int, val clockGap: Int, val clock: Int, val greet: Int, val date: Int,
         val pillH: Int, val pillPad: Int, val weatherIcon: Int, val temp: Int, val caption: Int, val forecastValue: Int, val statusIcon: Int,
-        val side: Int, val heroPad: Int, val colGap: Int, val leftW: Int, val art: Int, val title: Int, val artist: Int,
+        val heroPad: Int, val colGap: Int, val leftW: Int, val art: Int, val title: Int, val artist: Int,
         val button: Int, val play: Int, val controlIcon: Int, val playIcon: Int,
         val lyric: Int, val lyricCtx: Int, val lyricCtxLineHeight: Int, val lyricGap: Int, val body: Int,
-        val cardPad: Int, val speed: Int, val stat: Int, val turnTile: Int, val distance: Int, val head: Int,
+        val cardPad: Int,
         val aaBar: Int, val aaIcon: Int, val aaTitle: Int, val drawerW: Int, val quickRow: Int,
     ) {
         /** Radii from the token sheet: cards/rail/sheet, widgets/rows, art/tiles. Controls are full pills. */
@@ -88,10 +88,10 @@ object DashTokens {
         pad = 24, gap = 16, rail = 96, railGap = 6, railButton = 72, logoH = 44, railLabel = 14, icon = 26,
         band = 80, clockGap = 16, clock = 54, greet = 18, date = 15,
         pillH = 64, pillPad = 24, weatherIcon = 28, temp = 20, caption = 13, forecastValue = 15, statusIcon = 24,
-        side = 272, heroPad = 32, colGap = 40, leftW = 216, art = 200, title = 28, artist = 17,
+        heroPad = 32, colGap = 40, leftW = 216, art = 200, title = 28, artist = 17,
         button = 60, play = 72, controlIcon = 24, playIcon = 30,
         lyric = 34, lyricCtx = 22, lyricCtxLineHeight = 28, lyricGap = 12, body = 17,
-        cardPad = 24, speed = 40, stat = 20, turnTile = 60, distance = 40, head = 17,
+        cardPad = 24,
         aaBar = 80, aaIcon = 48, aaTitle = 18, drawerW = 360, quickRow = 72,
     )
 
@@ -100,10 +100,10 @@ object DashTokens {
         pad = 16, gap = 16, rail = 96, railGap = 6, railButton = 64, logoH = 32, railLabel = 14, icon = 24,
         band = 64, clockGap = 12, clock = 44, greet = 16, date = 13,
         pillH = 56, pillPad = 16, weatherIcon = 24, temp = 17, caption = 12, forecastValue = 13, statusIcon = 20,
-        side = 216, heroPad = 24, colGap = 24, leftW = 200, art = 172, title = 22, artist = 15,
+        heroPad = 24, colGap = 24, leftW = 200, art = 172, title = 22, artist = 15,
         button = 60, play = 64, controlIcon = 22, playIcon = 26,
         lyric = 26, lyricCtx = 20, lyricCtxLineHeight = 26, lyricGap = 8, body = 15,
-        cardPad = 20, speed = 32, stat = 17, turnTile = 52, distance = 32, head = 15,
+        cardPad = 20,
         aaBar = 72, aaIcon = 44, aaTitle = 16, drawerW = 328, quickRow = 68,
     )
 

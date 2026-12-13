@@ -28,26 +28,19 @@ object DriveRepository {
         /** km/h, or null without a recent GPS fix. */
         val speedKmh: Int?,
         val moving: Boolean,
-        val tripMs: Long,
-        val tripMeters: Double,
     ) {
         val hasFix get() = speedKmh != null
     }
 
     private const val MOVING_KMH = 3.0
     private const val STALE_MS = 5_000L
-    /** Ignore jumps that need more than this (GPS glitches). */
-    private const val MAX_KMH = 300.0
-
-    private val mutable = MutableStateFlow(Drive(null, false, 0L, 0.0))
+    private val mutable = MutableStateFlow(Drive(null, false))
     val drive: StateFlow<Drive> = mutable.asStateFlow()
 
     private var users = 0
     private var manager: LocationManager? = null
     private var last: Location? = null
     private var lastFixAt = 0L
-    private var tripStartAt = 0L
-    private var meters = 0.0
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) = onFix(location)
@@ -84,7 +77,7 @@ object DriveRepository {
         manager = null
     }
 
-    /** Re-check staleness and trip time (call about once a second while shown). */
+    /** Re-check staleness (call about once a second while shown). */
     fun tick() {
         val now = SystemClock.elapsedRealtime()
         val d = mutable.value
@@ -92,7 +85,6 @@ object DriveRepository {
         mutable.value = d.copy(
             speedKmh = if (stale) null else d.speedKmh,
             moving = if (stale) false else d.moving,
-            tripMs = if (tripStartAt > 0) now - tripStartAt else 0L,
         )
     }
 
@@ -105,11 +97,6 @@ object DriveRepository {
             val step = prev.distanceTo(loc).toDouble()
             val secs = (now - prevAt) / 1000.0
             if (kmh < 0 && secs > 0) kmh = step / secs * 3.6
-            val stepKmh = if (secs > 0) step / secs * 3.6 else 0.0
-            if (kmh >= MOVING_KMH && stepKmh < MAX_KMH) {
-                if (tripStartAt == 0L) tripStartAt = prevAt
-                meters += step
-            }
         }
         last = loc
         lastFixAt = now
@@ -117,8 +104,6 @@ object DriveRepository {
         mutable.value = Drive(
             speedKmh = Math.round(speed).toInt(),
             moving = speed >= MOVING_KMH,
-            tripMs = if (tripStartAt > 0) now - tripStartAt else 0L,
-            tripMeters = meters,
         )
     }
 }

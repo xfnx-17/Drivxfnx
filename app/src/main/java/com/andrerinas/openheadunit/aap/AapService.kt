@@ -110,7 +110,6 @@ import com.andrerinas.openheadunit.connection.usb.UsbLinkLossRecheckPolicy
 import com.andrerinas.openheadunit.connection.usb.UsbReceiver
 import com.andrerinas.openheadunit.location.GpsLocationService
 import com.andrerinas.openheadunit.lyrics.LyricsRepository
-import com.andrerinas.openheadunit.main.dash.DashNavigation
 import com.andrerinas.openheadunit.main.dash.NowPlayingRepository
 import com.andrerinas.openheadunit.utils.LocaleHelper
 import com.andrerinas.openheadunit.utils.LogExporter
@@ -702,7 +701,6 @@ class AapService : Service() {
         if (!isDestroying && aaPresentationSession === session) clearAaPresentationMetadata()
         LyricsRepository.reset() // Drivxfnx lyrics
         NowPlayingRepository.onDisconnected() // Drivxfnx dashboard
-        DashNavigation.publish(null)
         // Keep the last playback state until onDisconnected records resume intent. A new
         // session resets it on its first update even if that state-flow emission was skipped.
     }
@@ -3882,7 +3880,6 @@ class AapService : Service() {
         commManager.onAaPlaybackStatus = null
         LyricsRepository.reset() // Drivxfnx lyrics
         NowPlayingRepository.onDisconnected() // Drivxfnx dashboard
-        DashNavigation.publish(null)
         commManager.onAaPresentationClosed = null
         Esp32RelaySession.onProjectionRecordFailed = null
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)

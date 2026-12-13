@@ -374,7 +374,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val now = Date()
         val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
         clock.text = DateFormat.format(pattern, now)
-        val h = Calendar.getInstance(java.util.TimeZone.getDefault()).get(Calendar.HOUR_OF_DAY)
+        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         greeting.setText(when (greetingFor(h)) {
             0 -> R.string.dash_good_morning
             1 -> R.string.dash_good_afternoon
@@ -661,12 +661,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         super.onAttachedToWindow()
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
-        ContextCompat.registerReceiver(context, timeReceiver, android.content.IntentFilter().apply {
-            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
-            addAction(android.content.Intent.ACTION_TIME_CHANGED)
-            addAction(android.content.Intent.ACTION_TIME_TICK)
-        }, ContextCompat.RECEIVER_NOT_EXPORTED)
-        tickClock()
+        // The once-a-second loop keeps the time; only a time-zone change needs a nudge.
+        ContextCompat.registerReceiver(context, timeReceiver,
+            android.content.IntentFilter(android.content.Intent.ACTION_TIMEZONE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         WeatherRepository.start(context)
         NowPlayingRepository.init(context)
         DriveRepository.start(context)
@@ -710,14 +707,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
     }
 
-    /** The head unit's clock or time zone changed: follow it now, not at the next tick. */
+    /** The head unit's time zone changed: make sure this process reads it, and redraw now. */
     private val timeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context?, intent: android.content.Intent?) {
-            if (intent?.action == android.content.Intent.ACTION_TIMEZONE_CHANGED) {
-                // Make sure this process reads the new zone (the framework normally resets it too).
-                java.util.TimeZone.setDefault(null)
-                AppLog.i("Dashboard: time zone is now ${java.util.TimeZone.getDefault().id}")
-            }
+            // The framework normally resets the zone too; this makes sure before the redraw.
+            java.util.TimeZone.setDefault(null)
+            AppLog.i("Dashboard: time zone is now ${java.util.TimeZone.getDefault().id}")
             tickClock()
         }
     }

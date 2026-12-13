@@ -83,7 +83,7 @@ class NowPlayingCard(
 
     init {
         background = GradientDrawable().apply { cornerRadius = dp(m.radiusCard).toFloat(); setColor(p.heroBase) }
-        clipToRounded(this, m.radiusCard)
+        DashStyle.clipToRounded(this, m.radiusCard)
 
         // Album colour wash: the art shrunk to a few pixels and stretched back is a cheap blur.
         wash.scaleType = ImageView.ScaleType.CENTER_CROP
@@ -160,7 +160,7 @@ class NowPlayingCard(
 
     private fun buildParts() {
         artBox.background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(p.grouped) }
-        clipToRounded(artBox, 18)
+        DashStyle.clipToRounded(artBox, 18)
         art.scaleType = ImageView.ScaleType.CENTER_CROP
         artBox.addView(art, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         artBox.isClickable = true
@@ -400,14 +400,6 @@ class NowPlayingCard(
     private fun dp(v: Int) = DashStyle.dp(context, v.toFloat()).toInt()
     private fun sp(v: Float) = DashStyle.sp(context, v).toInt()
     private fun tinted(res: Int, color: Int) = DashStyle.tinted(context, res, color)
-
-    private fun clipToRounded(v: View, radiusDp: Int) {
-        val r = dp(radiusDp).toFloat()
-        v.outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, r)
-        }
-        v.clipToOutline = true
-    }
 
     /**
      * Pure fit for the stacked card on short screens. Gives way in this order: the album art

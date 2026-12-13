@@ -34,11 +34,7 @@ class DashMapCard(
 
     init {
         background = GradientDrawable().apply { cornerRadius = dp(m.radiusCard).toFloat(); setColor(p.heroBase) }
-        val r = dp(m.radiusCard).toFloat()
-        outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, r)
-        }
-        clipToOutline = true
+        DashStyle.clipToRounded(this, m.radiusCard)
 
         (widgetView.parent as? android.view.ViewGroup)?.removeView(widgetView)
         widgetView.setPadding(0, 0, 0, 0)

@@ -114,14 +114,6 @@ class AapNavigationHelper(
             publish(
                 overlayNavigation
             )
-            // Drivxfnx dashboard turn card.
-            com.andrerinas.openheadunit.main.dash.DashNavigation.publish(overlayNavigation?.let {
-                com.andrerinas.openheadunit.main.dash.DashNavigation.Nav(
-                    maneuver = it.maneuver, distanceMeters = it.distanceMeters, road = it.road, icon = it.icon,
-                    remainingMeters = prepared.totalDistanceMeters, remainingSeconds = prepared.totalTimeSeconds,
-                    eta = prepared.estimatedArrival, startMeters = null,
-                )
-            })
         }
         val intent = NavigationUpdateIntent(
             distanceMeters = prepared.distanceMeters,

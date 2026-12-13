@@ -97,6 +97,16 @@ object DashStyle {
 
     fun dp(context: Context, v: Float) = v * context.resources.displayMetrics.density
 
+    /** Clips [v] (and its children) to rounded corners of [radiusDp]. */
+    fun clipToRounded(v: android.view.View, radiusDp: Int) {
+        val r = dp(v.context, radiusDp.toFloat())
+        v.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(view: android.view.View, outline: android.graphics.Outline) =
+                outline.setRoundRect(0, 0, view.width, view.height, r)
+        }
+        v.clipToOutline = true
+    }
+
     /** A drawable resource tinted [color]; its own mutated copy. */
     fun tinted(context: Context, res: Int, color: Int): Drawable? =
         androidx.core.content.ContextCompat.getDrawable(context, res)?.mutate()?.let { tint(it, color) }
