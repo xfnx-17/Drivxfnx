@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <string.h>
+#include <stdlib.h>
 #include <sys/ioctl.h>
 #include <linux/i2c.h>
 #include <linux/i2c-dev.h>
@@ -13,20 +14,23 @@
 // Per thread: two probes at once must not see each other's error.
 static __thread int g_last_errno = 0;
 
+#define MAX_READ 2048
+
 JNIEXPORT jbyteArray JNICALL
 Java_com_andrerinas_openheadunit_connection_carplaynative_MfiI2cNative_read(
         JNIEnv *env, jclass clazz, jstring jpath, jint address, jint count) {
     (void) clazz;
     g_last_errno = 0;
-    if (count <= 0 || count > 64) { g_last_errno = EINVAL; return NULL; }
+    // A whole MFi certificate (about 600-1000 bytes) comes in one read.
+    if (count <= 0 || count > MAX_READ) { g_last_errno = EINVAL; return NULL; }
     const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
     if (path == NULL) { g_last_errno = ENOMEM; return NULL; }
     int fd = open(path, O_RDWR | O_CLOEXEC);
     (*env)->ReleaseStringUTFChars(env, jpath, path);
     if (fd < 0) { g_last_errno = errno; return NULL; }
 
-    unsigned char buf[64];
-    memset(buf, 0, sizeof(buf));
+    unsigned char *buf = (unsigned char *) calloc((size_t) count, 1);
+    if (buf == NULL) { close(fd); g_last_errno = ENOMEM; return NULL; }
     struct i2c_msg msg;
     msg.addr = (unsigned short) address;
     msg.flags = I2C_M_RD;
@@ -38,10 +42,11 @@ Java_com_andrerinas_openheadunit_connection_carplaynative_MfiI2cNative_read(
     int rc = ioctl(fd, I2C_RDWR, &data);
     int err = errno;
     close(fd);
-    if (rc < 0) { g_last_errno = err; return NULL; }
+    if (rc < 0) { free(buf); g_last_errno = err; return NULL; }
 
     jbyteArray out = (*env)->NewByteArray(env, count);
     if (out != NULL) (*env)->SetByteArrayRegion(env, out, 0, count, (const jbyte *) buf);
+    free(buf);
     return out;
 }
 

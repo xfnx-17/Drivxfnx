@@ -135,7 +135,7 @@ object CarPlayIdentityImport {
     }
 
     /** The certificate no other certificate in the set was issued by. */
-    private fun leafOf(pkcs7: ByteArray): X509Certificate? = try {
+    internal fun leafOf(pkcs7: ByteArray): X509Certificate? = try {
         val all = CertificateFactory.getInstance("X.509").generateCertificates(ByteArrayInputStream(pkcs7))
             .filterIsInstance<X509Certificate>()
         all.firstOrNull { c -> all.none { it !== c && it.issuerX500Principal == c.subjectX500Principal } } ?: all.firstOrNull()

@@ -21,16 +21,22 @@ object MfiDeepProbe {
     val isRunning: Boolean get() = running.get()
 
     /** Null when a probe is already running. */
-    fun run(): MfiProbePolicy.Result? {
+    fun run(): MfiProbePolicy.Result? = exclusive { probe() }
+
+    /**
+     * Runs [block] while no other probe or chip check talks to the I2C buses; null when one is.
+     * The chip check holds it for its whole conversation, so nothing moves the chip's register pointer.
+     */
+    fun <T> exclusive(block: () -> T): T? {
         if (!running.compareAndSet(false, true)) return null
         try {
-            return probe()
+            return block()
         } finally {
             running.set(false)
         }
     }
 
-    private fun probe(): MfiProbePolicy.Result {
+    internal fun probe(): MfiProbePolicy.Result {
         if (!MfiI2cNative.loaded) return MfiProbePolicy.Result(emptyList(), MfiProbePolicy.Verdict.NO_HELPER)
         val buses = File("/dev").list()?.filter { Regex("i2c-[0-9]+").matches(it) }?.sorted().orEmpty()
         val answers = mutableListOf<MfiProbePolicy.Answer>()
