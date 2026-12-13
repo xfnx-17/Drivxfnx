@@ -2262,12 +2262,6 @@
     <string name="dash_gps">GPS</string>
     <string name="dash_no_gps">No GPS</string>
     <string name="dash_kmh">km/h</string>
-    <string name="dash_kmh_value">%1$d km/h</string>
-    <string name="dash_parked_chip">P  Parked</string>
-    <string name="dash_add_map">Add map</string>
-    <string name="dash_change_map">Change map widget</string>
-    <string name="dash_remove_map">Remove map</string>
-    <string name="map_widget">Map widget</string>
     <string name="favorites_full_n">All %1$d favorites are taken</string>
     <string name="mfi_probe">CarPlay: Apple MFi chip probe</string>
     <string name="mfi_probe_value">Read-only check whether this unit has the chip CarPlay needs</string>
@@ -2282,13 +2276,6 @@
     <string name="mfi_probe_no_chip">No Apple MFi chip answers on this unit. Native CarPlay cannot sign the challenge from the iPhone: CarPlay needs ZLink (or a CarPlay USB dongle).</string>
     <string name="mfi_probe_no_buses">This unit has no I2C buses an app can see. Native CarPlay is not possible here.</string>
     <string name="mfi_probe_no_helper">The helper library did not load on this unit.</string>
-    <string name="map_widget_set">Google Maps widget</string>
-    <string name="map_widget_not_set">Not set. Tap to choose a Google Maps widget</string>
-    <string name="map_widget_choose">Choose…</string>
-    <string name="map_widget_old_android">Needs Android 5.0 or newer</string>
-    <string name="map_widget_no_maps">Google Maps isn\'t installed</string>
-    <string name="map_widget_no_widgets">Google Maps has no widgets on this unit</string>
-    <string name="map_widget_bind_refused">Widget binding was not allowed. Tap to choose again and tap Create</string>
     <string name="dash_time_left">Time left</string>
     <string name="dash_distance_left">Distance</string>
     <string name="dash_this_drive">This drive</string>

@@ -59,10 +59,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         fun onFavoriteMove(fromSlot: Int, toSlot: Int)
         /** "More settings" in the quick settings sheet: the full projection/audio list. */
         fun onMoreQuickSettings()
-        /** "Add map": pick and bind a Google Maps widget for the map card. */
-        fun onAddMapWidget()
-        /** Long press on the map card: change or remove its widget. */
-        fun onMapWidgetMenu(anchor: View)
     }
 
     companion object {
@@ -111,15 +107,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val wiggles = ArrayList<android.animation.ObjectAnimator>()
 
     private val nowPlaying = NowPlayingCard(context, p, m) { hooks.onOpenProjection() }
-    /** Right half of the middle row: the map card, when [DashMapPolicy] allows it. */
-    private val mapSlot = FrameLayout(context)
-    private var mapCard: DashMapCard? = null
-    private val mapAdd = TextView(context)
-    private var mapsAppInstalled = false
-    private var mapsWidgets = 0
-    /** The bound widget that failed to draw this time the home is up; re-picking replaces it. */
-    private var brokenMapWidget: Int? = null
-    private var mapLookupLogged = false
 
     private var scope: CoroutineScope? = null
     private var shownAa: DashAaStatusPolicy.State? = null
@@ -461,97 +448,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     // ---------------------------------------------------------------- middle
 
-    private fun buildMiddle(): View = FrameLayout(context).apply {
-        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(nowPlaying, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        mapSlot.visibility = GONE
-        row.addView(mapSlot, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(m.gap) })
-        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        DashStyle.text(mapAdd, T.captionStrong, 15, p.label)
-        mapAdd.setText(R.string.dash_add_map)
-        mapAdd.background = DashStyle.glass(context, p, 999)
-        mapAdd.setPadding(dp(16), dp(10), dp(16), dp(10))
-        mapAdd.isClickable = true
-        mapAdd.setOnClickListener { hooks.onAddMapWidget() }
-        mapAdd.visibility = GONE
-        addView(mapAdd, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-            gravity = Gravity.TOP or Gravity.END; topMargin = dp(16); rightMargin = dp(16)
-        })
-    }
-
-    /** Re-reads what the map card needs that can change only when apps change. */
-    /** [log] only when the answer may have changed (first look, apps installed or removed). */
-    private fun checkMapApps(log: Boolean) {
-        val status = MapWidgetStatus.read(context, "dashboard", log)
-        mapsAppInstalled = status.mapsAppInstalled
-        mapsWidgets = status.mapsWidgets.size
-    }
-
-    /** The bound Google Maps widget, if it still exists. */
-    private fun boundMapWidget(): Int? {
-        val settings = App.provide(context).settings
-        val id = settings.dashMapWidgetId
-        if (id < 0) return null
-        val alive = com.andrerinas.openheadunit.main.HomeWidgets.isAlive(context, id)
-        if (DashMapPolicy.isStale(id, alive)) {
-            // Google Maps (or its widget) is gone: free the id so it doesn't stay allocated.
-            AppLog.i("Dashboard: Google Maps widget $id is gone; releasing it")
-            MapWidgetStatus.remove(context)
-            return null
-        }
-        return id
-    }
-
-    /** Split or full-width middle row, from [DashMapPolicy]; call after the widget changes. */
-    fun reloadMap() {
-        val bound = boundMapWidget()
-        val supported = com.andrerinas.openheadunit.main.HomeWidgets.supported()
-        val working = bound != null && bound != brokenMapWidget
-        val split = DashMapPolicy.layout(supported, mapsAppInstalled, working) == DashMapPolicy.Layout.SPLIT
-        if (split && mapCard?.appWidgetId != bound) {
-            mapSlot.removeAllViews()
-            mapCard = null
-            // The system theme, as stock launchers use: Google Maps' widget reads theme attributes
-            // that this app's own theme defines differently, and its text then fails to inflate.
-            val systemTheme = if (android.os.Build.VERSION.SDK_INT >= 29) android.R.style.Theme_DeviceDefault_DayNight
-                else android.R.style.Theme_DeviceDefault
-            val view = com.andrerinas.openheadunit.main.HomeWidgets.view(context, bound!!, systemTheme)
-            if (view == null) {
-                // Could not be created at all: full-width song card, and "Add map" to pick again.
-                AppLog.w("Dashboard: Google Maps widget $bound could not be created; song card takes the full row")
-                brokenMapWidget = bound
-                post { reloadMap() }
-                return
-            }
-            run {
-                (view as? com.andrerinas.openheadunit.main.HomeWidgetHostView)?.onDrawError = {
-                    if (brokenMapWidget != bound) {
-                        AppLog.w("Dashboard: Google Maps widget $bound failed to draw; song card takes the full row")
-                        brokenMapWidget = bound
-                        post { reloadMap() }
-                    }
-                }
-                val card = DashMapCard(context, p, m, bound, view) { mapCard?.let { hooks.onMapWidgetMenu(it) } }
-                mapSlot.addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-                mapCard = card
-                AppLog.i("Dashboard: middle row split - now playing + Google Maps widget $bound")
-            }
-        } else if (!split && mapCard != null) {
-            mapSlot.removeAllViews()
-            mapCard = null
-            AppLog.i("Dashboard: middle row full width")
-        }
-        mapSlot.visibility = if (mapCard != null) VISIBLE else GONE
-        mapAdd.visibility = if (DashMapPolicy.offerAdd(supported, mapsAppInstalled, mapsWidgets, working)) VISIBLE else GONE
-    }
-
-    /** Apps installed or removed: Google Maps or its widgets may have come or gone. */
-    private val packageReceiver = object : android.content.BroadcastReceiver() {
-        override fun onReceive(c: Context?, intent: android.content.Intent?) {
-            checkMapApps(log = true)
-            reloadMap()
-        }
-    }
+    /** The song card across the whole middle row. */
+    private fun buildMiddle(): View = nowPlaying
 
     // ---------------------------------------------------------------- phone bar
 
@@ -662,19 +560,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             android.content.IntentFilter(android.content.Intent.ACTION_TIMEZONE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         WeatherRepository.start(context)
         NowPlayingRepository.init(context)
-        DriveRepository.start(context)
         val comm = App.provide(context).commManager
         s.launch { WeatherRepository.weather.collect { setWeather(it) } }
         s.launch { NowPlayingRepository.song.collect { nowPlaying.setSong(it, comm.isConnected) } }
-        s.launch { DriveRepository.drive.collect { mapCard?.setDrive(it) } }
-        ContextCompat.registerReceiver(context, packageReceiver, android.content.IntentFilter().apply {
-            addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
-            addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
-            addAction(android.content.Intent.ACTION_PACKAGE_CHANGED)
-            addDataScheme("package")
-        }, ContextCompat.RECEIVER_NOT_EXPORTED)
-        checkMapApps(log = !mapLookupLogged).also { mapLookupLogged = true }
-        reloadMap()
         s.launch {
             while (isActive) {
                 nowPlaying.tick()
@@ -695,7 +583,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     stage = ConnectionStageTracker.stage.value,
                 ))
                 if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
-                DriveRepository.tick()
                 tickClock()
                 refreshStatus(radios, showsWifi && settings.wirelessPaused)
                 delay(1_000)
@@ -715,13 +602,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     override fun onDetachedFromWindow() {
         try { context.unregisterReceiver(timeReceiver) } catch (e: Exception) { }
-        try { context.unregisterReceiver(packageReceiver) } catch (e: Exception) { }
-        mapSlot.removeAllViews()
-        mapCard = null
         scope?.cancel()
         scope = null
         WeatherRepository.stop()
-        DriveRepository.stop()
         super.onDetachedFromWindow()
     }
 
