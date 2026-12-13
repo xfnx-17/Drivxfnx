@@ -1,0 +1,133 @@
+# Code Index (Drivxfnx's own code)
+
+*Last updated: 2026-12-13 (v0.2.2-test)*
+*Scope: see `.claude/skills/code-deduplication/SKILL.md`. Upstream Open Headunit code is not indexed.*
+
+Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
+
+## Quick Reference
+
+| Category | Count | Location |
+|----------|-------|----------|
+| Lyrics lookup and timing | 13 | lyrics/LrclibClient.kt, LyricsRepository.kt, LrcParser.kt, PlaybackClock.kt, LyricsMatchPolicy.kt, LyricsFailure.kt |
+| Network choice (internet for lyrics/weather) | 6 | lyrics/LyricsNetworkPolicy.kt, lyrics/LyricsNetworks.kt |
+| Lyrics on screen | 4 | lyrics/LyricsStripView.kt, lyrics/LyricsTextFit.kt |
+| Dashboard data sources | 13 | main/dash/*Repository.kt, DashNavigation.kt, Weather.kt |
+| Dashboard views and style | 14 | main/dash/DashboardView.kt, NowPlayingCard.kt, SideColumn.kt, QuickSheet.kt, DashStyle.kt, DashTokens.kt |
+| Wireless (basic path, pause, bar status) | 12 | connection/wifi/BasicWirelessPolicy.kt, WirelessPausePolicy.kt, main/dash/WirelessPause.kt, main/dash/DashAaStatusPolicy.kt, main/SettingsPendingCopy.kt, utils/Settings.kt |
+| Drivxfnx settings | 11 | utils/Settings.kt |
+| Device state (radios, settings screens) | 4 | utils/DeviceStatus.kt |
+| Logging and diagnostics | 8 | utils/AppLog.kt, AppLogRingBuffer.kt, LogExporter.kt, WifiSnapshot.kt, connection/StageStallPolicy.kt |
+
+---
+
+## Lyrics lookup and timing
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `LyricsRepository.init()` | lyrics/LyricsRepository.kt:85 | Keeps the app context; call once | `(context)` |
+| `LyricsRepository.onTrack()` | lyrics/LyricsRepository.kt:91 | New song from the phone: lookup (cached, with retries) | `(title?, artist?, album?, durationSec?)` |
+| `LyricsRepository.onPlayback()` | lyrics/LyricsRepository.kt:153 | Feeds playback position / playing state | `(positionMs?, isPlaying)` |
+| `LyricsRepository.positionMs()` | lyrics/LyricsRepository.kt:161 | Current extrapolated song position | `()` |
+| `LyricsRepository.retry()` | lyrics/LyricsRepository.kt:121 | Retries a failed lookup now | `()` |
+| `LyricsRepository.reset()` | lyrics/LyricsRepository.kt:164 | Clears on disconnect | `()` |
+| `LyricsRepository.state` | lyrics/LyricsRepository.kt:73 | StateFlow of the lookup state | — |
+| `LyricsRepository.statusText()` / `statusWithNetwork()` | lyrics/LyricsRepository.kt:193,178 | Human status line (+ network line) | `(context, state)` |
+| `LrclibClient.get()` / `search()` | lyrics/LrclibClient.kt:35,48 | LRCLIB HTTP get/search, bound to `networkProvider` | `(track, artist[, album, durationSec])` |
+| `LyricsMatchPolicy.pick()` | lyrics/LyricsMatchPolicy.kt:28 | Best LRCLIB candidate by duration/album | `(candidates, durationSec?, album?)` |
+| `LrcParser.parse()` / `indexAt()` | lyrics/LrcParser.kt:17,44 | Parses LRC; line index at a position | `(lrc)` / `(lines, positionMs)` |
+| `PlaybackClock` | lyrics/PlaybackClock.kt:10 | Position extrapolation from updates | `update/setPlaying/positionMs/reset` |
+| `LyricsFailure.classify()` | lyrics/LyricsFailure.kt:33 | Exception → NO_INTERNET/TIMEOUT/CLOCK/TLS/HTTP/OTHER | `(e, nowMs)` |
+
+## Network choice (internet for lyrics/weather)
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `LyricsNetworkPolicy.pick()` | lyrics/LyricsNetworkPolicy.kt:29 | Pure: validated default network first, else by transport order | `(candidates)` |
+| `LyricsNetworks.snapshot()` | lyrics/LyricsNetworks.kt:22 | All Android networks as candidates | `(context)` |
+| `LyricsNetworks.pick()` | lyrics/LyricsNetworks.kt:46 | Network that reaches the internet, or null | `(context)` |
+| `LyricsNetworks.describe()` / `label()` | lyrics/LyricsNetworks.kt:51,57 | Log text / localized transport name | — |
+| `LyricsNetworks.openWifiSettings()` | lyrics/LyricsNetworks.kt:75 | Opens Wi-Fi settings (join the phone's hotspot), via `DeviceStatus.openSettings` | `(context)` |
+| `LyricsRepository.noInternet()` / `networkLine()` | lyrics/LyricsRepository.kt:182,184 | No usable network? / "Internet via …" line | `(context)` |
+
+## Lyrics on screen
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `LyricsStripView` | lyrics/LyricsStripView.kt:44 | Pill over the projection; draggable; tap opens Wi-Fi when offline | view |
+| `LyricsStripView.reloadSettings()` | lyrics/LyricsStripView.kt:151 | Re-reads mode/position/offset/drag | `()` |
+| `LyricsStripView.consumesTouchAt()` | lyrics/LyricsStripView.kt:163 | Whether a touch belongs to the pill | `(x, y)` |
+| `LyricsTextFit.fit()` / `splitHalves()` | lyrics/LyricsTextFit.kt:22,58 | Text size to fit N lines; split very long lines | — |
+
+## Dashboard data sources
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `NowPlayingRepository.init()` / `song` | main/dash/NowPlayingRepository.kt:41,36 | Last/now playing song (persisted with art) | `(context)` |
+| `NowPlayingRepository.onMetadata()` / `onPlaying()` / `onDisconnected()` | main/dash/NowPlayingRepository.kt:68,77,83 | Fed from AapService | — |
+| `DashNavigation.publish()` / `nav` / `progress()` | main/dash/DashNavigation.kt:30,28,42 | Current turn-by-turn state and trip progress | `(nav?)` |
+| `DriveRepository.start()` / `stop()` / `tick()` / `drive` | main/dash/DriveRepository.kt:61,80,88,43 | GPS speed, parked/moving, trip time/distance | `(context)` |
+| `WeatherRepository.start()` / `stop()` / `weather` | main/dash/WeatherRepository.kt:47,61,43 | Open-Meteo weather for current location | `(context)` |
+| `OpenMeteo.url()` / `parse()` / `icon()` / `iconTint()` | main/dash/Weather.kt:27,34,67,79 | Open-Meteo request/parse; weather code → icon | — |
+
+## Dashboard views and style
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `DashboardView` + `Hooks` | main/dash/DashboardView.kt:47-59 | Home: rail, band, now playing, side column, AA bar | view |
+| `DashboardView.setFavorites()` / `onBack()` | main/dash/DashboardView.kt:158,134 | Rail favorites; Back closes sheet/edit mode | — |
+| `NowPlayingCard.setSong()` / `tick()` | main/dash/NowPlayingCard.kt:181,188 | Now-playing card with lyrics and controls | — |
+| `SideColumn.setNav()` / `setDrive()` | main/dash/SideColumn.kt:181,182 | Speed gauge / turn card / trip card | — |
+| `QuickSheet.open()` / `close()` / `isOpen` | main/dash/QuickSheet.kt:117,127,133 | Quick settings: night, Wi-Fi, BT, pause, brightness | — |
+| `DashStyle.text()` / `typeface()` / `glass()` / `card()` / `pill()` / `dp()` / `sp()` | main/dash/DashStyle.kt:44,36,65,86,92,98,108 | Shared text styling and drawables | — |
+| `DashStyle.tinted()` / `tint()` | main/dash/DashStyle.kt:101,105 | Tinted drawable (resource or drawable); every dash view uses these | `(context, res, color)` / `(d, color)` |
+| `DashTokens.palette()` / `metrics()` / `rgba()` / `hex()` | main/dash/DashTokens.kt:64,111,17,20 | Day/Night palette, Regular/Compact metrics | — |
+| `FavoriteAppsPolicy.move()` | main/FavoriteAppsPolicy.kt:121 | Reorder favorite slots | `(slots, from, to)` |
+
+## Wireless (basic path, pause, bar status)
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `BasicWirelessPolicy.basic()` / `HIDDEN_ROWS` | connection/wifi/BasicWirelessPolicy.kt:25,32 | Headunit Server + phone hotspot when Advanced is off | `(current)` |
+| `Settings.applyBasicWireless()` | utils/Settings.kt:3110 | Writes basic path, stashes own choices once | `()` |
+| `Settings.stashedAdvancedWireless()` / `clearAdvancedWirelessStash()` | utils/Settings.kt:3131,3140 | Read/clear stashed choices | `()` |
+| `WirelessPause.isPaused()` / `set()` | main/dash/WirelessPause.kt:12,14 | Pause/resume wireless and re-arm | `(context[, paused])` |
+| Pause gate (`Drivxfnx:`) | connection/wifi/WifiLauncherManager.kt:116 | No wireless bring-up while paused | — |
+| `DashAaStatusPolicy.state()` | main/dash/DashAaStatusPolicy.kt:23 | Pure: AA bar state; a connection under way outranks paused | `(connected, paused, phoneHotspotServer, wifiJoined, stage)` |
+| `DashAaStatusPolicy.phoneHotspotServer()` | main/dash/DashAaStatusPolicy.kt:20 | Phone-hotspot steps apply (WiFi chosen + Auto + phone hotspot) | `(showsWifi, mode, network)` |
+| `SettingsPendingCopy.previewAdvanced()` | main/SettingsPendingCopy.kt:139 | Toggle preview before Save (basic / stash / stored) | `(advanced, settings)` |
+| `WirelessPausePolicy.stillPaused()` | connection/wifi/WirelessPausePolicy.kt | Pause lasts until reboot (boot count / uptime) | `(pausedAt, now)` |
+| Classic home Resume (`syncPausedPill()`) | main/HomeFragment.kt:1296 | Resume pill while paused | — |
+| Self Mode auto-start gate | app/BtAutoStartRearmPolicy.kt:96 (`selfModeAvailable`), main/HomeFragment.kt | No Self Mode auto-start while hidden | — |
+| Self Mode tile hidden (`Drivxfnx:`) | main/HomeFragment.kt:2429 | Hidden unless Advanced is on | — |
+| Advanced toggle row (`Drivxfnx:`) | main/SettingsFragment.kt:1279 | Settings → Wireless toggle + preview | — |
+
+## Drivxfnx settings (`drivxfnx-` keys)
+
+| Member | Location | Does what |
+|--------|----------|-----------|
+| `homeDashboard` | utils/Settings.kt:300 | Dashboard home on/off |
+| `lyricsMode` / `lyricsPosition` / `lyricsOffsetMs` / `lyricsDrag` | utils/Settings.kt:306,311,316,324 | Lyrics display settings |
+| `advancedExperimental` | utils/Settings.kt:3102 | Show Native/Helper/own hotspot/Self Mode |
+| `wirelessPaused` | utils/Settings.kt:3145 | Pause wireless (cleared after a reboot) |
+| Backup registration | utils/SettingsBackupManager.kt | Every new key must be registered here |
+
+## Device state (radios, settings screens)
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `DeviceStatus.wifiEnabled()` | utils/DeviceStatus.kt:18 | Wi-Fi radio on | `(context)` |
+| `DeviceStatus.bluetoothEnabled()` | utils/DeviceStatus.kt:25 | Bluetooth on; null = no adapter | `()` |
+| `DeviceStatus.wifiJoined()` | utils/DeviceStatus.kt:31 | On a Wi-Fi network (IPC: call off the main thread when repeated) | `(context)` |
+| `DeviceStatus.openSettings()` | utils/DeviceStatus.kt:39 | Opens a system settings screen | `(context, action)` |
+
+## Logging and diagnostics
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `AppLogRingBuffer.isKeyLine()` | utils/AppLogRingBuffer.kt:80 | Lyrics/network line → separate 500-line buffer | `(message)` |
+| `AppLog.recentLogSnapshot()` | utils/AppLog.kt:145 | Key buffer + main buffer for export | `()` |
+| `AppLog.lastProblem` / `lastProblemAtMs` | utils/AppLog.kt:286 | Last warning for on-screen diagnostics | — |
+| `LogExporter.copyToPublicDownloads()` | utils/LogExporter.kt:369 | Copies exported log to Download/ | `(context, file)` |
+| `WifiSnapshot.log()` | utils/WifiSnapshot.kt:24 | Logs what this unit's Wi-Fi is doing | `(context)` |
+| `StageStallPolicy.limitMs()` / `isStalled()` / `hint()` / `shortProblem()` | connection/StageStallPolicy.kt:15,28,35,47 | Stuck-step notice rules | — |
