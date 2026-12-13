@@ -2262,17 +2262,6 @@ class SettingsFragment : Fragment() {
             value = lyricsStatusLine(),
             onClick = { updateSettingsList() }
         ))
-        // One tap to where the phone's "Internet access" (Bluetooth tethering) switch is.
-        items.add(SettingItem.SettingEntry(
-            stableId = "lyricsBluetooth",
-            nameResId = R.string.lyrics_open_bluetooth,
-            value = getString(R.string.lyrics_open_bluetooth_value),
-            onClick = {
-                if (!com.andrerinas.openheadunit.lyrics.LyricsNetworks.openBluetoothSettings(requireContext())) {
-                    ToastUtils.showToast(requireContext(), getString(R.string.lyrics_bluetooth_settings_missing), Toast.LENGTH_LONG, force = true)
-                }
-            }
-        ))
 
         items.add(SettingItem.ToggleSettingEntry(
             stableId = "autoResumePlaybackOnReconnect",

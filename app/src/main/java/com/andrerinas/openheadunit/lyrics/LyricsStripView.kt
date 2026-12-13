@@ -70,10 +70,10 @@ class LyricsStripView(
         // Clickable so a tap on the lyrics never reaches Android Auto underneath.
         isClickable = true
         // While a status or failure is shown and no network reaches the internet, a tap opens
-        // Bluetooth settings, where the phone's "Internet access" (tethering) switch is.
+        // Wi-Fi settings, to join the phone's hotspot.
         setOnClickListener {
-            if (showingStatus && LyricsRepository.needsTethering(context)) {
-                LyricsNetworks.openBluetoothSettings(context)
+            if (showingStatus && LyricsRepository.noInternet(context)) {
+                LyricsNetworks.openWifiSettings(context)
             }
         }
         isFocusable = false

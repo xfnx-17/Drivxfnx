@@ -26,7 +26,7 @@ class LrclibClient(
     private val baseUrl: String = "https://lrclib.net/api",
 ) {
     /**
-     * The network each request is bound to (e.g. Bluetooth tethering), or null for the system
+     * The network each request is bound to (e.g. the phone's hotspot), or null for the system
      * default. Asked per request, so a network that comes up mid-session is used at once.
      */
     var networkProvider: (() -> android.net.Network?)? = null

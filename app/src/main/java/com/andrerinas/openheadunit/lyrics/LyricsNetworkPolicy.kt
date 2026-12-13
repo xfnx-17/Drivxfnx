@@ -3,10 +3,9 @@ package com.andrerinas.openheadunit.lyrics
 /**
  * Which network a lyrics request should use.
  *
- * In Native wireless the head unit's WiFi is busy hosting Android Auto and has no internet; the
- * internet comes from elsewhere, typically the phone's Bluetooth tethering (PAN). Android may still
- * route an app's traffic to a network without internet, so requests are bound to a network that
- * Android has checked really reaches the internet (VALIDATED).
+ * Normally the head unit is on the phone's hotspot (Headunit Server mode) and that Wi-Fi is the
+ * internet. Android may still route an app's traffic to a network without internet, so requests
+ * are bound to a network that Android has checked really reaches the internet (VALIDATED).
  */
 object LyricsNetworkPolicy {
 
@@ -32,8 +31,4 @@ object LyricsNetworkPolicy {
         return usable.firstOrNull { it.isDefault }
             ?: usable.minByOrNull { order.indexOf(it.transport) }
     }
-
-    /** A Bluetooth network that is up but not (yet) checked to reach the internet. */
-    fun bluetoothWithoutInternet(candidates: List<Candidate>): Boolean =
-        candidates.any { it.transport == Transport.BLUETOOTH && !it.usable }
 }

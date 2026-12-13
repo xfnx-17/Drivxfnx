@@ -30,7 +30,7 @@ import javax.net.ssl.HttpsURLConnection
  * Weather for the dashboard from Open-Meteo, refreshed every 30 minutes while the dashboard is
  * shown. The last result is kept on disk, so a unit without internet (Native wireless on its own
  * hotspot) still shows the last weather. Requests use a network that really reaches the internet
- * (see [LyricsNetworks]), e.g. Bluetooth tethering.
+ * (see [LyricsNetworks]), e.g. the phone's hotspot.
  */
 object WeatherRepository {
     private const val TAG = "Weather"

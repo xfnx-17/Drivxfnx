@@ -2227,11 +2227,7 @@
     <string name="lyrics_net_wifi">Wi-Fi</string>
     <string name="lyrics_net_vpn">VPN</string>
     <string name="lyrics_net_other">a network</string>
-    <string name="lyrics_net_none">No internet: turn on Bluetooth tethering on your phone and enable \"Internet access\" for it on this unit. Tap to open Bluetooth settings.</string>
-    <string name="lyrics_net_bt_no_internet">Bluetooth is connected but has no internet yet: check Bluetooth tethering on the phone. Tap to open Bluetooth settings.</string>
-    <string name="lyrics_open_bluetooth">Bluetooth settings</string>
-    <string name="lyrics_open_bluetooth_value">Enable \"Internet access\" for your phone (lyrics over Bluetooth tethering)</string>
-    <string name="lyrics_bluetooth_settings_missing">This unit has no Bluetooth settings screen to open</string>
+    <string name="lyrics_net_none">No internet — is the head unit on your phone\'s hotspot? Tap to open Wi-Fi settings.</string>
     <!-- Drivxfnx dashboard home -->
     <string name="dash_good_morning">Good morning</string>
     <string name="dash_good_afternoon">Good afternoon</string>

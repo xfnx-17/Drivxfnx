@@ -36,10 +36,4 @@ class LyricsNetworkPolicyTest {
         assertNull(LyricsNetworkPolicy.pick(listOf(net(Transport.WIFI, validated = false, default = true))))
         assertNull(LyricsNetworkPolicy.pick(listOf(net(Transport.BLUETOOTH, internet = false))))
     }
-
-    @Test fun bluetoothUpWithoutInternetIsReported() {
-        assertTrue(LyricsNetworkPolicy.bluetoothWithoutInternet(listOf(net(Transport.BLUETOOTH, validated = false))))
-        assertFalse(LyricsNetworkPolicy.bluetoothWithoutInternet(listOf(net(Transport.BLUETOOTH))))
-        assertFalse(LyricsNetworkPolicy.bluetoothWithoutInternet(listOf(net(Transport.WIFI, validated = false))))
-    }
 }
