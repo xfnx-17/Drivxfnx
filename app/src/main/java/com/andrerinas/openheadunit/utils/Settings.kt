@@ -298,6 +298,11 @@ class Settings(private val context: Context) {
         set(value) { prefs.edit().putStringSet(KEY_NAVIGATION_UPDATE_SHARE_PACKAGES, value).apply() }
 
     /** Drivxfnx: the Apple-style dashboard home (on) or the classic home screen (off). */
+    /** Drivxfnx: apps hidden from the drawer, as "package/activity" (AppDrawerListPolicy.hideKey). */
+    var drawerHiddenApps: Set<String>
+        get() = prefs.getStringSet("drivxfnx-drawer-hidden", null)?.toSet() ?: emptySet()
+        set(value) { prefs.edit().putStringSet("drivxfnx-drawer-hidden", value.toSet()).apply() }
+
     var homeDashboard: Boolean
         get() = prefs.getBoolean(KEY_HOME_DASHBOARD, true)
         set(value) { prefs.edit().putBoolean(KEY_HOME_DASHBOARD, value).apply() }

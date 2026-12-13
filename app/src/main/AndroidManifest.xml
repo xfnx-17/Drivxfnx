@@ -66,6 +66,8 @@
         android:name="com.xfnx.drivxfnx.permission.NAVIGATION_UPDATE"
         android:protectionLevel="signature" />
 
+    <!-- Drivxfnx: the drawer's Uninstall opens Android's own uninstall confirmation. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

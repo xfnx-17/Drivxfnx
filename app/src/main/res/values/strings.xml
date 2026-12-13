@@ -2233,6 +2233,15 @@
     <string name="dash_good_afternoon">Good afternoon</string>
     <string name="dash_good_evening">Good evening</string>
     <string name="dash_good_night">Good night</string>
+    <string name="drawer_search_hint">Search apps</string>
+    <string name="drawer_no_match">No apps match</string>
+    <string name="drawer_add_to_rail">Add to rail</string>
+    <string name="drawer_app_info">App info</string>
+    <string name="drawer_uninstall">Uninstall</string>
+    <string name="drawer_hide">Hide from drawer</string>
+    <string name="drawer_unhide">Show in drawer</string>
+    <string name="drawer_show_hidden">Show hidden apps (%1$d)</string>
+    <string name="drawer_hide_hidden">Hide hidden apps</string>
     <string name="dash_settings">Settings</string>
     <string name="dash_all_apps">All apps</string>
     <string name="dash_add">Add</string>

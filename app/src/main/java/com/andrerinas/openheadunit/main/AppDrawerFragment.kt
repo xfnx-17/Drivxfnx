@@ -4,25 +4,34 @@ import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
-import android.graphics.Color
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextUtils
+import android.text.TextWatcher
 import android.util.LruCache
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -31,13 +40,11 @@ import androidx.recyclerview.widget.RecyclerView
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.main.AppDrawerTabsPolicy.Tab
-import com.andrerinas.openheadunit.main.settings.SettingsDrawables
-import com.andrerinas.openheadunit.main.settings.SettingsPalette
+import com.andrerinas.openheadunit.main.dash.DashStyle
+import com.andrerinas.openheadunit.main.dash.DashTokens
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.HomeUiHelper
 import com.andrerinas.openheadunit.utils.ToastUtils
-import com.google.android.material.appbar.MaterialToolbar
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -202,9 +209,26 @@ class AppDrawerFragment : DialogFragment() {
     /** Everything the last query returned; the grid shows the part [chosenTab] asks for. */
     private var allItems: List<AppDrawerItem> = emptyList()
     private var chosenTab = Tab.APPS
-    private var adapter: AppDrawerAdapter? = null
-    private var tabGroup: MaterialButtonToggleGroup? = null
+
+    // Drivxfnx: the drawer in the dashboard's style, built in code. Dark charcoal in day and night.
+    private var query = ""
+    private var showHidden = false
+    private var rows: List<AppDrawerListPolicy.Row> = emptyList()
+    private var columns = 6
+    private var picking = false
+    private var refreshOnResume = false
+    private var adapter: DrawerAdapter? = null
+    private var grid: RecyclerView? = null
+    private var letterStrip: LinearLayout? = null
+    private var segments: LinearLayout? = null
+    private var segApps: TextView? = null
+    private var segShortcuts: TextView? = null
     private var emptyView: TextView? = null
+    private var progress: ProgressBar? = null
+
+    private val p = DashTokens.Night
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -220,15 +244,33 @@ class AppDrawerFragment : DialogFragment() {
 
     override fun onDestroyView() {
         adapter = null
-        tabGroup = null
+        grid = null
+        letterStrip = null
+        segments = null
+        segApps = null
+        segShortcuts = null
         emptyView = null
+        progress = null
         super.onDestroyView()
     }
 
     override fun onStart() {
         super.onStart()
+        dialog?.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+        )
         if (dialog != null) {
             view?.let { applyHudMirroring(it) }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from an uninstall or App info: the list may have changed.
+        if (refreshOnResume) {
+            refreshOnResume = false
+            AppDrawerCache.invalidate()
+            loadApps()
         }
     }
 
@@ -244,35 +286,113 @@ class AppDrawerFragment : DialogFragment() {
         }
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? = inflater.inflate(R.layout.fragment_app_drawer, container, false)
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        val toolbar = view.findViewById<MaterialToolbar>(R.id.toolbar)
-        val rvApps = view.findViewById<RecyclerView>(R.id.rv_apps)
-        val progressBar = view.findViewById<ProgressBar>(R.id.progress_bar)
-        val tvEmpty = view.findViewById<TextView>(R.id.tv_empty)
-        emptyView = tvEmpty
-        setUpTabs(view)
-
-        toolbar.setNavigationOnClickListener {
-            closeDrawer()
-        }
-
-        val screenWidthDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
-        rvApps.layoutManager = GridLayoutManager(requireContext(), (screenWidthDp / 120).toInt().coerceAtLeast(3))
-
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val ctx = requireContext()
         val favoriteSlot = arguments?.getInt(ARG_FAVORITE_SLOT, -1) ?: -1
         val pickRequestKey = arguments?.getString(ARG_PICK_REQUEST_KEY)
-        val picking = favoriteSlot >= 0 || pickRequestKey != null
-        if (picking) toolbar.setTitle(R.string.home_choose_favorite_app)
-        val adapter = AppDrawerAdapter(
-            emptyList(),
+        picking = favoriteSlot >= 0 || pickRequestKey != null
+
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(DRAWER_BG)
+            setPadding(dp(24), dp(16), dp(16), dp(8))
+            // Keeps the search field from taking focus (and the keyboard) on open.
+            isFocusableInTouchMode = true
+        }
+
+        // Header: back, title, search, Apps / Shortcuts.
+        val header = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val back = FrameLayout(ctx).apply {
+            background = ripple(DashStyle.glass(ctx, p, 999))
+            isClickable = true
+            isFocusable = true
+            contentDescription = getString(R.string.back)
+            setOnClickListener { closeDrawer() }
+            addView(ImageView(ctx).apply {
+                setImageDrawable(DashStyle.tinted(ctx, R.drawable.ic_sym_arrow_back, DRAWER_TEXT))
+            }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+        }
+        header.addView(back, LinearLayout.LayoutParams(dp(64), dp(64)))
+        header.addView(TextView(ctx).apply {
+            DashStyle.text(this, DashTokens.Type.title, 28, DRAWER_TEXT)
+            setText(if (picking) R.string.home_choose_favorite_app else R.string.apps)
+            maxLines = 1
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(16) })
+
+        val search = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = DashStyle.glass(ctx, p, 999)
+            setPadding(dp(20), 0, dp(20), 0)
+            addView(ImageView(ctx).apply {
+                setImageDrawable(DashStyle.tinted(ctx, R.drawable.ic_sym_search, DRAWER_TEXT2))
+            }, LinearLayout.LayoutParams(dp(24), dp(24)))
+            addView(EditText(ctx).apply {
+                background = null
+                setTextColor(DRAWER_TEXT)
+                setHintTextColor(DRAWER_TEXT2)
+                setHint(R.string.drawer_search_hint)
+                textSize = 18f
+                typeface = DashStyle.typeface(ctx, R.font.inter, 400)
+                isSingleLine = true
+                imeOptions = EditorInfo.IME_ACTION_SEARCH
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                    override fun afterTextChanged(e: Editable?) {
+                        query = e?.toString().orEmpty()
+                        render()
+                    }
+                })
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(12) })
+        }
+        header.addView(search, LinearLayout.LayoutParams(0, dp(56), 1f).apply { leftMargin = dp(24); rightMargin = dp(16) })
+
+        val seg = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = DashStyle.glass(ctx, p, 999)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            visibility = View.GONE
+        }
+        fun segment(text: Int, tab: Tab) = TextView(ctx).apply {
+            DashStyle.text(this, DashTokens.Type.captionStrong, 17, DRAWER_TEXT2)
+            setText(text)
+            gravity = Gravity.CENTER
+            minWidth = dp(128)
+            setPadding(dp(20), 0, dp(20), 0)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                if (chosenTab != tab) {
+                    chosenTab = tab
+                    grid?.scrollToPosition(0)
+                    render()
+                }
+            }
+        }
+        segApps = segment(R.string.apps, Tab.APPS).also { seg.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+        segShortcuts = segment(R.string.app_drawer_tab_shortcuts, Tab.SHORTCUTS).also { seg.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
+        segments = seg
+        header.addView(seg, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)))
+        root.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        // Body: the grid, the A-Z strip on the right, loading and empty states.
+        val body = FrameLayout(ctx)
+        val widthDp = resources.configuration.screenWidthDp
+        columns = AppDrawerListPolicy.columns(widthDp - 24 - 16 - STRIP_DP)
+        val rv = RecyclerView(ctx).apply {
+            clipToPadding = false
+            setPadding(0, dp(8), dp(STRIP_DP), dp(16))
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val lm = GridLayoutManager(ctx, columns)
+        lm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int =
+                if (rows.getOrNull(position) is AppDrawerListPolicy.Row.Tile) 1 else columns
+        }
+        rv.layoutManager = lm
+        val a = DrawerAdapter(
             viewLifecycleOwner.lifecycleScope,
             onItemClick = { app ->
                 when {
@@ -281,23 +401,51 @@ class AppDrawerFragment : DialogFragment() {
                     else -> launchApp(app)
                 }
             },
-            onItemLongClick = { anchor, app -> if (!picking) showAddToFavorites(anchor, app) }
+            onItemLongClick = { app, hidden -> if (!picking) showItemActions(app, hidden) },
+            onToggleHidden = { showHidden = !showHidden; render() },
         )
-        rvApps.adapter = adapter
-        this.adapter = adapter
+        rv.adapter = a
+        adapter = a
+        grid = rv
+        body.addView(rv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
+        val strip = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            visibility = View.GONE
+        }
+        letterStrip = strip
+        body.addView(strip, FrameLayout.LayoutParams(dp(STRIP_DP), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
+
+        progress = ProgressBar(ctx).apply {
+            indeterminateTintList = ColorStateList.valueOf(DRAWER_ACCENT)
+            visibility = View.GONE
+        }
+        body.addView(progress, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
+        emptyView = TextView(ctx).apply {
+            DashStyle.text(this, DashTokens.Type.body, 18, DRAWER_TEXT2)
+            visibility = View.GONE
+        }
+        body.addView(emptyView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(16) })
+        return root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
         // If list is cached, display immediately without waiting for query
         val cached = AppDrawerCache.cachedApps
         if (cached != null) {
-            progressBar.visibility = View.GONE
             showItems(cached)
             warmupIcons(cached)
         } else {
-            progressBar.visibility = View.VISIBLE
-            tvEmpty.visibility = View.GONE
+            progress?.visibility = View.VISIBLE
         }
+        loadApps()
+    }
 
-        // Query in background to populate (or update) app list
+    /** Query in background to populate (or update) the app list. */
+    private fun loadApps() {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val apps = try {
                 queryInstalledApps(requireContext().applicationContext)
@@ -305,68 +453,76 @@ class AppDrawerFragment : DialogFragment() {
                 AppLog.e(TAG, "Failed to query launcher apps", e)
                 emptyList()
             }
-
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
-                progressBar.visibility = View.GONE
+                progress?.visibility = View.GONE
                 showItems(apps)
                 warmupIcons(apps)
             }
         }
     }
 
-    private fun setUpTabs(view: View) {
-        val group = view.findViewById<MaterialButtonToggleGroup>(R.id.drawer_tab_group) ?: return
-        tabGroup = group
-        if (!AppDrawerTabsPolicy.tabsInToolbar(resources.configuration.screenWidthDp)) {
-            // Narrow screen: a row of their own under the toolbar, so the title is not pushed out.
-            val column = view as? ViewGroup
-            (group.parent as? ViewGroup)?.removeView(group)
-            column?.addView(
-                group,
-                1,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    gravity = Gravity.CENTER_HORIZONTAL
-                    bottomMargin = (8 * resources.displayMetrics.density).toInt()
-                }
-            )
+    private fun showItems(items: List<AppDrawerItem>) {
+        allItems = items
+        render()
+    }
+
+    private fun hiddenApps(): Set<String> = App.provide(requireContext()).settings.drawerHiddenApps
+
+    /** Fills the grid for the current tab, search and hidden-apps choice. */
+    @SuppressLint("NotifyDataSetChanged")
+    private fun render() {
+        if (!isAdded) return
+        val tab = AppDrawerTabsPolicy.effectiveTab(chosenTab, allItems)
+        chosenTab = tab
+        segments?.visibility = if (AppDrawerTabsPolicy.tabsShown(allItems)) View.VISIBLE else View.GONE
+        styleSegment(segApps, tab == Tab.APPS)
+        styleSegment(segShortcuts, tab == Tab.SHORTCUTS)
+        rows = AppDrawerListPolicy.rows(tab, allItems, query, hiddenApps(), showHidden)
+        adapter?.submit(rows)
+        val tiles = rows.count { it is AppDrawerListPolicy.Row.Tile }
+        emptyView?.apply {
+            visibility = if (tiles == 0 && allItems.isNotEmpty() || tiles == 0 && progress?.visibility != View.VISIBLE) View.VISIBLE else View.GONE
+            setText(if (query.isBlank()) R.string.no_apps_found else R.string.drawer_no_match)
         }
-        val ctx = view.context
-        val palette = SettingsPalette.from(ctx)
-        val radius = resources.getDimensionPixelSize(R.dimen.settings_tab_height) / 2
-        for (id in listOf(R.id.drawer_tab_apps, R.id.drawer_tab_shortcuts)) {
-            group.findViewById<MaterialButton>(id)?.apply {
-                backgroundTintList = SettingsDrawables.checkedColors(palette.secondaryContainer, Color.TRANSPARENT)
-                setTextColor(SettingsDrawables.checkedColors(palette.onSecondaryContainer, palette.onSurface))
-                strokeColor = ColorStateList.valueOf(palette.outline)
-                rippleColor = ColorStateList.valueOf(palette.secondaryContainer)
-                cornerRadius = radius
+        renderLetters(AppDrawerListPolicy.showsLetterStrip(tab, query, tiles, columns))
+    }
+
+    private fun styleSegment(v: TextView?, on: Boolean) {
+        v ?: return
+        v.background = if (on) DashStyle.pill(v.context, DRAWER_ACCENT) else null
+        v.setTextColor(if (on) DRAWER_BG else DRAWER_TEXT2)
+    }
+
+    /** A-Z on the right: tap or drag to jump to the first app of a letter. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun renderLetters(show: Boolean) {
+        val strip = letterStrip ?: return
+        strip.removeAllViews()
+        if (!show) { strip.visibility = View.GONE; return }
+        val index = AppDrawerListPolicy.letterIndex(rows)
+        val letters = index.keys.toList()
+        for (c in letters) {
+            strip.addView(TextView(strip.context).apply {
+                DashStyle.text(this, DashTokens.Type.captionStrong, 14, DRAWER_TEXT2)
+                text = c.toString()
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        strip.visibility = View.VISIBLE
+        strip.setOnTouchListener { v, ev ->
+            if (letters.isEmpty() || v.height <= 0) return@setOnTouchListener false
+            val i = (ev.y / v.height * letters.size).toInt().coerceIn(0, letters.size - 1)
+            index[letters[i]]?.let { (grid?.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(it, 0) }
+            for (k in 0 until strip.childCount) {
+                (strip.getChildAt(k) as TextView).setTextColor(if (k == i && ev.actionMasked != MotionEvent.ACTION_UP) DRAWER_ACCENT else DRAWER_TEXT2)
             }
-        }
-        group.check(if (chosenTab == Tab.SHORTCUTS) R.id.drawer_tab_shortcuts else R.id.drawer_tab_apps)
-        group.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (!isChecked) return@addOnButtonCheckedListener
-            val tab = if (checkedId == R.id.drawer_tab_shortcuts) Tab.SHORTCUTS else Tab.APPS
-            if (tab == chosenTab) return@addOnButtonCheckedListener
-            chosenTab = tab
-            showItems(allItems)
+            true
         }
     }
 
-    /** Fills the grid with what the current tab holds, and shows the tabs only when they split something. */
-    private fun showItems(items: List<AppDrawerItem>) {
-        allItems = items
-        val shown = AppDrawerTabsPolicy.tabsShown(items)
-        tabGroup?.visibility = if (shown) View.VISIBLE else View.GONE
-        val tab = AppDrawerTabsPolicy.effectiveTab(chosenTab, items)
-        if (tab != chosenTab) {
-            chosenTab = tab
-            tabGroup?.check(R.id.drawer_tab_apps)
-        }
-        val visible = AppDrawerTabsPolicy.itemsFor(tab, items)
-        adapter?.submitList(visible)
-        emptyView?.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
-    }
+    private fun ripple(content: android.graphics.drawable.Drawable) =
+        RippleDrawable(ColorStateList.valueOf(p.select), content, null)
 
     private fun closeDrawer() {
         if (dialog != null) {
@@ -414,21 +570,76 @@ class AppDrawerFragment : DialogFragment() {
         closeDrawer()
     }
 
-    private fun showAddToFavorites(anchor: View, item: AppDrawerItem) {
-        PopupMenu(requireContext(), anchor).apply {
-            menu.add(R.string.home_add_to_favorites).setOnMenuItemClickListener {
-                val settings = App.provide(requireContext()).settings
-                // The classic home shows only its first slots; the dashboard rail shows them all.
-                val visible = if (settings.homeDashboard) FavoriteAppsPolicy.SLOT_COUNT else FavoriteAppsPolicy.CLASSIC_SLOTS
-                val updated = FavoriteAppsPolicy.add(settings.homeFavoriteApps, item.favoriteTarget(), visible)
-                if (updated == null) {
-                    ToastUtils.showToast(requireContext(), getString(R.string.favorites_full_n, visible), Toast.LENGTH_LONG)
-                } else {
-                    settings.homeFavoriteApps = updated
+    /** Long press: Add to rail, App info, Hide or Show in drawer, Uninstall (apps the user installed). */
+    private fun showItemActions(item: AppDrawerItem, hidden: Boolean) {
+        val ctx = requireContext()
+        val isApp = item.shortcutId == null
+        val actions = mutableListOf(
+            HomeActionDialog.Action(getString(R.string.drawer_add_to_rail), null, R.drawable.ic_dash_add, destructive = false) { addToRail(item) },
+            HomeActionDialog.Action(getString(R.string.drawer_app_info), null, R.drawable.ic_sym_info, destructive = false) { openAppInfo(item.packageName) },
+        )
+        if (isApp) {
+            actions += HomeActionDialog.Action(
+                getString(if (hidden) R.string.drawer_unhide else R.string.drawer_hide), null,
+                R.drawable.ic_dash_remove, destructive = false,
+            ) { toggleHidden(item) }
+            if (canUninstall(ctx, item.packageName)) {
+                actions += HomeActionDialog.Action(getString(R.string.drawer_uninstall), null, R.drawable.ic_home_delete, destructive = true) {
+                    uninstall(item.packageName)
                 }
-                true
             }
-            show()
+        }
+        HomeActionDialog.show(ctx, item.label, actions, HomeUiHelper.palette(ctx, HomeThemePolicy.Mode.DARK))
+    }
+
+    private fun addToRail(item: AppDrawerItem) {
+        val ctx = context ?: return
+        val settings = App.provide(ctx).settings
+        // The classic home shows only its first slots; the dashboard rail shows them all.
+        val visible = if (settings.homeDashboard) FavoriteAppsPolicy.SLOT_COUNT else FavoriteAppsPolicy.CLASSIC_SLOTS
+        val updated = FavoriteAppsPolicy.add(settings.homeFavoriteApps, item.favoriteTarget(), visible)
+        if (updated == null) {
+            ToastUtils.showToast(ctx, getString(R.string.favorites_full_n, visible), Toast.LENGTH_LONG)
+        } else {
+            settings.homeFavoriteApps = updated
+        }
+    }
+
+    private fun toggleHidden(item: AppDrawerItem) {
+        val settings = App.provide(requireContext()).settings
+        val key = AppDrawerListPolicy.hideKey(item)
+        settings.drawerHiddenApps = if (key in settings.drawerHiddenApps) settings.drawerHiddenApps - key else settings.drawerHiddenApps + key
+        AppLog.i("$TAG: drawer: ${item.packageName} ${if (key in settings.drawerHiddenApps) "hidden" else "shown"}")
+        render()
+    }
+
+    private fun openAppInfo(packageName: String) {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            refreshOnResume = true
+        } catch (e: Exception) {
+            AppLog.w(TAG, "App info failed for $packageName", e)
+        }
+    }
+
+    private fun canUninstall(ctx: Context, packageName: String): Boolean = try {
+        val info = ctx.packageManager.getApplicationInfo(packageName, 0)
+        AppDrawerListPolicy.canUninstall(
+            isSystem = info.flags and ApplicationInfo.FLAG_SYSTEM != 0,
+            isOwnApp = packageName == ctx.packageName,
+        )
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun uninstall(packageName: String) {
+        try {
+            @Suppress("DEPRECATION")
+            startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", packageName, null)))
+            refreshOnResume = true
+        } catch (e: Exception) {
+            AppLog.w(TAG, "Uninstall failed for $packageName", e)
         }
     }
 
@@ -463,37 +674,115 @@ class AppDrawerFragment : DialogFragment() {
     }
 }
 
-class AppDrawerAdapter(
-    private var items: List<AppDrawerItem>,
+/** Tiles, group headers and the hidden-apps toggle, built in code in the dashboard's style. */
+class DrawerAdapter(
     private val coroutineScope: CoroutineScope,
     private val onItemClick: (AppDrawerItem) -> Unit,
-    private val onItemLongClick: (View, AppDrawerItem) -> Unit
-) : RecyclerView.Adapter<AppDrawerAdapter.ViewHolder>() {
+    private val onItemLongClick: (AppDrawerItem, Boolean) -> Unit,
+    private val onToggleHidden: () -> Unit,
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+    private var rows: List<AppDrawerListPolicy.Row> = emptyList()
 
     @SuppressLint("NotifyDataSetChanged")
-    fun submitList(newItems: List<AppDrawerItem>) {
-        items = newItems
+    fun submit(newRows: List<AppDrawerListPolicy.Row>) {
+        rows = newRows
         notifyDataSetChanged()
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_app_drawer, parent, false)
-        return ViewHolder(view)
+    override fun getItemCount(): Int = rows.size
+
+    override fun getItemViewType(position: Int): Int = when (rows[position]) {
+        is AppDrawerListPolicy.Row.Tile -> 0
+        is AppDrawerListPolicy.Row.Header -> 1
+        is AppDrawerListPolicy.Row.HiddenToggle -> 2
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.bind(items[position])
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder = when (viewType) {
+        0 -> TileHolder(parent.context)
+        1 -> HeaderHolder(parent.context)
+        else -> ToggleHolder(parent.context)
     }
 
-    override fun getItemCount(): Int = items.size
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val row = rows[position]) {
+            is AppDrawerListPolicy.Row.Tile -> (holder as TileHolder).bind(row.item, row.hidden)
+            is AppDrawerListPolicy.Row.Header -> (holder as HeaderHolder).bind(row.title)
+            is AppDrawerListPolicy.Row.HiddenToggle -> (holder as ToggleHolder).bind(row)
+        }
+    }
 
-    inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val ivIcon: ImageView = itemView.findViewById(R.id.iv_app_icon)
-        private val ivBadge: ImageView = itemView.findViewById(R.id.iv_shortcut_badge)
-        private val tvName: TextView = itemView.findViewById(R.id.tv_app_name)
+    private class HeaderHolder(ctx: Context) : RecyclerView.ViewHolder(TextView(ctx)) {
+        init {
+            val d = ctx.resources.displayMetrics.density
+            (itemView as TextView).apply {
+                DashStyle.text(this, DashTokens.Type.head, 20, DRAWER_TEXT)
+                setPadding((10 * d).toInt(), (20 * d).toInt(), 0, (6 * d).toInt())
+                layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+        }
+        fun bind(title: String) { (itemView as TextView).text = title }
+    }
 
-        fun bind(item: AppDrawerItem) {
+    private inner class ToggleHolder(ctx: Context) : RecyclerView.ViewHolder(FrameLayout(ctx)) {
+        private val pill = TextView(ctx)
+        init {
+            val d = ctx.resources.displayMetrics.density
+            itemView.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            itemView.setPadding(0, (16 * d).toInt(), 0, (8 * d).toInt())
+            DashStyle.text(pill, DashTokens.Type.captionStrong, 17, DRAWER_TEXT)
+            pill.gravity = Gravity.CENTER
+            pill.minHeight = (56 * d).toInt()
+            pill.setPadding((28 * d).toInt(), 0, (28 * d).toInt(), 0)
+            pill.background = RippleDrawable(ColorStateList.valueOf(DashTokens.Night.select), DashStyle.glass(ctx, DashTokens.Night, 999), null)
+            pill.isClickable = true
+            pill.setOnClickListener { onToggleHidden() }
+            (itemView as FrameLayout).addView(pill, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        }
+        fun bind(row: AppDrawerListPolicy.Row.HiddenToggle) {
+            pill.text = if (row.showing) pill.context.getString(R.string.drawer_hide_hidden)
+                else pill.context.getString(R.string.drawer_show_hidden, row.count)
+        }
+    }
+
+    private inner class TileHolder(ctx: Context) : RecyclerView.ViewHolder(LinearLayout(ctx)) {
+        private val ivIcon = ImageView(ctx)
+        private val ivBadge = ImageView(ctx)
+        private val tvName = TextView(ctx)
+
+        init {
+            val d = ctx.resources.displayMetrics.density
+            fun px(v: Int) = (v * d).toInt()
+            (itemView as LinearLayout).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(px(8), px(16), px(8), px(12))
+                minimumHeight = px(140)
+                background = RippleDrawable(ColorStateList.valueOf(DashTokens.Night.select), DashStyle.glass(ctx, DashTokens.Night, 20), null)
+                isClickable = true
+                isFocusable = true
+                layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { setMargins(px(6), px(6), px(6), px(6)) }
+            }
+            // Every icon on the same rounded tile at the same size, whatever shape the app drew.
+            val box = FrameLayout(ctx).apply {
+                background = GradientDrawable().apply { cornerRadius = px(18).toFloat(); setColor(DashTokens.rgba(255, 255, 255, 0.06)) }
+            }
+            box.addView(ivIcon, FrameLayout.LayoutParams(px(52), px(52), Gravity.CENTER))
+            box.addView(ivBadge, FrameLayout.LayoutParams(px(24), px(24), Gravity.BOTTOM or Gravity.END))
+            (itemView as LinearLayout).addView(box, LinearLayout.LayoutParams(px(68), px(68)))
+            DashStyle.text(tvName, DashTokens.Type.railLabel, 15, DRAWER_TEXT)
+            tvName.gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+            tvName.minLines = 2
+            tvName.maxLines = 2
+            tvName.ellipsize = TextUtils.TruncateAt.END
+            (itemView as LinearLayout).addView(tvName, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(10) })
+        }
+
+        fun bind(item: AppDrawerItem, hidden: Boolean) {
             tvName.text = item.label
+            itemView.alpha = if (hidden) 0.45f else 1f
+            itemView.contentDescription = item.appLabel?.let { "${item.label}, $it" } ?: item.label
             bindBadge(item)
             val itemKey = item.iconKey
             ivIcon.tag = itemKey
@@ -503,9 +792,8 @@ class AppDrawerAdapter(
                 ivIcon.alpha = 1.0f
                 ivIcon.setImageDrawable(cachedIcon)
             } else {
-                ivIcon.setImageDrawable(ContextCompat.getDrawable(itemView.context, R.drawable.ic_apps))
+                ivIcon.setImageDrawable(DashStyle.tinted(itemView.context, R.drawable.ic_apps, DRAWER_TEXT2))
                 ivIcon.alpha = 0.4f
-
                 coroutineScope.launch(Dispatchers.IO) {
                     val icon = AppDrawerFragment.iconFor(itemView.context.applicationContext, item)
                     if (icon != null) {
@@ -519,10 +807,9 @@ class AppDrawerAdapter(
                     }
                 }
             }
-
             itemView.setOnClickListener { onItemClick(item) }
             itemView.setOnLongClickListener {
-                onItemLongClick(it, item)
+                onItemLongClick(item, hidden)
                 true
             }
         }
@@ -530,18 +817,13 @@ class AppDrawerAdapter(
         /** The badge is drawn at another size than the app's own tile, so it gets its own copy. */
         private fun ownCopy(icon: Drawable): Drawable = icon.constantState?.newDrawable()?.mutate() ?: icon
 
-        /**
-         * A shortcut wears its app's icon, the way Android's own launcher shows them: in the
-         * shortcuts tab two "Search" tiles would otherwise give no hint of which app they open.
-         */
+        /** A shortcut wears its app's icon, so two "Search" tiles say which app they open. */
         private fun bindBadge(item: AppDrawerItem) {
             if (item.shortcutId == null) {
                 ivBadge.visibility = View.GONE
                 return
             }
             ivBadge.visibility = View.VISIBLE
-            ivBadge.contentDescription = item.appLabel
-                ?: itemView.context.getString(R.string.home_shortcut_badge)
             val appKey = item.appIconKey
             ivBadge.tag = appKey
             val cached = AppDrawerCache.iconCache.get(appKey)
@@ -561,3 +843,10 @@ class AppDrawerAdapter(
         }
     }
 }
+
+// Drivxfnx drawer colors: dark charcoal, off-white, orange accent (same in day and night).
+internal val DRAWER_BG = DashTokens.hex(0x111418)
+internal val DRAWER_TEXT = DashTokens.hex(0xF3F5F8)
+internal val DRAWER_TEXT2 = DashTokens.rgba(243, 245, 248, 0.62)
+internal val DRAWER_ACCENT = DashTokens.hex(0xFF6B2C)
+private const val STRIP_DP = 36
