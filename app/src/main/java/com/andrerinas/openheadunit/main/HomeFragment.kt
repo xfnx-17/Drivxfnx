@@ -320,7 +320,10 @@ class HomeFragment : Fragment() {
         }
 
         mainViewModel.usbDevices.observe(viewLifecycleOwner) { renderHome() }
-        mainViewModel.homePressed.observe(viewLifecycleOwner) { showFirstPage(animate = isResumed) }
+        mainViewModel.homePressed.observe(viewLifecycleOwner) {
+            syncDashboard(homePressed = true)
+            showFirstPage(animate = isResumed)
+        }
 
         val appSettings = App.provide(requireContext()).settings
 
@@ -1260,25 +1263,49 @@ class HomeFragment : Fragment() {
      */
     private var dashboard: com.andrerinas.openheadunit.main.dash.DashboardView? = null
 
-    private fun syncDashboard() {
+    private fun syncDashboard(homePressed: Boolean = false) {
         val container = view as? FrameLayout ?: return
         val classic = container.getChildAt(0) ?: return
-        val want = App.provide(requireContext()).settings.homeDashboard
-        if (want && dashboard == null) {
-            val night = HomeThemePolicy.resolve(
-                App.provide(requireContext()).settings.appTheme,
-                App.provide(requireContext()).settings.useExtremeDarkMode, isNightActive(),
-            ) != HomeThemePolicy.Mode.DAY
-            val d = com.andrerinas.openheadunit.main.dash.DashboardView(requireContext(), night, dashboardHooks)
-            container.addView(d, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            dashboard = d
-            classic.visibility = View.INVISIBLE
-            AppLog.i("HomeFragment: dashboard home shown (night=$night)")
-        } else if (!want && dashboard != null) {
-            container.removeView(dashboard)
-            dashboard = null
-            classic.visibility = View.VISIBLE
-            AppLog.i("HomeFragment: classic home shown")
+        val d = dashboard
+        val seen = com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Seen(
+            wanted = App.provide(requireContext()).settings.homeDashboard,
+            exists = d != null,
+            inContainer = d?.parent === container,
+            dashboardHeight = d?.height ?: 0,
+            containerHeight = container.height,
+            classicVisible = d != null && classic.visibility == View.VISIBLE,
+        )
+        val action = if (homePressed) com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.onHomePressed(seen)
+            else com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.onResume(seen)
+        if (homePressed || action == com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Action.REBUILD) {
+            // Where things stood, so a car log shows what Home found (the window, the home, the dashboard).
+            val decor = activity?.window?.decorView
+            AppLog.i("HomeFragment: ${if (homePressed) "Home" else "resume"} -> $action; window ${decor?.width}x${decor?.height}, " +
+                "home ${container.width}x${container.height}, dashboard ${d?.width}x${d?.height} attached=${seen.inContainer}, " +
+                "classic ${if (classic.visibility == View.VISIBLE) "visible" else "hidden"}")
+        }
+        when (action) {
+            com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Action.NONE -> Unit
+            com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Action.REMOVE -> {
+                container.removeView(d)
+                dashboard = null
+                classic.visibility = View.VISIBLE
+                AppLog.i("HomeFragment: classic home shown")
+            }
+            com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Action.BUILD,
+            com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Action.REBUILD -> {
+                // A dashboard detached elsewhere is removed from its own parent.
+                d?.let { (it.parent as? ViewGroup)?.removeView(it) }
+                val night = HomeThemePolicy.resolve(
+                    App.provide(requireContext()).settings.appTheme,
+                    App.provide(requireContext()).settings.useExtremeDarkMode, isNightActive(),
+                ) != HomeThemePolicy.Mode.DAY
+                val fresh = com.andrerinas.openheadunit.main.dash.DashboardView(requireContext(), night, dashboardHooks)
+                container.addView(fresh, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+                dashboard = fresh
+                classic.visibility = View.INVISIBLE
+                AppLog.i("HomeFragment: dashboard home shown (night=$night)")
+            }
         }
         // Re-added on every resume so it sits above the activity's own Back callback (see
         // pagesHintBack); removed with the dashboard.
