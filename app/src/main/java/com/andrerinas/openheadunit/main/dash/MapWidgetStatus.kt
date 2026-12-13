@@ -9,7 +9,8 @@ import com.andrerinas.openheadunit.utils.AppLog
 /**
  * Drivxfnx: the one lookup behind the map card, its Settings row and the exported log: is Google
  * Maps installed, which widgets does Google Maps offer here, and is one bound. Play services is
- * only logged: a widget is drawn by Google Maps itself and doesn't need this app to have it. Every read is logged, so an exported log shows why "Add map" did or didn't appear.
+ * only logged: a widget is drawn by Google Maps itself and doesn't need this app to have it.
+ * Logged when the caller asks (not on screens that read it on every redraw). Every read is logged, so an exported log shows why "Add map" did or didn't appear.
  */
 object MapWidgetStatus {
 
@@ -17,8 +18,8 @@ object MapWidgetStatus {
 
     class Status(
         val mapsAppInstalled: Boolean,
-        /** Google Maps' widget providers on this unit, Traffic first (no icons loaded). */
-        val mapsWidgets: List<android.appwidget.AppWidgetProviderInfo>,
+        /** Google Maps' widgets the picker offers, Traffic first, with labels (no icons loaded). */
+        val mapsWidgets: List<Pair<android.appwidget.AppWidgetProviderInfo, String>>,
         /** All widget providers on this unit, for the log. */
         val allWidgets: Int,
         val boundId: Int,
@@ -30,12 +31,10 @@ object MapWidgetStatus {
         val settings = App.provide(context).settings
         val supported = HomeWidgets.supported()
         val installed = try { context.packageManager.getPackageInfo(MAPS_PACKAGE, 0); true } catch (e: Exception) { false }
-        val all = if (supported) try {
-            android.appwidget.AppWidgetManager.getInstance(context).installedProviders
-        } catch (e: Exception) { emptyList() } else emptyList()
-        val maps = all.filter { it.provider.packageName == MAPS_PACKAGE }
-        val order = DashMapPolicy.preferMap(maps.map { it.provider.className })
-        val sorted = maps.sortedBy { order.indexOf(it.provider.className) }
+        val all = HomeWidgets.labelledProviders(context)
+        val maps = all.filter { it.first.provider.packageName == MAPS_PACKAGE }
+        val order = DashMapPolicy.preferMap(maps.map { it.first.provider.className })
+        val sorted = maps.sortedBy { order.indexOf(it.first.provider.className) }
         val unavailable = DashMapPolicy.unavailable(supported, installed, sorted.size, settings.dashMapBindRefused)
         if (log) {
             val gms = try {
@@ -44,15 +43,11 @@ object MapWidgetStatus {
             AppLog.i("MapWidget ($why): Google Maps ${if (installed) "installed" else "NOT installed or not visible"}, " +
                 "Play services status $gms (0 = ok, not required), widget providers on this unit: ${all.size}, " +
                 "from Google Maps: ${sorted.size} " +
-                sorted.joinToString(prefix = "[", postfix = "]") { "${labelOf(context, it)} (${it.provider.shortClassName})" } +
+                sorted.joinToString(prefix = "[", postfix = "]") { (info, label) -> "$label (${info.provider.shortClassName})" } +
                 ", bound id ${settings.dashMapWidgetId}, ${unavailable?.let { "unavailable: $it" } ?: "available"}")
         }
         return Status(installed, sorted, all.size, settings.dashMapWidgetId, unavailable)
     }
-
-    private fun labelOf(context: Context, info: android.appwidget.AppWidgetProviderInfo): String = try {
-        if (HomeWidgets.supported()) info.loadLabel(context.packageManager) ?: "?" else "?"
-    } catch (e: Exception) { "?" }
 
     /** Unbinds the map widget (Settings and the map card's long-press menu). */
     fun remove(context: Context) {

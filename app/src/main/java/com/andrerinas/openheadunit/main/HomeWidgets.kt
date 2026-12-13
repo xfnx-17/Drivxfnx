@@ -254,16 +254,24 @@ object HomeWidgets {
 
     /** @return every widget installed on the unit, named the way its own app names it. */
     fun providers(context: Context): List<Provider> {
+        val pm = context.packageManager
+        return labelledProviders(context)
+            .map { (info, label) -> Provider(info, label, appLabel(pm, info.provider), iconOf(info, context)) }
+            .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
+    }
+
+    /**
+     * The widgets the picker offers, with their labels and no icons: other apps' widgets that have a
+     * name. Drivxfnx's map card counts Google Maps' widgets from this same list, so "Add map" and
+     * the picker never disagree.
+     */
+    fun labelledProviders(context: Context): List<Pair<AppWidgetProviderInfo, String>> {
         if (!supported()) return emptyList()
         val pm = context.packageManager
         return try {
             manager(context).installedProviders
                 .filter { it.provider.packageName != context.packageName }
-                .mapNotNull { info ->
-                    val label = labelOf(info, pm) ?: return@mapNotNull null
-                    Provider(info, label, appLabel(pm, info.provider), iconOf(info, context))
-                }
-                .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
+                .mapNotNull { info -> labelOf(info, pm)?.let { info to it } }
         } catch (e: Exception) {
             AppLog.w("$TAG: the installed widgets could not be listed: ${e.message}")
             emptyList()

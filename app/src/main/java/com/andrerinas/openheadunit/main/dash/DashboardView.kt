@@ -119,6 +119,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private var mapsWidgets = 0
     /** The bound widget that failed to draw this time the home is up; re-picking replaces it. */
     private var brokenMapWidget: Int? = null
+    private var mapLookupLogged = false
 
     private var scope: CoroutineScope? = null
     private var shownAa: DashAaStatusPolicy.State? = null
@@ -479,8 +480,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     }
 
     /** Re-reads what the map card needs that can change only when apps change. */
-    private fun checkMapApps() {
-        val status = MapWidgetStatus.read(context, "dashboard")
+    /** [log] only when the answer may have changed (first look, apps installed or removed). */
+    private fun checkMapApps(log: Boolean) {
+        val status = MapWidgetStatus.read(context, "dashboard", log)
         mapsAppInstalled = status.mapsAppInstalled
         mapsWidgets = status.mapsWidgets.size
     }
@@ -493,9 +495,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val alive = com.andrerinas.openheadunit.main.HomeWidgets.isAlive(context, id)
         if (DashMapPolicy.isStale(id, alive)) {
             // Google Maps (or its widget) is gone: free the id so it doesn't stay allocated.
-            com.andrerinas.openheadunit.main.HomeWidgets.forget(context, id)
-            settings.dashMapWidgetId = -1
-            AppLog.i("Dashboard: Google Maps widget $id is gone; released it")
+            AppLog.i("Dashboard: Google Maps widget $id is gone; releasing it")
+            MapWidgetStatus.remove(context)
             return null
         }
         return id
@@ -547,7 +548,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     /** Apps installed or removed: Google Maps or its widgets may have come or gone. */
     private val packageReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: Context?, intent: android.content.Intent?) {
-            checkMapApps()
+            checkMapApps(log = true)
             reloadMap()
         }
     }
@@ -672,7 +673,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             addAction(android.content.Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
-        checkMapApps()
+        checkMapApps(log = !mapLookupLogged).also { mapLookupLogged = true }
         reloadMap()
         s.launch {
             while (isActive) {
