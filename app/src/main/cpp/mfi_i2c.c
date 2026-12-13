@@ -50,3 +50,35 @@ Java_com_andrerinas_openheadunit_connection_carplaynative_MfiI2cNative_lastError
     (void) env; (void) clazz;
     return g_last_errno;
 }
+
+// One WRITE message to [address]. Used only by the MFi chip client, and only on the address the
+// read-only probe identified as an Apple chip (the Kotlin transport refuses every other address).
+JNIEXPORT jboolean JNICALL
+Java_com_andrerinas_openheadunit_connection_carplaynative_MfiI2cNative_write(
+        JNIEnv *env, jclass clazz, jstring jpath, jint address, jbyteArray jdata) {
+    (void) clazz;
+    g_last_errno = 0;
+    jsize len = (*env)->GetArrayLength(env, jdata);
+    if (len <= 0 || len > 160) { g_last_errno = EINVAL; return JNI_FALSE; }
+    const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    if (path == NULL) { g_last_errno = ENOMEM; return JNI_FALSE; }
+    int fd = open(path, O_RDWR | O_CLOEXEC);
+    (*env)->ReleaseStringUTFChars(env, jpath, path);
+    if (fd < 0) { g_last_errno = errno; return JNI_FALSE; }
+
+    unsigned char buf[160];
+    (*env)->GetByteArrayRegion(env, jdata, 0, len, (jbyte *) buf);
+    struct i2c_msg msg;
+    msg.addr = (unsigned short) address;
+    msg.flags = 0;
+    msg.len = (unsigned short) len;
+    msg.buf = buf;
+    struct i2c_rdwr_ioctl_data data;
+    data.msgs = &msg;
+    data.nmsgs = 1;
+    int rc = ioctl(fd, I2C_RDWR, &data);
+    int err = errno;
+    close(fd);
+    if (rc < 0) { g_last_errno = err; return JNI_FALSE; }
+    return JNI_TRUE;
+}

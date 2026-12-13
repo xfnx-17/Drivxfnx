@@ -642,6 +642,20 @@ class SettingsFragment : Fragment() {
         }
     }
 
+    /** Drivxfnx: Settings → Debug → CarPlay chip check (certificate + test signature), off the main thread. */
+    private fun runMfiChipCheck() {
+        ToastUtils.showToast(requireContext(), getString(R.string.mfi_chip_check_running), Toast.LENGTH_SHORT, force = true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val report = withContext(Dispatchers.IO) { com.andrerinas.openheadunit.connection.carplaynative.MfiChipCheck.run() }
+            if (!isAdded) return@launch
+            MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                .setTitle(if (report.ok) R.string.mfi_chip_check_ok else R.string.mfi_chip_check)
+                .setMessage(report.lines.joinToString("\n"))
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
+    }
+
     /** Drivxfnx: Settings → Debug → CarPlay chip probe, run off the main thread. */
     private fun runMfiProbe() {
         val ctx = requireContext()
@@ -3160,6 +3174,14 @@ class SettingsFragment : Fragment() {
                 val result = com.andrerinas.openheadunit.utils.FreeformMapsProbe.launchRightHalf(requireActivity())
                 ToastUtils.showToast(requireContext(), result, Toast.LENGTH_LONG, force = true)
             }
+        ))
+
+        // Drivxfnx: with the chip found, does it give its certificate and sign? (auth protocol only)
+        items.add(SettingItem.SettingEntry(
+            stableId = "mfiChipCheck",
+            nameResId = R.string.mfi_chip_check,
+            value = getString(R.string.mfi_chip_check_value),
+            onClick = { runMfiChipCheck() }
         ))
 
         // Drivxfnx: can CarPlay work here at all? Read-only look for Apple's MFi chip.

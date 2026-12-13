@@ -2,7 +2,7 @@ package com.andrerinas.openheadunit.connection.carplaynative
 
 import com.andrerinas.openheadunit.utils.AppLog
 
-/** Drivxfnx: JNI read-only I2C (one READ message, nothing written). See mfi_i2c.c. */
+/** Drivxfnx: JNI I2C, one message per call (see mfi_i2c.c). Writes go only through [ChipOnlyI2cTransport]. */
 object MfiI2cNative {
 
     val loaded: Boolean = try {
@@ -15,4 +15,7 @@ object MfiI2cNative {
     @JvmStatic external fun read(path: String, address: Int, count: Int): ByteArray?
 
     @JvmStatic external fun lastError(): Int
+
+    /** One WRITE message; false with [lastError] set when the chip did not take it. */
+    @JvmStatic external fun write(path: String, address: Int, data: ByteArray): Boolean
 }

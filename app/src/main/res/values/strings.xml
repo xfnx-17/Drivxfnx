@@ -2265,6 +2265,10 @@
     <string name="favorites_full_n">All %1$d favorites are taken</string>
     <string name="freeform_maps">Map: try Google Maps in the right half</string>
     <string name="freeform_maps_value">Opens Google Maps as a window in the right half, if this unit allows it, and logs the result</string>
+    <string name="mfi_chip_check">CarPlay: chip certificate and signing test</string>
+    <string name="mfi_chip_check_value">Reads the Apple chip certificate and signs a test challenge (auth protocol only)</string>
+    <string name="mfi_chip_check_running">Talking to the Apple chip…</string>
+    <string name="mfi_chip_check_ok">Apple chip works: certificate read, signature verified</string>
     <string name="mfi_probe">CarPlay: Apple MFi chip probe</string>
     <string name="mfi_probe_value">Read-only check whether this unit has the chip CarPlay needs</string>
     <string name="mfi_probe_running">Looking for the Apple MFi chip…</string>
