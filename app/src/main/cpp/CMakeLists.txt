@@ -101,3 +101,7 @@ endif()
 target_link_options(hur_time_stretch PRIVATE -nostdlib++)
 target_link_libraries(hur_time_stretch PRIVATE m)
 # The DSP and radix-2 FFT are independent implementations; no vendor libraries.
+
+# Drivxfnx: read-only I2C access for the Apple MFi chip probe (Settings > Debug).
+add_library(hur_mfi_i2c SHARED mfi_i2c.c)
+target_compile_options(hur_mfi_i2c PRIVATE -Wall -Wextra -Werror)

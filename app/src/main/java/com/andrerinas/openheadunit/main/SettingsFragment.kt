@@ -646,6 +646,31 @@ class SettingsFragment : Fragment() {
      * For a row that opens a page which saves at once: the return rebuilds this list from settings,
      * so ask before unsaved edits here are lost.
      */
+    private fun runMfiProbe() {
+        val ctx = requireContext()
+        ToastUtils.showToast(ctx, getString(R.string.mfi_probe_running), Toast.LENGTH_SHORT, force = true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                com.andrerinas.openheadunit.connection.carplaynative.MfiDeepProbe.run()
+            }
+            if (!isAdded) return@launch
+            val head = getString(when (result.verdict) {
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.APPLE_CHIP -> R.string.mfi_probe_apple
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.UNKNOWN_DEVICE -> R.string.mfi_probe_unknown
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_ACCESS -> R.string.mfi_probe_no_access
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_CHIP -> R.string.mfi_probe_no_chip
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_BUSES -> R.string.mfi_probe_no_buses
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_HELPER -> R.string.mfi_probe_no_helper
+            })
+            val lines = result.answers.joinToString("\n") { com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.describe(it) }
+            MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                .setTitle(R.string.mfi_probe)
+                .setMessage(if (lines.isEmpty()) head else "$head\n\n$lines")
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
+    }
+
     private fun mapWidgetSummary(): String {
         val ctx = requireContext()
         val status = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.read(ctx, "settings")
@@ -3167,6 +3192,14 @@ class SettingsFragment : Fragment() {
 
         // --- Debug Settings ---
         items.add(SettingItem.CategoryHeader("debug", R.string.category_debug))
+
+        // Drivxfnx: can CarPlay work here at all? Read-only look for Apple's MFi chip.
+        items.add(SettingItem.SettingEntry(
+            stableId = "mfiProbe",
+            nameResId = R.string.mfi_probe,
+            value = getString(R.string.mfi_probe_value),
+            onClick = { runMfiProbe() }
+        ))
 
         val overlayLabels = mapOf(
             PerformanceOverlayField.FPS to getString(R.string.overlay_field_fps),
