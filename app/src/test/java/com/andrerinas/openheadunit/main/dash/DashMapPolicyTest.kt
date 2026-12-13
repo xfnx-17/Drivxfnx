@@ -42,12 +42,11 @@ class DashMapPolicyTest {
     }
 
     @Test fun firstBlockerIsReportedInTheOrderAUserFixesThem() {
-        fun u(sup: Boolean = true, maps: Boolean = true, gms: Boolean = true, widgets: Int = 2, refused: Boolean = false) =
-            DashMapPolicy.unavailable(sup, maps, gms, widgets, refused)
+        fun u(sup: Boolean = true, maps: Boolean = true, widgets: Int = 2, refused: Boolean = false) =
+            DashMapPolicy.unavailable(sup, maps, widgets, refused)
         assertEquals(null, u())
         assertEquals(DashMapPolicy.Unavailable.OLD_ANDROID, u(sup = false, maps = false))
-        assertEquals(DashMapPolicy.Unavailable.NO_MAPS, u(maps = false, gms = false))
-        assertEquals(DashMapPolicy.Unavailable.NO_PLAY_SERVICES, u(gms = false, widgets = 0))
+        assertEquals(DashMapPolicy.Unavailable.NO_MAPS, u(maps = false, widgets = 0))
         assertEquals(DashMapPolicy.Unavailable.NO_WIDGETS, u(widgets = 0, refused = true))
         assertEquals(DashMapPolicy.Unavailable.BIND_REFUSED, u(refused = true))
     }

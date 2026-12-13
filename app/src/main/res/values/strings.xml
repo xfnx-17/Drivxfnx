@@ -2283,7 +2283,6 @@
     <string name="map_widget_choose">Choose…</string>
     <string name="map_widget_old_android">Needs Android 5.0 or newer</string>
     <string name="map_widget_no_maps">Google Maps isn\'t installed</string>
-    <string name="map_widget_no_play_services">Google Play services is missing or out of date</string>
     <string name="map_widget_no_widgets">Google Maps has no widgets on this unit</string>
     <string name="map_widget_bind_refused">Widget binding was not allowed. Tap to choose again and tap Create</string>
     <string name="dash_time_left">Time left</string>

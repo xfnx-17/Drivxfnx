@@ -8,8 +8,8 @@ import com.andrerinas.openheadunit.utils.AppLog
 
 /**
  * Drivxfnx: the one lookup behind the map card, its Settings row and the exported log: is Google
- * Maps installed, does Play services work, which widgets does Google Maps offer here, and is one
- * bound. Every read is logged, so an exported log shows why "Add map" did or didn't appear.
+ * Maps installed, which widgets does Google Maps offer here, and is one bound. Play services is
+ * only logged: a widget is drawn by Google Maps itself and doesn't need this app to have it. Every read is logged, so an exported log shows why "Add map" did or didn't appear.
  */
 object MapWidgetStatus {
 
@@ -17,7 +17,6 @@ object MapWidgetStatus {
 
     class Status(
         val mapsAppInstalled: Boolean,
-        val playServicesOk: Boolean,
         /** Google Maps' widgets on this unit, Traffic first. */
         val mapsWidgets: List<HomeWidgets.Provider>,
         /** All widget providers on this unit, for the log. */
@@ -31,26 +30,24 @@ object MapWidgetStatus {
         val supported = HomeWidgets.supported()
         val installed = try { context.packageManager.getPackageInfo(MAPS_PACKAGE, 0); true } catch (e: Exception) { false }
         val gms = try {
-            com.google.android.gms.common.GoogleApiAvailability.getInstance()
-                .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
-        } catch (e: Throwable) { false }
+            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
+        } catch (e: Throwable) { -1 }
         val all = HomeWidgets.providers(context)
         val maps = all.filter { it.info.provider.packageName == MAPS_PACKAGE }
         val order = DashMapPolicy.preferMap(maps.map { it.info.provider.className })
         val sorted = maps.sortedBy { order.indexOf(it.info.provider.className) }
-        val unavailable = DashMapPolicy.unavailable(supported, installed, gms, sorted.size, settings.dashMapBindRefused)
+        val unavailable = DashMapPolicy.unavailable(supported, installed, sorted.size, settings.dashMapBindRefused)
         AppLog.i("MapWidget ($why): Google Maps ${if (installed) "installed" else "NOT installed or not visible"}, " +
-            "Play services ${if (gms) "ok" else "NOT ok"}, widget providers on this unit: ${all.size}, " +
+            "Play services status $gms (0 = ok, not required), widget providers on this unit: ${all.size}, " +
             "from Google Maps: ${sorted.size} " +
             sorted.joinToString(prefix = "[", postfix = "]") { "${it.label} (${it.info.provider.shortClassName})" } +
             ", bound id ${settings.dashMapWidgetId}, ${unavailable?.let { "unavailable: $it" } ?: "available"}")
-        return Status(installed, gms, sorted, all.size, settings.dashMapWidgetId, unavailable)
+        return Status(installed, sorted, all.size, settings.dashMapWidgetId, unavailable)
     }
 
     fun reasonText(context: Context, u: DashMapPolicy.Unavailable): String = context.getString(when (u) {
         DashMapPolicy.Unavailable.OLD_ANDROID -> R.string.map_widget_old_android
         DashMapPolicy.Unavailable.NO_MAPS -> R.string.map_widget_no_maps
-        DashMapPolicy.Unavailable.NO_PLAY_SERVICES -> R.string.map_widget_no_play_services
         DashMapPolicy.Unavailable.NO_WIDGETS -> R.string.map_widget_no_widgets
         DashMapPolicy.Unavailable.BIND_REFUSED -> R.string.map_widget_bind_refused
     })
