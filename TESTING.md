@@ -33,6 +33,19 @@ the hotspot's internet.
 Quick settings (swipe the rail's grabber) → **Pause wireless**. Drivxfnx stops searching and
 the bar says **Wireless paused**. Tap the bar (or the toggle) to resume.
 
+## Home map card (Google Maps)
+
+The home's middle row splits into now playing + a live map only when all of these are true:
+Google Maps is installed, Google Play services works, and the APK was built with a Maps API
+key. Otherwise the song card takes the full row. Without internet the map keeps its cached
+view; if it has never drawn, the song card says "Map needs internet".
+
+The key is read at build time from `local.properties` (never committed):
+```
+MAPS_API_KEY=AIza...
+```
+Build again after adding it. Tap the map: Google Maps opens, or Android Auto if it is connected.
+
 ## Bringing back the other modes
 
 Settings → Wireless → **Advanced / experimental** on → Save. Native wireless, Wireless Helper,
