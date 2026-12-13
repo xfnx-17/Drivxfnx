@@ -642,10 +642,7 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    /**
-     * For a row that opens a page which saves at once: the return rebuilds this list from settings,
-     * so ask before unsaved edits here are lost.
-     */
+    /** Drivxfnx: Settings → Debug → CarPlay chip probe, run off the main thread. */
     private fun runMfiProbe() {
         val ctx = requireContext()
         ToastUtils.showToast(ctx, getString(R.string.mfi_probe_running), Toast.LENGTH_SHORT, force = true)
@@ -674,7 +671,8 @@ class SettingsFragment : Fragment() {
 
     private fun mapWidgetSummary(): String {
         val ctx = requireContext()
-        val status = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.read(ctx, "settings")
+        // Light and silent: this runs on every list rebuild.
+        val status = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.read(ctx, "settings", log = false)
         val bound = status.boundId.takeIf { it >= 0 && HomeWidgets.isAlive(ctx, it) }
         return when {
             bound != null -> HomeWidgets.label(ctx, bound) ?: getString(R.string.map_widget_set)
@@ -706,9 +704,7 @@ class SettingsFragment : Fragment() {
                         requireActivity().finish()
                     }
                 } else if (bound != null) {
-                    HomeWidgets.forget(ctx, bound)
-                    settings.dashMapWidgetId = -1
-                    AppLog.i("SettingsFragment: map widget $bound removed")
+                    com.andrerinas.openheadunit.main.dash.MapWidgetStatus.remove(ctx)
                     updateSettingsList()
                 }
             }
@@ -716,6 +712,10 @@ class SettingsFragment : Fragment() {
             .show()
     }
 
+    /**
+     * For a row that opens a page which saves at once: the return rebuilds this list from settings,
+     * so ask before unsaved edits here are lost.
+     */
     private fun confirmDiscardThen(open: () -> Unit) {
         if (hasChanges) MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
             .setTitle(R.string.unsaved_changes)

@@ -1373,11 +1373,7 @@ class HomeFragment : Fragment() {
                     pickMapWidget(); true
                 }
                 menu.add(R.string.dash_remove_map).setOnMenuItemClickListener {
-                    val settings = App.provide(requireContext()).settings
-                    val old = settings.dashMapWidgetId
-                    if (old >= 0) HomeWidgets.forget(requireContext(), old)
-                    settings.dashMapWidgetId = -1
-                    AppLog.i("HomeFragment: map widget $old removed from the dashboard")
+                    com.andrerinas.openheadunit.main.dash.MapWidgetStatus.remove(requireContext())
                     dashboard?.reloadMap()
                     true
                 }
@@ -1702,11 +1698,6 @@ class HomeFragment : Fragment() {
         }
     }
 
-    /**
-     * The list of widgets the unit has, named the way their own apps name them.
-     *
-     * @param page the widget page it goes on, or null for the row under the favorites.
-     */
     /** Drivxfnx: the Google Maps widget for the dashboard map card, or why there can't be one. */
     private fun pickMapWidget() {
         val ctx = context ?: return
@@ -1719,6 +1710,11 @@ class HomeFragment : Fragment() {
         pickWidget(DASH_MAP_SLOT, onlyPackage = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.MAPS_PACKAGE)
     }
 
+    /**
+     * The list of widgets the unit has, named the way their own apps name them.
+     *
+     * @param page the widget page it goes on, or null for the row under the favorites.
+     */
     private fun pickWidget(page: Int? = null, onlyPackage: String? = null) {
         val ctx = requireContext()
         val all = HomeWidgets.providers(ctx)

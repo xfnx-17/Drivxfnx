@@ -17,32 +17,50 @@ object MapWidgetStatus {
 
     class Status(
         val mapsAppInstalled: Boolean,
-        /** Google Maps' widgets on this unit, Traffic first. */
-        val mapsWidgets: List<HomeWidgets.Provider>,
+        /** Google Maps' widget providers on this unit, Traffic first (no icons loaded). */
+        val mapsWidgets: List<android.appwidget.AppWidgetProviderInfo>,
         /** All widget providers on this unit, for the log. */
         val allWidgets: Int,
         val boundId: Int,
         val unavailable: DashMapPolicy.Unavailable?,
     )
 
-    fun read(context: Context, why: String): Status {
+    /** Cheap (no icons or labels unless logging). [log] false for a screen that reads it on every redraw. */
+    fun read(context: Context, why: String, log: Boolean = true): Status {
         val settings = App.provide(context).settings
         val supported = HomeWidgets.supported()
         val installed = try { context.packageManager.getPackageInfo(MAPS_PACKAGE, 0); true } catch (e: Exception) { false }
-        val gms = try {
-            com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
-        } catch (e: Throwable) { -1 }
-        val all = HomeWidgets.providers(context)
-        val maps = all.filter { it.info.provider.packageName == MAPS_PACKAGE }
-        val order = DashMapPolicy.preferMap(maps.map { it.info.provider.className })
-        val sorted = maps.sortedBy { order.indexOf(it.info.provider.className) }
+        val all = if (supported) try {
+            android.appwidget.AppWidgetManager.getInstance(context).installedProviders
+        } catch (e: Exception) { emptyList() } else emptyList()
+        val maps = all.filter { it.provider.packageName == MAPS_PACKAGE }
+        val order = DashMapPolicy.preferMap(maps.map { it.provider.className })
+        val sorted = maps.sortedBy { order.indexOf(it.provider.className) }
         val unavailable = DashMapPolicy.unavailable(supported, installed, sorted.size, settings.dashMapBindRefused)
-        AppLog.i("MapWidget ($why): Google Maps ${if (installed) "installed" else "NOT installed or not visible"}, " +
-            "Play services status $gms (0 = ok, not required), widget providers on this unit: ${all.size}, " +
-            "from Google Maps: ${sorted.size} " +
-            sorted.joinToString(prefix = "[", postfix = "]") { "${it.label} (${it.info.provider.shortClassName})" } +
-            ", bound id ${settings.dashMapWidgetId}, ${unavailable?.let { "unavailable: $it" } ?: "available"}")
+        if (log) {
+            val gms = try {
+                com.google.android.gms.common.GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context)
+            } catch (e: Throwable) { -1 }
+            AppLog.i("MapWidget ($why): Google Maps ${if (installed) "installed" else "NOT installed or not visible"}, " +
+                "Play services status $gms (0 = ok, not required), widget providers on this unit: ${all.size}, " +
+                "from Google Maps: ${sorted.size} " +
+                sorted.joinToString(prefix = "[", postfix = "]") { "${labelOf(context, it)} (${it.provider.shortClassName})" } +
+                ", bound id ${settings.dashMapWidgetId}, ${unavailable?.let { "unavailable: $it" } ?: "available"}")
+        }
         return Status(installed, sorted, all.size, settings.dashMapWidgetId, unavailable)
+    }
+
+    private fun labelOf(context: Context, info: android.appwidget.AppWidgetProviderInfo): String = try {
+        if (HomeWidgets.supported()) info.loadLabel(context.packageManager) ?: "?" else "?"
+    } catch (e: Exception) { "?" }
+
+    /** Unbinds the map widget (Settings and the map card's long-press menu). */
+    fun remove(context: Context) {
+        val settings = App.provide(context).settings
+        val id = settings.dashMapWidgetId
+        if (id >= 0) HomeWidgets.forget(context, id)
+        settings.dashMapWidgetId = -1
+        AppLog.i("MapWidget: widget $id removed from the dashboard")
     }
 
     fun reasonText(context: Context, u: DashMapPolicy.Unavailable): String = context.getString(when (u) {
