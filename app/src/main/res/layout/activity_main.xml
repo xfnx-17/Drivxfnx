@@ -372,22 +372,15 @@
                 android:layout_height="160dp"
                 android:src="@drawable/splash_logo" />
 
+            <!-- Drivxfnx wordmark: one word, off-white, centred under the icon. -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
                 android:layout_marginTop="14dp"
-                android:text="DRIVX"
+                android:fontFamily="@font/inter_display"
+                android:text="@string/title"
                 android:textColor="@color/splash_text_white"
-                android:textSize="35sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="-4dp"
-                android:text="fnx"
-                android:textAllCaps="true"
-                android:textColor="#FF6B2C"
                 android:textSize="35sp"
                 android:textStyle="bold" />
 

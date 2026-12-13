@@ -58,18 +58,6 @@ object HomeWidgets {
         hostInstance ?: Host(context.applicationContext, hostId(context)).also { hostInstance = it }
     }
 
-    /**
-     * Drivxfnx: a plain context for a widget that must inflate like on a stock launcher: the
-     * application context (its layout inflater has no AppCompat factory) with a theme holding only
-     * [themeRes]. Through the activity, AppCompat swaps the widget's TextView for its own, which
-     * reads this app's attribute ids against the widget app's resources; Google Maps' traffic
-     * widget then fails to inflate ("Tag should be wrapped with double or single quote").
-     */
-    private class FreshThemeContext(base: Context, themeRes: Int) : android.content.ContextWrapper(base) {
-        private val fresh = base.resources.newTheme().apply { applyStyle(themeRes, true) }
-        override fun getTheme(): android.content.res.Resources.Theme = fresh
-    }
-
     /** Hands out views that answer a long press even where the widget fills its box with taps. */
     private class Host(context: Context, hostId: Int) : AppWidgetHost(context, hostId) {
         override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
@@ -123,7 +111,7 @@ object HomeWidgets {
     }
 
     /** @return the view that draws the widget, or null when its provider is gone. */
-    fun view(context: Context, appWidgetId: Int, themeRes: Int = R.style.AppTheme): AppWidgetHostView? {
+    fun view(context: Context, appWidgetId: Int): AppWidgetHostView? {
         if (!supported()) return null
         val info = try {
             manager(context).getAppWidgetInfo(appWidgetId)
@@ -134,8 +122,7 @@ object HomeWidgets {
             // The widget is inflated with the theme of the context it is given. The home screen's
             // own theme is what its widgets expect from a launcher, not the splash or the
             // projection one, so it is named here rather than inherited from whatever is on top.
-            val themed = if (themeRes == R.style.AppTheme) ContextThemeWrapper(context, themeRes)
-                else FreshThemeContext(context.applicationContext, themeRes)
+            val themed = ContextThemeWrapper(context, R.style.AppTheme)
             host(context).createView(themed, appWidgetId, info)
         } catch (e: Exception) {
             // A provider that misbehaves while being created must not take the home screen with it.
@@ -254,24 +241,16 @@ object HomeWidgets {
 
     /** @return every widget installed on the unit, named the way its own app names it. */
     fun providers(context: Context): List<Provider> {
-        val pm = context.packageManager
-        return labelledProviders(context)
-            .map { (info, label) -> Provider(info, label, appLabel(pm, info.provider), iconOf(info, context)) }
-            .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
-    }
-
-    /**
-     * The widgets the picker offers, with their labels and no icons: other apps' widgets that have a
-     * name. Drivxfnx's map card counts Google Maps' widgets from this same list, so "Add map" and
-     * the picker never disagree.
-     */
-    fun labelledProviders(context: Context): List<Pair<AppWidgetProviderInfo, String>> {
         if (!supported()) return emptyList()
         val pm = context.packageManager
         return try {
             manager(context).installedProviders
                 .filter { it.provider.packageName != context.packageName }
-                .mapNotNull { info -> labelOf(info, pm)?.let { info to it } }
+                .mapNotNull { info ->
+                    val label = labelOf(info, pm) ?: return@mapNotNull null
+                    Provider(info, label, appLabel(pm, info.provider), iconOf(info, context))
+                }
+                .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
         } catch (e: Exception) {
             AppLog.w("$TAG: the installed widgets could not be listed: ${e.message}")
             emptyList()
