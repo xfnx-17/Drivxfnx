@@ -246,7 +246,9 @@ object LyricsRepository {
         appContext?.let {
             AppLog.i("$TAG: networks at failure: ${LyricsNetworks.describe(LyricsNetworks.snapshot(it))}")
             // Re-checked on every failure: the startup line is long gone by the time a log is exported.
-            LyricsNetworks.logPanSupport(it)
+            // Without internet, also try to bring Bluetooth tethering up from here (car Bluetooth
+            // apps often hold the phone so Android's settings never offer "Internet access").
+            LyricsNetworks.logPanSupport(it, tryConnect = kind == LyricsFailure.NO_INTERNET || kind == LyricsFailure.TIMEOUT)
         }
         val detail = if (e is LrclibHttpException) e.code.toString() else e.javaClass.simpleName
         AppLog.w("$TAG: lookup failed for $track: $kind (${e.javaClass.name}: ${e.message})")

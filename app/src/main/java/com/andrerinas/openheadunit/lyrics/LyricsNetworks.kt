@@ -1,6 +1,8 @@
 package com.andrerinas.openheadunit.lyrics
 
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothProfile
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -13,6 +15,7 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Candidate
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Transport
 import com.andrerinas.openheadunit.utils.AppLog
+import java.lang.reflect.InvocationTargetException
 
 /** Platform side of [LyricsNetworkPolicy]: reads ConnectivityManager and Bluetooth. */
 object LyricsNetworks {
@@ -93,29 +96,46 @@ object LyricsNetworks {
         false
     }
 
+    /** Last time [logPanSupport] tried to connect PAN, so lyrics retries can't hammer Bluetooth. */
+    @Volatile private var lastPanConnectMs = 0L
+    private const val PAN_CONNECT_INTERVAL_MS = 30_000L
+    private const val STATE_DISCONNECTED = 0
+
     /**
      * Writes to the log whether this unit's Android Bluetooth stack can do PAN (Bluetooth
      * tethering) at all, and what is connected. Many head units run car Bluetooth on a separate
      * module (ZLink, FYT...) that Android's own Bluetooth knows nothing about.
+     *
+     * With [tryConnect], also asks Android to connect PAN to each paired phone that isn't connected
+     * yet (hidden BluetoothPan.connect, greylisted on Android 10 so reflection reaches it). At most
+     * once every 30 s. If it works, Android brings up a Bluetooth network and the lyrics status
+     * reads "Internet via Bluetooth" on its own.
      */
     @Suppress("DEPRECATION", "MissingPermission")
-    fun logPanSupport(context: Context) {
+    fun logPanSupport(context: Context, tryConnect: Boolean = false) {
         try {
             val adapter = BluetoothAdapter.getDefaultAdapter()
             if (adapter == null) {
                 AppLog.i("$TAG: Bluetooth PAN check: this unit's Android has no Bluetooth adapter, so tethering over Bluetooth can't work here")
                 return
             }
-            val bonded = try { adapter.bondedDevices?.map { it.name ?: it.address } } catch (e: SecurityException) { null }
+            val bondedDevices = try { adapter.bondedDevices?.toList() } catch (e: SecurityException) { null }
             AppLog.i("$TAG: Bluetooth PAN check: adapter ${if (adapter.isEnabled) "on" else "OFF"}, " +
                 "name='${try { adapter.name } catch (e: SecurityException) { "?" }}', " +
-                "paired=${bonded ?: "unknown (no permission)"}")
+                "paired=${bondedDevices?.map { describe(it) } ?: "unknown (no permission)"}")
+            val now = System.currentTimeMillis()
+            val connect = tryConnect && now - lastPanConnectMs >= PAN_CONNECT_INTERVAL_MS
+            if (connect) lastPanConnectMs = now
             val asked = adapter.getProfileProxy(context.applicationContext, object : BluetoothProfile.ServiceListener {
                 override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
-                    val connected = try { proxy.connectedDevices.map { it.name ?: it.address } } catch (e: Exception) { null }
-                    AppLog.i("$TAG: Bluetooth PAN check: PAN profile is supported; tethering connections now: " +
-                        (connected ?: "unknown (no permission)"))
-                    adapter.closeProfileProxy(PROFILE_PAN, proxy)
+                    try {
+                        val connected = try { proxy.connectedDevices.map { it.name ?: it.address } } catch (e: Exception) { null }
+                        AppLog.i("$TAG: Bluetooth PAN check: PAN profile is supported; tethering connections now: " +
+                            (connected ?: "unknown (no permission)"))
+                        if (connect) connectPan(proxy, bondedDevices)
+                    } finally {
+                        adapter.closeProfileProxy(PROFILE_PAN, proxy)
+                    }
                 }
                 override fun onServiceDisconnected(profile: Int) = Unit
             }, PROFILE_PAN)
@@ -124,4 +144,52 @@ object LyricsNetworks {
             AppLog.w("$TAG: Bluetooth PAN check failed: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
+
+    @Suppress("MissingPermission")
+    private fun connectPan(proxy: BluetoothProfile, bonded: List<BluetoothDevice>?) {
+        if (bonded == null) {
+            AppLog.i("$TAG: PAN connect: can't read paired devices (no Bluetooth permission), not trying")
+            return
+        }
+        // Phones first; anything else paired (or unclassified) after, in case the class is unset.
+        val targets = bonded.sortedBy { if (isPhone(it)) 0 else 1 }
+        if (targets.isEmpty()) {
+            AppLog.i("$TAG: PAN connect: impossible here - no phone is paired with this unit's Android Bluetooth. " +
+                "The car's own Bluetooth app/module holds the phone, and Android can only tether over a phone it has paired itself.")
+            return
+        }
+        val method = try {
+            proxy.javaClass.getMethod("connect", BluetoothDevice::class.java)
+        } catch (e: Exception) {
+            AppLog.w("$TAG: PAN connect: Android blocked the hidden BluetoothPan.connect (${e.javaClass.simpleName}: ${e.message}); impossible from an app on this unit")
+            return
+        }
+        for (device in targets) {
+            val name = describe(device)
+            val state = try { proxy.getConnectionState(device) } catch (e: Exception) { -1 }
+            if (state != STATE_DISCONNECTED) {
+                AppLog.i("$TAG: PAN connect: $name already in state $state (2 = connected), skipping")
+                continue
+            }
+            try {
+                val ok = method.invoke(proxy, device) as? Boolean
+                AppLog.i("$TAG: PAN connect: asked Android to connect $name -> returned $ok" +
+                    if (ok == true) " (request accepted; watch for a Bluetooth network)" else " (refused by the Bluetooth service)")
+            } catch (e: InvocationTargetException) {
+                val c = e.targetException
+                AppLog.w("$TAG: PAN connect: $name failed: ${c.javaClass.simpleName}: ${c.message}")
+            } catch (e: Exception) {
+                AppLog.w("$TAG: PAN connect: $name failed: ${e.javaClass.simpleName}: ${e.message}")
+            }
+        }
+    }
+
+    @Suppress("MissingPermission")
+    private fun isPhone(d: BluetoothDevice): Boolean = try {
+        d.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.PHONE
+    } catch (e: Exception) { false }
+
+    @Suppress("MissingPermission")
+    private fun describe(d: BluetoothDevice): String =
+        (try { d.name } catch (e: SecurityException) { null } ?: d.address) + if (isPhone(d)) " (phone)" else ""
 }
