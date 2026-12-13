@@ -61,6 +61,10 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         fun onMoreQuickSettings()
     }
 
+    private companion object {
+        const val TETHER_SETTINGS = "drivxfnx.tether"
+    }
+
     /** A filled favorite slot for the rail. */
     class RailApp(val slot: Int, val label: String, val icon: Drawable?)
 
@@ -320,15 +324,29 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         statusPill.gravity = Gravity.CENTER_VERTICAL
         statusPill.background = DashStyle.glass(context, p, 999)
         statusPill.setPadding(dp(m.pillPad), 0, dp(m.pillPad), 0)
-        for ((key, res) in listOf("wifi" to R.drawable.ic_sym_wifi, "bt" to R.drawable.ic_dash_bluetooth,
-                "net" to R.drawable.ic_dash_sensors, "loc" to R.drawable.ic_dash_near_me_fill)) {
+        // Tap anywhere: quick settings. Long-press an icon: that Android settings page.
+        val target = DashStatusPolicy.touchTargetPx(resources.displayMetrics.density)
+        for ((key, action) in listOf(
+            "wifi" to android.provider.Settings.ACTION_WIFI_SETTINGS,
+            "bt" to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS,
+            "net" to TETHER_SETTINGS,
+            "loc" to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS,
+        )) {
             val iv = ImageView(context)
             statusIcons[key] = iv
-            statusPill.addView(iv, LinearLayout.LayoutParams(dp(m.statusIcon), dp(m.statusIcon)).apply {
-                if (statusPill.childCount > 0) leftMargin = dp(16)
-            })
-            iv.setImageDrawable(icon(res))
+            val cell = FrameLayout(context).apply {
+                isClickable = true
+                isLongClickable = true
+                foreground = rippleOrNull()
+                minimumWidth = target
+                minimumHeight = target
+                setOnClickListener { sheet.open() }
+                setOnLongClickListener { openSettingsPage(action); true }
+                addView(iv, LayoutParams(dp(m.statusIcon), dp(m.statusIcon)).apply { gravity = Gravity.CENTER })
+            }
+            statusPill.addView(cell, LinearLayout.LayoutParams(target, LinearLayout.LayoutParams.MATCH_PARENT))
         }
+        statusPill.setPadding(dp(m.pillPad / 2), 0, dp(m.pillPad / 2), 0)
         addView(statusPill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
         addView(buildEditBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
     }
@@ -389,11 +407,37 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         wifiJoined = DeviceStatus.wifiJoined(context),
     )
 
-    private fun refreshStatus(r: Radios) {
-        statusIcons["wifi"]?.setImageDrawable(tinted(if (r.wifiOn) R.drawable.ic_sym_wifi else R.drawable.ic_dash_wifi_off, if (r.wifiOn) p.label else p.label3))
-        statusIcons["bt"]?.setImageDrawable(tinted(if (r.btOn) R.drawable.ic_dash_bluetooth else R.drawable.ic_dash_bluetooth_disabled, if (r.btOn) p.label else p.label3))
-        statusIcons["net"]?.setImageDrawable(tinted(R.drawable.ic_dash_sensors, if (r.netOn) p.label else p.label3))
-        statusIcons["loc"]?.setImageDrawable(tinted(if (r.locOn) R.drawable.ic_dash_near_me_fill else R.drawable.ic_dash_location_off, if (r.locOn) p.label else p.label3))
+    private fun refreshStatus(r: Radios, paused: Boolean) {
+        fun show(key: String, look: DashStatusPolicy.Look, onRes: Int, offRes: Int, joinedRes: Int = onRes) {
+            val (res, color) = when (look) {
+                DashStatusPolicy.Look.OFF -> offRes to p.label3
+                DashStatusPolicy.Look.ON -> onRes to p.label2
+                DashStatusPolicy.Look.JOINED -> joinedRes to p.label
+                DashStatusPolicy.Look.PAUSED -> onRes to p.accent
+            }
+            statusIcons[key]?.setImageDrawable(tinted(res, color))
+        }
+        show("wifi", DashStatusPolicy.wifi(r.wifiOn, r.wifiJoined, paused), R.drawable.ic_sym_wifi, R.drawable.ic_dash_wifi_off, R.drawable.ic_sym_wifi_fill)
+        show("bt", DashStatusPolicy.onOff(r.btOn), R.drawable.ic_dash_bluetooth, R.drawable.ic_dash_bluetooth_disabled)
+        show("net", DashStatusPolicy.onOff(r.netOn), R.drawable.ic_dash_sensors, R.drawable.ic_dash_sensors)
+        show("loc", DashStatusPolicy.onOff(r.locOn), R.drawable.ic_dash_near_me_fill, R.drawable.ic_dash_location_off)
+        statusPill.contentDescription = context.getString(R.string.dash_qs_title)
+    }
+
+    /** Hotspot & tethering page: not a public action, so the classic component, else wireless settings. */
+    private fun openSettingsPage(action: String) {
+        if (action != TETHER_SETTINGS) { DeviceStatus.openSettings(context, action); return }
+        val tether = android.content.Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { context.startActivity(tether) } catch (e: Exception) {
+            DeviceStatus.openSettings(context, android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+        }
+    }
+
+    private fun rippleOrNull(): android.graphics.drawable.Drawable? {
+        val tv = android.util.TypedValue()
+        if (!context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) return null
+        return ContextCompat.getDrawable(context, tv.resourceId)
     }
 
     // ---------------------------------------------------------------- middle
@@ -538,7 +582,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
                 DriveRepository.tick()
                 tickClock()
-                refreshStatus(radios)
+                refreshStatus(radios, showsWifi && settings.wirelessPaused)
                 delay(1_000)
             }
         }
