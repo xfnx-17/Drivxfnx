@@ -23,7 +23,14 @@ sealed class FavoriteTarget {
  */
 object FavoriteAppsPolicy {
 
-    const val SLOT_COUNT = 4
+    /**
+     * Stored favorites. Drivxfnx: 8, so the dashboard rail can hold more apps; the classic home
+     * screen shows the first [CLASSIC_SLOTS].
+     */
+    const val SLOT_COUNT = 8
+
+    /** Favorites the classic home screen has tiles for. */
+    const val CLASSIC_SLOTS = 4
 
     private const val SEPARATOR = ","
     private const val SHORTCUT_SEPARATOR = "|"

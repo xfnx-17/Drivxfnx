@@ -1401,7 +1401,7 @@ class HomeFragment : Fragment() {
         val targets = appSettings.homeFavoriteApps
         viewLifecycleOwner.lifecycleScope.launch {
             val apps = withContext(Dispatchers.IO) { targets.map { loadFavorite(ctx, pm, it) } }
-            apps.forEachIndexed { slot, app -> bindFavorite(favoriteSlots[slot], app) }
+            apps.forEachIndexed { slot, app -> favoriteSlots.getOrNull(slot)?.let { bindFavorite(it, app) } }
             // An uninstalled app, or a shortcut the app dropped, frees its slot so "Add to
             // favorites" fills the "+" the user sees.
             val gone = targets.indices.filter { targets[it] != FavoriteTarget.Empty && apps[it] == null }

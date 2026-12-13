@@ -8,31 +8,35 @@ class FavoriteAppsPolicyTest {
 
     private val empty: List<FavoriteTarget> = List(FavoriteAppsPolicy.SLOT_COUNT) { FavoriteTarget.Empty }
 
+    /** Drivxfnx stores [FavoriteAppsPolicy.SLOT_COUNT] slots; the cases below are written for the first few. */
+    private fun padded(vararg first: FavoriteTarget): List<FavoriteTarget> =
+        first.toList() + List(FavoriteAppsPolicy.SLOT_COUNT - first.size) { FavoriteTarget.Empty }
+
     private fun app(name: String) = FavoriteTarget.App(name)
 
     private fun shortcut(packageName: String, id: String) = FavoriteTarget.Shortcut(packageName, id)
 
     @Test
-    fun `nothing stored decodes to four empty slots`() {
+    fun `nothing stored decodes to empty slots`() {
         assertEquals(empty, FavoriteAppsPolicy.decode(""))
     }
 
     @Test
-    fun `a short or overlong value still decodes to four slots`() {
+    fun `a short or overlong value still decodes to the slot count`() {
         assertEquals(
-            listOf(app("a"), app("b"), FavoriteTarget.Empty, FavoriteTarget.Empty),
+            padded(app("a"), app("b")),
             FavoriteAppsPolicy.decode("a,b")
         )
         assertEquals(
-            listOf(app("a"), app("b"), app("c"), app("d")),
-            FavoriteAppsPolicy.decode("a,b,c,d,e")
+            listOf(app("a"), app("b"), app("c"), app("d"), app("e"), app("f"), app("g"), app("h")),
+            FavoriteAppsPolicy.decode("a,b,c,d,e,f,g,h,i")
         )
     }
 
     @Test
     fun `a shortcut decodes to its app and id`() {
         assertEquals(
-            listOf(shortcut("maps", "navigate"), FavoriteTarget.Empty, FavoriteTarget.Empty, FavoriteTarget.Empty),
+            padded(shortcut("maps", "navigate")),
             FavoriteAppsPolicy.decode("maps|navigate")
         )
     }
@@ -53,7 +57,7 @@ class FavoriteAppsPolicyTest {
 
     @Test
     fun `encode and decode keep empty slots, apps and shortcuts in place`() {
-        val slots = listOf(
+        val slots = padded(
             FavoriteTarget.Empty,
             app("maps"),
             shortcut("music", "shuffle"),
@@ -111,13 +115,13 @@ class FavoriteAppsPolicyTest {
     @Test
     fun `a shortcut id with a comma keeps every slot in place`() {
         // The reviewer's case: the slot after it used to move from 2 to 3.
-        val slots = listOf(shortcut("contacts", "shortcut,add-contact"), app("maps"), FavoriteTarget.Empty, app("music"))
+        val slots = padded(shortcut("contacts", "shortcut,add-contact"), app("maps"), FavoriteTarget.Empty, app("music"))
         assertEquals(slots, FavoriteAppsPolicy.decode(FavoriteAppsPolicy.encode(slots)))
     }
 
     @Test
     fun `a percent sign and an escape lookalike in an id survive the round trip`() {
-        val slots = listOf(shortcut("a", "50%"), shortcut("b", "%2C"), shortcut("c", "%25,%"), FavoriteTarget.Empty)
+        val slots = padded(shortcut("a", "50%"), shortcut("b", "%2C"), shortcut("c", "%25,%"), FavoriteTarget.Empty)
         assertEquals(slots, FavoriteAppsPolicy.decode(FavoriteAppsPolicy.encode(slots)))
     }
 
