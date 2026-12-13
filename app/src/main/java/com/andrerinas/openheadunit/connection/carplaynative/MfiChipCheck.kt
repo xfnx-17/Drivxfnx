@@ -56,10 +56,12 @@ object MfiChipCheck {
         )
         return try {
             if (!client.probe()) return Report(false, lines + "The chip did not answer the client").also { say("The chip did not answer the client") }
-            val major = client.protocolMajorRegister()
-            say("Protocol major version $major (3 = ECDSA P-256 / SHA-256)")
+            // The same signer native CarPlay uses, so the check proves what a session will do.
+            val signer = ChipSigner(client)
+            val major = signer.protocolMajor()
+            say("Protocol major version $major (3 = ECDSA P-256 / SHA-256, 2 = RSA / SHA-1)")
 
-            val cert = client.readCertificate()
+            val cert = signer.certificate()
             say("Certificate: ${cert.size} bytes, SHA-256 ${sha256(cert).take(16)}…")
             val x509 = CarPlayIdentityImport.leafOf(cert)
             if (x509 == null) {
@@ -73,7 +75,7 @@ object MfiChipCheck {
             val ec = major == 3
             val message = ByteArray(32).also { SecureRandom().nextBytes(it) }
             val digest = MessageDigest.getInstance(if (ec) "SHA-256" else "SHA-1").digest(message)
-            val signature = client.sign(digest)
+            val signature = signer.sign(digest)
             say("Signed a ${digest.size}-byte challenge: signature ${signature.size} bytes")
             val verified = x509?.let { verify(it, ec, message, signature) }
             say(when (verified) {
