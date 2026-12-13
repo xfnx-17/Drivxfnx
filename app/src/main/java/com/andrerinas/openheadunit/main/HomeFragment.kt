@@ -1277,7 +1277,13 @@ class HomeFragment : Fragment() {
             classic.visibility = View.VISIBLE
             AppLog.i("HomeFragment: classic home shown")
         }
-        if (dashboard != null) loadDashboardFavorites()
+        // Re-added on every resume so it sits above the activity's own Back callback (see
+        // pagesHintBack); removed with the dashboard.
+        dashboardBack.remove()
+        if (dashboard != null) {
+            requireActivity().onBackPressedDispatcher.addCallback(dashboardBack)
+            loadDashboardFavorites()
+        }
     }
 
     private fun loadDashboardFavorites() {
@@ -1305,11 +1311,33 @@ class HomeFragment : Fragment() {
             openAppDrawer(favoriteSlot = free)
         }
         override fun onFavorite(slot: Int) = onFavoriteClicked(slot)
-        override fun onFavoriteLongPress(slot: Int, anchor: View): Boolean = showFavoriteMenu(slot, anchor).also { loadDashboardFavorites() }
-        override fun onQuickSettings() {
+        override fun onFavoriteLongPress(slot: Int, anchor: View): Boolean = showFavoriteMenu(slot, anchor)
+        override fun onFavoriteRemove(slot: Int) {
+            val appSettings = App.provide(requireContext()).settings
+            appSettings.homeFavoriteApps = FavoriteAppsPolicy.remove(appSettings.homeFavoriteApps, slot)
+            loadDashboardFavorites()
+        }
+        override fun onFavoriteMove(fromSlot: Int, toSlot: Int) {
+            val appSettings = App.provide(requireContext()).settings
+            val slots = appSettings.homeFavoriteApps.let { it + List((FavoriteAppsPolicy.SLOT_COUNT - it.size).coerceAtLeast(0)) { FavoriteTarget.Empty } }
+            appSettings.homeFavoriteApps = FavoriteAppsPolicy.move(slots, fromSlot, toSlot)
+            AppLog.i("HomeFragment: favorite moved from slot $fromSlot to $toSlot")
+            loadDashboardFavorites()
+        }
+        override fun onMoreQuickSettings() {
             if (childFragmentManager.findFragmentByTag("quick_settings") == null) {
                 QuickSettingsFragment().show(childFragmentManager, "quick_settings")
             }
+        }
+    }
+
+    /** Back closes the dashboard's quick settings sheet or edit mode before anything else. */
+    private val dashboardBack = object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (dashboard?.onBack() == true) return
+            isEnabled = false
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+            isEnabled = true
         }
     }
 
@@ -1765,6 +1793,7 @@ class HomeFragment : Fragment() {
             menu.add(R.string.remove).setOnMenuItemClickListener {
                 appSettings.homeFavoriteApps = FavoriteAppsPolicy.remove(appSettings.homeFavoriteApps, slot)
                 loadFavorites()
+                loadDashboardFavorites()
                 true
             }
             show()
@@ -2648,6 +2677,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        dashboardBack.remove()
         noticesLayoutListener?.let { activity?.findViewById<View>(R.id.status_notices)?.removeOnLayoutChangeListener(it) }
         noticesLayoutListener = null
         // The next view builds its widgets again; the host must not keep this one's alive.

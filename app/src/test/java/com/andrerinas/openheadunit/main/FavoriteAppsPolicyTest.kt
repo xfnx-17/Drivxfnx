@@ -153,4 +153,18 @@ class FavoriteAppsPolicyTest {
             FavoriteAppsPolicy.shortcutState(appInstalled = false, shortcutIds = null, shortcutId = "navigate")
         )
     }
+
+    @Test
+    fun moveShiftsTheOthers() {
+        val slots = listOf(app("a"), app("b"), app("c"), FavoriteTarget.Empty)
+        assertEquals(listOf(app("b"), app("c"), app("a"), FavoriteTarget.Empty), FavoriteAppsPolicy.move(slots, 0, 2))
+        assertEquals(listOf(app("c"), app("a"), app("b"), FavoriteTarget.Empty), FavoriteAppsPolicy.move(slots, 2, 0))
+    }
+
+    @Test
+    fun moveOutOfRangeChangesNothing() {
+        val slots = listOf(app("a"), app("b"), FavoriteTarget.Empty, FavoriteTarget.Empty)
+        assertEquals(slots, FavoriteAppsPolicy.move(slots, 1, 7))
+        assertEquals(slots, FavoriteAppsPolicy.move(slots, 1, 1))
+    }
 }

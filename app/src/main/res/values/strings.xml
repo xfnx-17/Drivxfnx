@@ -2273,6 +2273,21 @@
     <string name="dash_trip_distance">Distance</string>
     <string name="dash_arrive">Arrive %1$s · %2$s</string>
     <string name="dash_arrive_only">Arrive %1$s</string>
+    <string name="dash_qs_title">Quick settings</string>
+    <string name="dash_qs_close">Close</string>
+    <string name="dash_qs_night">Night mode</string>
+    <string name="dash_qs_wifi">Wi-Fi</string>
+    <string name="dash_qs_bluetooth">Bluetooth</string>
+    <string name="dash_qs_brightness">Brightness</string>
+    <string name="dash_qs_brightness_allow">Tap to allow Drivxfnx to change brightness</string>
+    <string name="dash_qs_more">More settings</string>
+    <string name="dash_qs_on">On</string>
+    <string name="dash_qs_off">Off</string>
+    <string name="dash_qs_unavailable">Not available</string>
+    <string name="dash_qs_hint">Swipe left or tap outside to close</string>
+    <string name="dash_drag_to_reorder">Drag to reorder</string>
+    <string name="dash_done">Done</string>
+    <string name="dash_remove_app">Remove %1$s</string>
     <string name="home_dashboard">New dashboard home</string>
     <string name="home_dashboard_desc">Apple-style home screen. Off: the classic home screen.</string>
 </resources>

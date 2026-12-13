@@ -117,6 +117,14 @@ object FavoriteAppsPolicy {
         return if (free < 0) null else place(slots, free, target)
     }
 
+    /** Moves the entry in slot [from] to slot [to]; the ones between shift by one (drag to reorder). */
+    fun move(slots: List<FavoriteTarget>, from: Int, to: Int): List<FavoriteTarget> {
+        if (from !in slots.indices || to !in slots.indices || from == to) return slots
+        val list = slots.toMutableList()
+        list.add(to, list.removeAt(from))
+        return list
+    }
+
     fun remove(slots: List<FavoriteTarget>, slot: Int): List<FavoriteTarget> =
         slots.mapIndexed { index, current -> if (index == slot) FavoriteTarget.Empty else current }
 }

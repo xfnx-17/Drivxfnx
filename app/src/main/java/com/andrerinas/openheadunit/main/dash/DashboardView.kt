@@ -21,6 +21,7 @@ import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
+import com.andrerinas.openheadunit.utils.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,8 +51,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         fun onAllApps()
         fun onAddFavorite()
         fun onFavorite(slot: Int)
+        /** Edit mode: tap on a favorite (change / remove menu). */
         fun onFavoriteLongPress(slot: Int, anchor: View): Boolean
-        fun onQuickSettings()
+        fun onFavoriteRemove(slot: Int)
+        fun onFavoriteMove(fromSlot: Int, toSlot: Int)
+        /** "More settings" in the quick settings sheet: the full projection/audio list. */
+        fun onMoreQuickSettings()
     }
 
     /** A filled favorite slot for the rail. */
@@ -82,6 +87,13 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val forecastViews = ArrayList<View>()
     private var placeView: View? = null
 
+    private val sheet = QuickSheet(context, p, m) { hooks.onMoreQuickSettings() }
+    private val editBar = LinearLayout(context)
+    private var editing = false
+    private var shownApps: List<RailApp> = emptyList()
+    private var shownHasFree = false
+    private val wiggles = ArrayList<android.animation.ObjectAnimator>()
+
     private val nowPlaying = NowPlayingCard(context, p, m) { hooks.onOpenProjection() }
     private val side = SideColumn(context, p, m) { hooks.onOpenProjection() }
 
@@ -105,9 +117,24 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             leftMargin = dp(m.rail) + dp(4) - dp(44) / 2 + dp(m.grabberW) / 2
         })
+        // Quick settings sheet over everything, edge to edge (cancel this view's padding).
+        addView(sheet, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply {
+            leftMargin = -pad; topMargin = -pad; rightMargin = -pad; bottomMargin = -pad
+        })
+        rail.clipChildren = false
+        rail.clipToPadding = false
+        railApps.clipChildren = false
+        railApps.clipToPadding = false
         tickClock()
         refreshStatus()
         renderAa(Aa.WAITING)
+    }
+
+    /** Back closes the sheet, then edit mode. @return true if it did something. */
+    fun onBack(): Boolean = when {
+        sheet.isOpen -> { sheet.close(); true }
+        editing -> { setEditing(false); true }
+        else -> false
     }
 
     // ---------------------------------------------------------------- rail
@@ -123,17 +150,39 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
         rail.addView(logo, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.logoH)))
         railApps.orientation = LinearLayout.VERTICAL
+        railApps.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob -> if (b - t != ob - ot) post { fitRail() } }
         rail.addView(railApps, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
     }
 
     /** Favorites, then Settings, All apps and (if a slot is free) Add. */
     fun setFavorites(apps: List<RailApp>, hasFreeSlot: Boolean) {
+        shownApps = apps
+        shownHasFree = hasFreeSlot
+        wiggles.forEach { it.cancel() }
+        wiggles.clear()
         railApps.removeAllViews()
         for (a in apps) {
-            railApps.addView(railItem(a.label, a.icon, tint = false).apply {
-                setOnClickListener { hooks.onFavorite(a.slot) }
-                setOnLongClickListener { hooks.onFavoriteLongPress(a.slot, it) }
-            }, railParams())
+            val item = railItem(a.label, a.icon, tint = false).apply {
+                setOnClickListener { if (editing) hooks.onFavoriteLongPress(a.slot, this) else hooks.onFavorite(a.slot) }
+                // Long-press starts edit mode, like a phone home screen.
+                setOnLongClickListener { if (!editing) setEditing(true); true }
+            }
+            val box = FrameLayout(context).apply { clipChildren = false; tag = a.slot }
+            box.addView(item, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            if (editing) {
+                if (apps.size > 1) dragToReorder(box, item)
+                box.addView(FrameLayout(context).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DashTokens.hex(0xFF453A)) }
+                    elevation = dp(4).toFloat()
+                    isClickable = true
+                    contentDescription = context.getString(R.string.dash_remove_app, a.label)
+                    setOnClickListener { hooks.onFavoriteRemove(a.slot) }
+                    addView(ImageView(context).apply { setImageResource(R.drawable.ic_dash_remove) },
+                        LayoutParams(dp(18), dp(18)).apply { gravity = Gravity.CENTER })
+                }, LayoutParams(dp(26), dp(26)).apply { leftMargin = -dp(6); topMargin = -dp(6) })
+                wiggle(box)
+            }
+            railApps.addView(box, railParams())
         }
         railApps.addView(railItem(context.getString(R.string.dash_settings), icon(R.drawable.ic_sym_tune), tint = true).apply {
             setOnClickListener { hooks.onSettings() }
@@ -144,10 +193,37 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         if (hasFreeSlot) {
             railApps.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
             railApps.addView(railItem(context.getString(R.string.dash_add), icon(R.drawable.ic_dash_add), tint = true).apply {
-                background = dashed()
+                background = dashed(if (editing) p.accent else p.label3)
                 setOnClickListener { hooks.onAddFavorite() }
             }, railParams())
         }
+        post { fitRail() }
+    }
+
+    /**
+     * Short screens: rail buttons shrink so Add stays on screen, and lose their labels when even
+     * that is too tight.
+     */
+    private fun fitRail() {
+        val h = railApps.height
+        if (h <= 0) return
+        val items = (0 until railApps.childCount).map { railApps.getChildAt(it) }
+            .filter { (it.layoutParams as LinearLayout.LayoutParams).weight == 0f }
+        if (items.isEmpty()) return
+        val gap = dp(m.railGap)
+        val per = minOf(dp(m.railButton), (h - gap * items.size) / items.size)
+        val withLabel = per >= dp(56)
+        for (v in items) {
+            val lp = v.layoutParams as LinearLayout.LayoutParams
+            if (lp.height != per) { lp.height = per; v.layoutParams = lp }
+            labelOf(v)?.visibility = if (withLabel) VISIBLE else GONE
+        }
+    }
+
+    private fun labelOf(v: View): View? = when (v) {
+        is FrameLayout -> v.getChildAt(0)?.let(::labelOf)
+        is LinearLayout -> (0 until v.childCount).map { v.getChildAt(it) }.firstOrNull { it is TextView }
+        else -> null
     }
 
     private fun railParams() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.railButton)).apply { topMargin = dp(m.railGap) }
@@ -177,7 +253,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private fun buildGrabber(): View = FrameLayout(context).apply {
         contentDescription = context.getString(R.string.dash_open_quick_settings)
         isClickable = true
-        setOnClickListener { hooks.onQuickSettings() }
+        setOnClickListener { sheet.open() }
         addView(View(context).apply {
             background = DashStyle.pill(context, p.label3)
         }, LayoutParams(dp(m.grabberW), dp(m.grabberH)).apply { gravity = Gravity.CENTER })
@@ -199,7 +275,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         )
         forecastViews.forEach { it.visibility = VISIBLE }
         placeView?.visibility = VISIBLE
-        statusPill.visibility = VISIBLE
+        statusPill.visibility = if (editing) GONE else VISIBLE
         for (drop in drops) {
             if (bandNeeds() <= avail) return
             drop()
@@ -254,6 +330,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             iv.setImageDrawable(icon(res))
         }
         addView(statusPill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
+        addView(buildEditBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
     }
 
     private fun tickClock() {
@@ -455,9 +532,92 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private fun icon(res: Int): Drawable? = ContextCompat.getDrawable(context, res)?.mutate()
     private fun tinted(d: Drawable?, color: Int): Drawable? = d?.let { DrawableCompat.wrap(it).mutate().also { w -> DrawableCompat.setTint(w, color) } }
     private fun ripple(): Drawable = GradientDrawable().apply { cornerRadius = dp(m.radiusWidget).toFloat(); setColor(0) }
-    private fun dashed(): Drawable = GradientDrawable().apply {
+    private fun dashed(color: Int): Drawable = GradientDrawable().apply {
         cornerRadius = dp(m.radiusWidget).toFloat()
         setColor(0)
-        setStroke(dp(1), p.label3, dp(4).toFloat(), dp(4).toFloat())
+        setStroke(dp(1), color, dp(4).toFloat(), dp(4).toFloat())
+    }
+
+    // ---------------------------------------------------------------- edit mode
+
+    private fun setEditing(on: Boolean) {
+        if (editing == on) return
+        editing = on
+        AppLog.i("Dashboard: edit mode ${if (on) "on" else "off"}")
+        editBar.visibility = if (on) VISIBLE else GONE
+        statusPill.visibility = if (on) GONE else VISIBLE
+        setFavorites(shownApps, shownHasFree)
+        post { fitBand() }
+    }
+
+    private fun buildEditBar(): View = editBar.apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        background = DashStyle.glass(context, p, 999)
+        setPadding(dp(24), 0, dp(6), 0)
+        visibility = GONE
+        addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.label); it.setText(R.string.dash_drag_to_reorder) })
+        addView(TextView(context).apply {
+            DashStyle.text(this, T.captionStrong, 17, DashTokens.hex(0x000000))
+            setText(R.string.dash_done)
+            gravity = Gravity.CENTER
+            background = DashStyle.pill(context, p.accent)
+            setPadding(dp(24), 0, dp(24), 0)
+            minWidth = dp(96)
+            isClickable = true
+            setOnClickListener { setEditing(false) }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (m === DashTokens.Regular) 48 else 44)).apply { leftMargin = dp(16) })
+    }
+
+    /** Gentle rotation back and forth, like iOS edit mode. */
+    private fun wiggle(v: View) {
+        val a = android.animation.ObjectAnimator.ofFloat(v, View.ROTATION, -0.7f * 2, 0.7f * 2).apply {
+            duration = 900
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            startDelay = (wiggles.size * 120L)
+        }
+        wiggles += a
+        a.start()
+    }
+
+    /** In edit mode a favorite follows the finger up/down; on release it lands at the nearest favorite's slot. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun dragToReorder(box: FrameLayout, item: View) {
+        val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+        var downY = 0f
+        var dragging = false
+        item.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { downY = e.rawY; dragging = false; false }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dy = e.rawY - downY
+                    if (!dragging && Math.abs(dy) > slop) {
+                        dragging = true
+                        item.cancelLongPress()
+                        box.parent.requestDisallowInterceptTouchEvent(true)
+                        box.elevation = dp(8).toFloat()
+                        box.scaleX = 1.06f; box.scaleY = 1.06f
+                        // Cancel the press so lifting the finger is not a tap.
+                        item.onTouchEvent(android.view.MotionEvent.obtain(e).also { it.action = android.view.MotionEvent.ACTION_CANCEL })
+                    }
+                    if (dragging) box.translationY = dy
+                    dragging
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    if (!dragging) return@setOnTouchListener false
+                    dragging = false
+                    val center = box.top + box.translationY + box.height / 2f
+                    val boxes = (0 until railApps.childCount).map { railApps.getChildAt(it) }.filter { it.tag is Int }
+                    val target = boxes.minByOrNull { Math.abs(it.top + it.height / 2f - center) }
+                    box.translationY = 0f; box.elevation = 0f; box.scaleX = 1f; box.scaleY = 1f
+                    val from = box.tag as Int
+                    val to = target?.tag as? Int
+                    if (to != null && to != from) hooks.onFavoriteMove(from, to)
+                    true
+                }
+                else -> false
+            }
+        }
     }
 }
