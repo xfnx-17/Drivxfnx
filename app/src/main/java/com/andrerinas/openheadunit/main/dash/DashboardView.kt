@@ -61,8 +61,15 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         fun onMoreQuickSettings()
     }
 
-    private companion object {
-        const val TETHER_SETTINGS = "drivxfnx.tether"
+    companion object {
+        private const val TETHER_SETTINGS = "drivxfnx.tether"
+
+        /** 0 morning (5–11), 1 afternoon (12–17), 2 evening, from the local hour. */
+        fun greetingFor(hour: Int): Int = when (hour) {
+            in 5..11 -> 0
+            in 12..17 -> 1
+            else -> 2
+        }
     }
 
     /** A filled favorite slot for the rail. */
@@ -355,10 +362,10 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val now = Date()
         val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
         clock.text = DateFormat.format(pattern, now)
-        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        greeting.setText(when (h) {
-            in 5..11 -> R.string.dash_good_morning
-            in 12..17 -> R.string.dash_good_afternoon
+        val h = Calendar.getInstance(java.util.TimeZone.getDefault()).get(Calendar.HOUR_OF_DAY)
+        greeting.setText(when (greetingFor(h)) {
+            0 -> R.string.dash_good_morning
+            1 -> R.string.dash_good_afternoon
             else -> R.string.dash_good_evening
         })
         date.text = DateFormat.format("EEEE, d MMMM", now)
@@ -552,6 +559,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         super.onAttachedToWindow()
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
+        ContextCompat.registerReceiver(context, timeReceiver, android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(android.content.Intent.ACTION_TIME_CHANGED)
+            addAction(android.content.Intent.ACTION_TIME_TICK)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        tickClock()
         WeatherRepository.start(context)
         NowPlayingRepository.init(context)
         DriveRepository.start(context)
@@ -588,7 +601,20 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
     }
 
+    /** The head unit's clock or time zone changed: follow it now, not at the next tick. */
+    private val timeReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context?, intent: android.content.Intent?) {
+            if (intent?.action == android.content.Intent.ACTION_TIMEZONE_CHANGED) {
+                // Make sure this process reads the new zone (the framework normally resets it too).
+                java.util.TimeZone.setDefault(null)
+                AppLog.i("Dashboard: time zone is now ${java.util.TimeZone.getDefault().id}")
+            }
+            tickClock()
+        }
+    }
+
     override fun onDetachedFromWindow() {
+        try { context.unregisterReceiver(timeReceiver) } catch (e: Exception) { }
         scope?.cancel()
         scope = null
         WeatherRepository.stop()
