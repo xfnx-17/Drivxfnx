@@ -58,6 +58,18 @@ object HomeWidgets {
         hostInstance ?: Host(context.applicationContext, hostId(context)).also { hostInstance = it }
     }
 
+    /**
+     * Drivxfnx: a plain context for a widget that must inflate like on a stock launcher: the
+     * application context (its layout inflater has no AppCompat factory) with a theme holding only
+     * [themeRes]. Through the activity, AppCompat swaps the widget's TextView for its own, which
+     * reads this app's attribute ids against the widget app's resources; Google Maps' traffic
+     * widget then fails to inflate ("Tag should be wrapped with double or single quote").
+     */
+    private class FreshThemeContext(base: Context, themeRes: Int) : android.content.ContextWrapper(base) {
+        private val fresh = base.resources.newTheme().apply { applyStyle(themeRes, true) }
+        override fun getTheme(): android.content.res.Resources.Theme = fresh
+    }
+
     /** Hands out views that answer a long press even where the widget fills its box with taps. */
     private class Host(context: Context, hostId: Int) : AppWidgetHost(context, hostId) {
         override fun onCreateView(context: Context, appWidgetId: Int, appWidget: AppWidgetProviderInfo?): AppWidgetHostView =
@@ -111,7 +123,7 @@ object HomeWidgets {
     }
 
     /** @return the view that draws the widget, or null when its provider is gone. */
-    fun view(context: Context, appWidgetId: Int): AppWidgetHostView? {
+    fun view(context: Context, appWidgetId: Int, themeRes: Int = R.style.AppTheme): AppWidgetHostView? {
         if (!supported()) return null
         val info = try {
             manager(context).getAppWidgetInfo(appWidgetId)
@@ -122,7 +134,8 @@ object HomeWidgets {
             // The widget is inflated with the theme of the context it is given. The home screen's
             // own theme is what its widgets expect from a launcher, not the splash or the
             // projection one, so it is named here rather than inherited from whatever is on top.
-            val themed = ContextThemeWrapper(context, R.style.AppTheme)
+            val themed = if (themeRes == R.style.AppTheme) ContextThemeWrapper(context, themeRes)
+                else FreshThemeContext(context.applicationContext, themeRes)
             host(context).createView(themed, appWidgetId, info)
         } catch (e: Exception) {
             // A provider that misbehaves while being created must not take the home screen with it.

@@ -210,7 +210,7 @@ class HomeFragment : Fragment() {
         super.onCreate(savedInstanceState)
         savedInstanceState?.let { state ->
             pendingWidgetId = state.getInt(STATE_PENDING_WIDGET_ID, -1)
-            pendingWidgetPage = state.getInt(STATE_PENDING_WIDGET_PAGE, -1).takeIf { it >= 0 }
+            pendingWidgetPage = state.getInt(STATE_PENDING_WIDGET_PAGE, -1).takeIf { it >= 0 || it == DASH_MAP_SLOT }
         }
     }
 
@@ -1363,6 +1363,23 @@ class HomeFragment : Fragment() {
                 QuickSettingsFragment().show(childFragmentManager, "quick_settings")
             }
         }
+        override fun onAddMapWidget() = pickWidget(DASH_MAP_SLOT, onlyPackage = com.andrerinas.openheadunit.main.dash.DashboardView.MAPS_PACKAGE)
+        override fun onMapWidgetMenu(anchor: View) {
+            PopupMenu(requireContext(), anchor).apply {
+                menu.add(R.string.dash_change_map).setOnMenuItemClickListener {
+                    pickWidget(DASH_MAP_SLOT, onlyPackage = com.andrerinas.openheadunit.main.dash.DashboardView.MAPS_PACKAGE); true
+                }
+                menu.add(R.string.remove).setOnMenuItemClickListener {
+                    val settings = App.provide(requireContext()).settings
+                    val old = settings.dashMapWidgetId
+                    if (old >= 0) HomeWidgets.forget(requireContext(), old)
+                    settings.dashMapWidgetId = -1
+                    AppLog.i("HomeFragment: map widget $old removed from the dashboard")
+                    dashboard?.reloadMap()
+                    true
+                }
+            }.show()
+        }
     }
 
     /** Back closes the dashboard's quick settings sheet or edit mode before anything else. */
@@ -1687,9 +1704,19 @@ class HomeFragment : Fragment() {
      *
      * @param page the widget page it goes on, or null for the row under the favorites.
      */
-    private fun pickWidget(page: Int? = null) {
+    private fun pickWidget(page: Int? = null, onlyPackage: String? = null) {
         val ctx = requireContext()
-        val providers = HomeWidgets.providers(ctx)
+        val all = HomeWidgets.providers(ctx)
+        val providers = if (onlyPackage == null) all else {
+            // Drivxfnx map card: Google Maps' widgets only, the map-showing one (Traffic) first.
+            val maps = all.filter { it.info.provider.packageName == onlyPackage }
+            val order = com.andrerinas.openheadunit.main.dash.DashMapPolicy.preferMap(maps.map { it.info.provider.className })
+            maps.sortedBy { order.indexOf(it.info.provider.className) }
+        }
+        if (onlyPackage != null && providers.size == 1) {
+            addWidget(providers[0].info.provider, page)
+            return
+        }
         if (providers.isEmpty()) {
             ToastUtils.showToast(ctx, R.string.home_widgets_none, Toast.LENGTH_LONG, force = true)
             return
@@ -1789,6 +1816,14 @@ class HomeFragment : Fragment() {
     private fun placeWidget(appWidgetId: Int, page: Int?) {
         val ctx = requireContext()
         val appSettings = App.provide(ctx).settings
+        if (page == DASH_MAP_SLOT) {
+            val old = appSettings.dashMapWidgetId
+            if (old >= 0 && old != appWidgetId) HomeWidgets.forget(ctx, old)
+            appSettings.dashMapWidgetId = appWidgetId
+            AppLog.i("HomeFragment: Google Maps widget $appWidgetId bound for the dashboard map card")
+            dashboard?.reloadMap()
+            return
+        }
         if (page != null) {
             val pages = HomePagesPolicy.addWidget(appSettings.homeWidgetPages, page, appWidgetId)
             if (pages == null) {
@@ -3514,6 +3549,8 @@ class HomeFragment : Fragment() {
     companion object {
         private const val STATE_PENDING_WIDGET_ID = "home_pending_widget_id"
         private const val STATE_PENDING_WIDGET_PAGE = "home_pending_widget_page"
+        /** Drivxfnx: "page" value for a widget going into the dashboard's map card. */
+        private const val DASH_MAP_SLOT = -2
         private const val UNAVAILABLE_FAVORITE_ALPHA = 0.45f
         private var hasAutoStarted = false
         private var hasCheckedNativeDriverSelection = false

@@ -2,30 +2,30 @@ package com.andrerinas.openheadunit.main.dash
 
 import com.andrerinas.openheadunit.main.dash.DashMapPolicy.Layout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DashMapPolicyTest {
 
-    private fun layout(
-        sdk: Int = 29, maps: Boolean = true, gms: Boolean = true, key: Boolean = true,
-        online: Boolean = true, loaded: Boolean = false,
-    ) = DashMapPolicy.layout(sdk, maps, gms, key, online, loaded)
-
-    @Test fun everythingThereSplits() = assertEquals(Layout.SPLIT, layout())
-
-    @Test fun anyMissingPieceGivesTheSongTheFullRow() {
-        assertEquals(Layout.FULL, layout(maps = false))
-        assertEquals(Layout.FULL, layout(gms = false))
-        assertEquals(Layout.FULL, layout(key = false))
-        assertEquals(Layout.FULL, layout(sdk = 19))
+    @Test fun splitsOnlyWithMapsAndABoundWidget() {
+        assertEquals(Layout.SPLIT, DashMapPolicy.layout(sdk = 29, mapsAppInstalled = true, widgetBound = true))
+        assertEquals(Layout.FULL, DashMapPolicy.layout(sdk = 29, mapsAppInstalled = true, widgetBound = false))
+        assertEquals(Layout.FULL, DashMapPolicy.layout(sdk = 29, mapsAppInstalled = false, widgetBound = true))
+        assertEquals(Layout.FULL, DashMapPolicy.layout(sdk = 19, mapsAppInstalled = true, widgetBound = true))
     }
 
-    @Test fun offlineKeepsACachedMapOrSaysItNeedsInternet() {
-        assertEquals(Layout.SPLIT, layout(online = false, loaded = true))
-        assertEquals(Layout.FULL_NEEDS_INTERNET, layout(online = false, loaded = false))
+    @Test fun offersAddWhenMapsHasWidgetsAndNoneIsBound() {
+        assertTrue(DashMapPolicy.offerAdd(29, mapsAppInstalled = true, mapsWidgets = 2, widgetBound = false))
+        assertFalse(DashMapPolicy.offerAdd(29, mapsAppInstalled = true, mapsWidgets = 2, widgetBound = true))
+        assertFalse(DashMapPolicy.offerAdd(29, mapsAppInstalled = true, mapsWidgets = 0, widgetBound = false))
+        assertFalse(DashMapPolicy.offerAdd(29, mapsAppInstalled = false, mapsWidgets = 2, widgetBound = false))
     }
 
-    @Test fun offlineWithoutPrerequisitesIsPlainFull() {
-        assertEquals(Layout.FULL, layout(key = false, online = false))
+    @Test fun trafficWidgetComesFirst() {
+        val order = DashMapPolicy.preferMap(listOf(
+            "com.google.android.apps.gmm.widget.SearchWidgetProvider",
+            "com.google.android.apps.gmm.widget.traffic.TrafficWidgetProvider"))
+        assertEquals("com.google.android.apps.gmm.widget.traffic.TrafficWidgetProvider", order.first())
     }
 }
