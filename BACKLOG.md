@@ -31,6 +31,23 @@ main feature) are never parked here; they block the release.
   says "All 4 favorites are taken" without telling it is already stored. (v0.2.7 re-review)
 - **Unused string** - `home_favorites_full` has no caller now (lint UnusedResources). (v0.2.7 re-review)
 
+- **I2C read size** - the certificate is read in one I2C message of up to 2 KB; adapters that cap a
+  message (often 255 bytes) would fail it as "timeout during read at 0x31". If the car check shows
+  that, add a chunked read. Also: a count over the native limit should fail at once, not retry for 2 s. (v0.2.8 re-review)
+- **Probe address noise** - `ChipOnlyI2cTransport` fixes one address, but `client.probe()` still tries
+  both 0x10/0x11 and logs a refusal per round. Start the client at the known address. (v0.2.8 re-review)
+- **Legacy widget test** - the `takeLegacyMapWidgetId` test passes whatever happens (try/catch returns 7)
+  and never asserts the keys were removed. (v0.2.8 re-review)
+- **Legacy widget retry** - the old keys are removed before `HomeWidgets.forget`, so a failed release
+  is never retried. (v0.2.8 re-review)
+- **Freeform task reuse** - without MULTIPLE_TASK an already open full-screen Maps is only brought to
+  front, so bounds don't apply; the result text should say "close Maps first". (v0.2.8 re-review)
+- **App.kt comment order** - the wireless comment now sits above the widget-release block. (v0.2.8 re-review)
+- **Restored pending widget page -2** - a bind dialog open across the 0.2.7 -> 0.2.8 upgrade drops its id
+  without release (rare). (v0.2.8 review)
+- **One I2C fd per operation** - each read/write opens /dev/i2c-N; keep one open per transport. (v0.2.8 review)
+- **Chip check re-probes every bus** each run; could reuse the last probe's chip address. (v0.2.8 audit)
+
 ## Done
 
 (moved here with the release that fixed them)
