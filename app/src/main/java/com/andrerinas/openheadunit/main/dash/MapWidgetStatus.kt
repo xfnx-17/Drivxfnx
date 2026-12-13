@@ -53,7 +53,21 @@ object MapWidgetStatus {
     })
 }
 
-/** Drivxfnx: Settings asked the home screen to pick the map widget (the home owns the widget dialogs). */
+/**
+ * Drivxfnx: Settings asked the home screen to pick the map widget (the home owns the widget
+ * dialogs). Only honoured straight after, on the dashboard home: a request left behind (Settings
+ * closed onto another screen) never pops the picker up later.
+ */
 object MapWidgetRequest {
-    @Volatile var pending = false
+    const val VALID_MS = 15_000L
+    @Volatile private var requestedAtMs = 0L
+
+    fun request(nowMs: Long) { requestedAtMs = nowMs }
+
+    /** Whether to open the picker now; the request is used up either way. */
+    fun take(nowMs: Long, dashboardShown: Boolean): Boolean {
+        val at = requestedAtMs
+        requestedAtMs = 0L
+        return at > 0L && dashboardShown && nowMs - at in 0..VALID_MS
+    }
 }

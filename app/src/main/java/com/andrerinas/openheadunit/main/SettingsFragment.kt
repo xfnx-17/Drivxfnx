@@ -702,7 +702,7 @@ class SettingsFragment : Fragment() {
             .setItems(options.toTypedArray()) { _, which ->
                 if (which == 0) {
                     confirmDiscardThen {
-                        com.andrerinas.openheadunit.main.dash.MapWidgetRequest.pending = true
+                        com.andrerinas.openheadunit.main.dash.MapWidgetRequest.request(android.os.SystemClock.elapsedRealtime())
                         requireActivity().finish()
                     }
                 } else if (bound != null) {

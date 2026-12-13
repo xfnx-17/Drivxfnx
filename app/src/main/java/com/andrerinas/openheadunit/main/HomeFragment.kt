@@ -192,7 +192,8 @@ class HomeFragment : Fragment() {
             configureOrPlaceWidget(id, page)
         } else {
             // Drivxfnx: remembered so Settings → Map widget can say why there is no map.
-            if (page == DASH_MAP_SLOT) context?.let { App.provide(it).settings.dashMapBindRefused = true }
+            // Only when the user saw Android's dialog (an id was waiting) and said No.
+            if (page == DASH_MAP_SLOT && id >= 0) context?.let { App.provide(it).settings.dashMapBindRefused = true }
             releasePendingWidget(id, "was not allowed")
         }
     }
@@ -2475,8 +2476,7 @@ class HomeFragment : Fragment() {
         syncDashboard()
         dashboard?.reloadMap()
         // Drivxfnx: Settings → Map widget → Choose… comes back here to run the widget dialogs.
-        if (com.andrerinas.openheadunit.main.dash.MapWidgetRequest.pending) {
-            com.andrerinas.openheadunit.main.dash.MapWidgetRequest.pending = false
+        if (com.andrerinas.openheadunit.main.dash.MapWidgetRequest.take(android.os.SystemClock.elapsedRealtime(), dashboard != null)) {
             pickMapWidget()
         }
         syncPausedPill()
