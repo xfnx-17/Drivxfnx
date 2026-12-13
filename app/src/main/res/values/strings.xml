@@ -2263,6 +2263,8 @@
     <string name="dash_no_gps">No GPS</string>
     <string name="dash_kmh">km/h</string>
     <string name="favorites_full_n">All %1$d favorites are taken</string>
+    <string name="freeform_maps">Map: try Google Maps in the right half</string>
+    <string name="freeform_maps_value">Opens Google Maps as a window in the right half, if this unit allows it, and logs the result</string>
     <string name="mfi_probe">CarPlay: Apple MFi chip probe</string>
     <string name="mfi_probe_value">Read-only check whether this unit has the chip CarPlay needs</string>
     <string name="mfi_probe_running">Looking for the Apple MFi chip…</string>

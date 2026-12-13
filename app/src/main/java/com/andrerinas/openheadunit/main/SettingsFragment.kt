@@ -3151,6 +3151,17 @@ class SettingsFragment : Fragment() {
         // --- Debug Settings ---
         items.add(SettingItem.CategoryHeader("debug", R.string.category_debug))
 
+        // Drivxfnx: can Google Maps run live in the right half, as a freeform window?
+        items.add(SettingItem.SettingEntry(
+            stableId = "freeformMaps",
+            nameResId = R.string.freeform_maps,
+            value = getString(R.string.freeform_maps_value),
+            onClick = {
+                val result = com.andrerinas.openheadunit.utils.FreeformMapsProbe.launchRightHalf(requireActivity())
+                ToastUtils.showToast(requireContext(), result, Toast.LENGTH_LONG, force = true)
+            }
+        ))
+
         // Drivxfnx: can CarPlay work here at all? Read-only look for Apple's MFi chip.
         items.add(SettingItem.SettingEntry(
             stableId = "mfiProbe",
