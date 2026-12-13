@@ -49,10 +49,20 @@ widget ("Nearby Traffic"), the way a stock launcher does. No API key is needed.
 Tap the map to open Google Maps. Long-press it to change or remove the widget. Without Google
 Maps or a bound widget, the song card takes the full row. The widget stays bound after a reboot.
 
-To see how another launcher shows Google Maps: Export Logs and look for `MapWidgetSnapshot:` -
-"bound in any host: N" above 0 for a Maps widget means that launcher hosts the same widget.
-With adb: `adb shell dumpsys appwidget` (look for `com.google.android.apps.maps` and the host
-package that owns it).
+### How does another launcher show Google Maps? (adb)
+
+An app can't list other apps' widgets, so this needs adb (USB or wireless debugging on the
+head unit):
+
+1. Show Google Maps on the stock launcher's home screen.
+2. On the PC: `adb shell dumpsys appwidget > appwidget.txt`
+3. Open `appwidget.txt` and search for `com.google.android.apps.maps`:
+   - Under **Hosts**, a host whose package is the stock launcher with a widget whose provider is
+     `com.google.android.apps.maps/...` means it hosts a Google Maps widget (the same thing
+     Drivxfnx does). The provider name (e.g. `TrafficWidgetProvider`) says which one.
+   - No Google Maps provider under any host while the map is on screen means the launcher embeds
+     Google Maps some other (system-only) way.
+4. Send me `appwidget.txt` if it's unclear.
 
 ## Bringing back the other modes
 

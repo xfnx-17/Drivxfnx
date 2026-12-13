@@ -406,8 +406,6 @@ object LogExporter {
 
         // Drivxfnx: what this unit's WiFi is doing right now (which network another app made, etc.).
         WifiSnapshot.log(context)
-        // Drivxfnx: Google Maps widgets and how many are bound in any host (stock launcher too).
-        MapWidgetSnapshot.log(context)
 
         // Emit the banner to live logging too. Every export path also appends it directly
         // with retained audio events, without waiting for the asynchronous log writer.
