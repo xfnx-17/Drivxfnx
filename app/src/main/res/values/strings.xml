@@ -2294,5 +2294,6 @@
     <string name="dash_aa_paused">Wireless paused</string>
     <string name="dash_aa_paused_sub">Wi-Fi is free for normal use · tap to resume</string>
     <string name="dash_qs_pause_wireless">Pause wireless</string>
+    <string name="dash_aa_resume">Resume</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

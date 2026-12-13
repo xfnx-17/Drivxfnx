@@ -471,7 +471,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             }
             DashAaStatusPolicy.State.PAUSED -> {
                 aaTitle.setText(R.string.dash_aa_paused); aaSub.setText(R.string.dash_aa_paused_sub)
-                aaRight.addView(chip(R.string.dash_qs_pause_wireless, R.drawable.ic_dash_pause_fill) { WirelessPause.set(context, false) })
+                aaRight.addView(chip(R.string.dash_aa_resume, R.drawable.ic_dash_play_arrow_fill) { WirelessPause.set(context, false) })
             }
             DashAaStatusPolicy.State.CONNECTING -> {
                 aaTitle.setText(R.string.dash_aa_connecting); aaSub.setText(R.string.dash_aa_connecting_sub)
