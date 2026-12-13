@@ -2267,6 +2267,15 @@
     <string name="dash_add_map">Add map</string>
     <string name="dash_change_map">Change map widget</string>
     <string name="dash_remove_map">Remove map</string>
+    <string name="map_widget">Map widget</string>
+    <string name="map_widget_set">Google Maps widget</string>
+    <string name="map_widget_not_set">Not set. Tap to choose a Google Maps widget</string>
+    <string name="map_widget_choose">Choose…</string>
+    <string name="map_widget_old_android">Needs Android 5.0 or newer</string>
+    <string name="map_widget_no_maps">Google Maps isn\'t installed</string>
+    <string name="map_widget_no_play_services">Google Play services is missing or out of date</string>
+    <string name="map_widget_no_widgets">Google Maps has no widgets on this unit</string>
+    <string name="map_widget_bind_refused">Widget binding was not allowed. Tap to choose again and tap Create</string>
     <string name="dash_time_left">Time left</string>
     <string name="dash_distance_left">Distance</string>
     <string name="dash_this_drive">This drive</string>

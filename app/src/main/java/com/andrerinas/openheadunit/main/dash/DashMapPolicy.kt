@@ -28,6 +28,28 @@ object DashMapPolicy {
     fun offerAdd(widgetsSupported: Boolean, mapsAppInstalled: Boolean, mapsWidgets: Int, widgetWorking: Boolean): Boolean =
         widgetsSupported && mapsAppInstalled && mapsWidgets > 0 && !widgetWorking
 
+    /** Why the map widget can't be used, or null when it can. */
+    enum class Unavailable { OLD_ANDROID, NO_MAPS, NO_PLAY_SERVICES, NO_WIDGETS, BIND_REFUSED }
+
+    /**
+     * The first thing in the way of a Google Maps widget, in the order a user would fix them.
+     * [bindRefused] is the last "allow widget" answer being No; it is cleared when one is bound.
+     */
+    fun unavailable(
+        widgetsSupported: Boolean,
+        mapsAppInstalled: Boolean,
+        playServicesOk: Boolean,
+        mapsWidgets: Int,
+        bindRefused: Boolean,
+    ): Unavailable? = when {
+        !widgetsSupported -> Unavailable.OLD_ANDROID
+        !mapsAppInstalled -> Unavailable.NO_MAPS
+        !playServicesOk -> Unavailable.NO_PLAY_SERVICES
+        mapsWidgets == 0 -> Unavailable.NO_WIDGETS
+        bindRefused -> Unavailable.BIND_REFUSED
+        else -> null
+    }
+
     /** A stored widget id whose provider is gone (Google Maps uninstalled): release it and forget it. */
     fun isStale(storedId: Int, alive: Boolean): Boolean = storedId >= 0 && !alive
 

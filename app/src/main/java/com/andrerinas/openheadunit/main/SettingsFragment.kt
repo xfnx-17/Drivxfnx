@@ -646,6 +646,50 @@ class SettingsFragment : Fragment() {
      * For a row that opens a page which saves at once: the return rebuilds this list from settings,
      * so ask before unsaved edits here are lost.
      */
+    private fun mapWidgetSummary(): String {
+        val ctx = requireContext()
+        val status = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.read(ctx, "settings")
+        val bound = status.boundId.takeIf { it >= 0 && HomeWidgets.isAlive(ctx, it) }
+        return when {
+            bound != null -> HomeWidgets.label(ctx, bound) ?: getString(R.string.map_widget_set)
+            status.unavailable != null -> com.andrerinas.openheadunit.main.dash.MapWidgetStatus.reasonText(ctx, status.unavailable)
+            else -> getString(R.string.map_widget_not_set)
+        }
+    }
+
+    /** Choose… goes back to the home screen, which owns the widget dialogs; Remove works here. */
+    private fun onMapWidgetClicked() {
+        val ctx = requireContext()
+        val status = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.read(ctx, "settings tap")
+        val blocking = status.unavailable?.takeIf { it != com.andrerinas.openheadunit.main.dash.DashMapPolicy.Unavailable.BIND_REFUSED }
+        if (blocking != null) {
+            ToastUtils.showToast(ctx, com.andrerinas.openheadunit.main.dash.MapWidgetStatus.reasonText(ctx, blocking), Toast.LENGTH_LONG, force = true)
+            return
+        }
+        val bound = status.boundId.takeIf { it >= 0 }
+        val options = buildList {
+            add(getString(R.string.map_widget_choose))
+            if (bound != null) add(getString(R.string.dash_remove_map))
+        }
+        MaterialAlertDialogBuilder(ctx, R.style.DarkAlertDialog)
+            .setTitle(R.string.map_widget)
+            .setItems(options.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    confirmDiscardThen {
+                        com.andrerinas.openheadunit.main.dash.MapWidgetRequest.pending = true
+                        requireActivity().finish()
+                    }
+                } else if (bound != null) {
+                    HomeWidgets.forget(ctx, bound)
+                    settings.dashMapWidgetId = -1
+                    AppLog.i("SettingsFragment: map widget $bound removed")
+                    updateSettingsList()
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun confirmDiscardThen(open: () -> Unit) {
         if (hasChanges) MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
             .setTitle(R.string.unsaved_changes)
@@ -2807,6 +2851,14 @@ class SettingsFragment : Fragment() {
                 checkChanges()
                 updateSettingsList()
             }
+        ))
+
+        // Drivxfnx: the dashboard's map card, always here, with the reason when it can't work.
+        items.add(SettingItem.SettingEntry(
+            stableId = "mapWidget",
+            nameResId = R.string.map_widget,
+            value = mapWidgetSummary(),
+            onClick = { onMapWidgetClicked() }
         ))
 
         items.add(SettingItem.SettingEntry(

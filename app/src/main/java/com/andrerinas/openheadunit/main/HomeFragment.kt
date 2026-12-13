@@ -191,6 +191,8 @@ class HomeFragment : Fragment() {
         if (result.resultCode == android.app.Activity.RESULT_OK && id >= 0) {
             configureOrPlaceWidget(id, page)
         } else {
+            // Drivxfnx: remembered so Settings → Map widget can say why there is no map.
+            if (page == DASH_MAP_SLOT) context?.let { App.provide(it).settings.dashMapBindRefused = true }
             releasePendingWidget(id, "was not allowed")
         }
     }
@@ -1363,11 +1365,11 @@ class HomeFragment : Fragment() {
                 QuickSettingsFragment().show(childFragmentManager, "quick_settings")
             }
         }
-        override fun onAddMapWidget() = pickWidget(DASH_MAP_SLOT, onlyPackage = com.andrerinas.openheadunit.main.dash.DashboardView.MAPS_PACKAGE)
+        override fun onAddMapWidget() = pickMapWidget()
         override fun onMapWidgetMenu(anchor: View) {
             PopupMenu(requireContext(), anchor).apply {
                 menu.add(R.string.dash_change_map).setOnMenuItemClickListener {
-                    pickWidget(DASH_MAP_SLOT, onlyPackage = com.andrerinas.openheadunit.main.dash.DashboardView.MAPS_PACKAGE); true
+                    pickMapWidget(); true
                 }
                 menu.add(R.string.dash_remove_map).setOnMenuItemClickListener {
                     val settings = App.provide(requireContext()).settings
@@ -1704,6 +1706,18 @@ class HomeFragment : Fragment() {
      *
      * @param page the widget page it goes on, or null for the row under the favorites.
      */
+    /** Drivxfnx: the Google Maps widget for the dashboard map card, or why there can't be one. */
+    private fun pickMapWidget() {
+        val ctx = context ?: return
+        val status = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.read(ctx, "add map")
+        val reason = status.unavailable?.takeIf { it != com.andrerinas.openheadunit.main.dash.DashMapPolicy.Unavailable.BIND_REFUSED }
+        if (reason != null) {
+            ToastUtils.showToast(ctx, com.andrerinas.openheadunit.main.dash.MapWidgetStatus.reasonText(ctx, reason), Toast.LENGTH_LONG, force = true)
+            return
+        }
+        pickWidget(DASH_MAP_SLOT, onlyPackage = com.andrerinas.openheadunit.main.dash.MapWidgetStatus.MAPS_PACKAGE)
+    }
+
     private fun pickWidget(page: Int? = null, onlyPackage: String? = null) {
         val ctx = requireContext()
         val all = HomeWidgets.providers(ctx)
@@ -1820,6 +1834,7 @@ class HomeFragment : Fragment() {
             val old = appSettings.dashMapWidgetId
             if (old >= 0 && old != appWidgetId) HomeWidgets.forget(ctx, old)
             appSettings.dashMapWidgetId = appWidgetId
+            appSettings.dashMapBindRefused = false
             AppLog.i("HomeFragment: Google Maps widget $appWidgetId bound for the dashboard map card")
             dashboard?.reloadMap()
             return
@@ -2458,6 +2473,12 @@ class HomeFragment : Fragment() {
         super.onResume()
         AppLog.i("HomeFragment: onResume. isConnected=${commManager.isConnected}")
         syncDashboard()
+        dashboard?.reloadMap()
+        // Drivxfnx: Settings → Map widget → Choose… comes back here to run the widget dialogs.
+        if (com.andrerinas.openheadunit.main.dash.MapWidgetRequest.pending) {
+            com.andrerinas.openheadunit.main.dash.MapWidgetRequest.pending = false
+            pickMapWidget()
+        }
         syncPausedPill()
         val root = requireView()
         val homeSettings = App.provide(requireContext()).settings

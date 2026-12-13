@@ -67,7 +67,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     companion object {
         private const val TETHER_SETTINGS = "drivxfnx.tether"
-        const val MAPS_PACKAGE = "com.google.android.apps.maps"
 
         /** 0 morning (5–11), 1 afternoon (12–17), 2 evening, from the local hour. */
         fun greetingFor(hour: Int): Int = when (hour) {
@@ -481,13 +480,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** Re-reads what the map card needs that can change only when apps change. */
     private fun checkMapApps() {
-        mapsAppInstalled = try {
-            context.packageManager.getPackageInfo(MAPS_PACKAGE, 0); true
-        } catch (e: Exception) { false }
-        mapsWidgets = com.andrerinas.openheadunit.main.HomeWidgets.providers(context)
-            .count { it.info.provider.packageName == MAPS_PACKAGE }
-        AppLog.i("Dashboard: map card - Google Maps ${if (mapsAppInstalled) "installed" else "not installed"}, " +
-            "$mapsWidgets Maps widget(s), bound widget ${App.provide(context).settings.dashMapWidgetId}")
+        val status = MapWidgetStatus.read(context, "dashboard")
+        mapsAppInstalled = status.mapsAppInstalled
+        mapsWidgets = status.mapsWidgets.size
     }
 
     /** The bound Google Maps widget, if it still exists. */

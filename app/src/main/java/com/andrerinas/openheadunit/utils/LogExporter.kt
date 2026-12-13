@@ -406,6 +406,8 @@ object LogExporter {
 
         // Drivxfnx: what this unit's WiFi is doing right now (which network another app made, etc.).
         WifiSnapshot.log(context)
+        // Drivxfnx: which Google Maps widgets this unit has (own lookup; other hosts can't be read).
+        try { com.andrerinas.openheadunit.main.dash.MapWidgetStatus.read(context, "export") } catch (e: Exception) { }
 
         // Emit the banner to live logging too. Every export path also appends it directly
         // with retained audio events, without waiting for the asynchronous log writer.

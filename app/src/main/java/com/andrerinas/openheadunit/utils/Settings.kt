@@ -2223,6 +2223,11 @@ class Settings(private val context: Context) {
         get() = prefs.getInt("drivxfnx-dash-map-widget", -1)
         set(value) { prefs.edit().putInt("drivxfnx-dash-map-widget", value).apply() }
 
+    /** Drivxfnx: the last "allow widget" answer for the map widget was No. Cleared when one is bound. */
+    var dashMapBindRefused: Boolean
+        get() = prefs.getBoolean("drivxfnx-dash-map-bind-refused", false)
+        set(value) { prefs.edit().putBoolean("drivxfnx-dash-map-bind-refused", value).apply() }
+
     /** The app widget host every bound widget names. 0 until the first widget is added. */
     var homeWidgetHostId: Int
         get() = prefs.getInt("home-widget-host-id", 0)
