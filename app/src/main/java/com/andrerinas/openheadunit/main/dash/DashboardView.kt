@@ -62,7 +62,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     /** A filled favorite slot for the rail. */
     class RailApp(val slot: Int, val label: String, val icon: Drawable?)
 
-    private enum class Aa { WAITING, CONNECTING, CONNECTED }
 
     private val p = DashTokens.palette(night)
     private val m = context.resources.displayMetrics.let { dm ->
@@ -98,7 +97,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val side = SideColumn(context, p, m) { hooks.onOpenProjection() }
 
     private var scope: CoroutineScope? = null
-    private var shownAa: Aa? = null
+    private var shownAa: DashAaStatusPolicy.State? = null
 
     init {
         setBackgroundColor(p.bg)
@@ -127,7 +126,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         railApps.clipToPadding = false
         tickClock()
         refreshStatus()
-        renderAa(Aa.WAITING)
+        renderAa(DashAaStatusPolicy.State.WAITING)
     }
 
     /** Back closes the sheet, then edit mode. @return true if it did something. */
@@ -375,6 +374,15 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         post { fitBand() }
     }
 
+    /** This unit is on a Wi-Fi network (the phone's hotspot, normally). */
+    @Suppress("DEPRECATION")
+    private fun wifiJoined(): Boolean = try {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
+            cm?.allNetworks?.any { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true } == true
+        else cm?.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI)?.isConnected == true
+    } catch (e: Exception) { false }
+
     @Suppress("DEPRECATION")
     @SuppressLint("MissingPermission")
     private fun refreshStatus() {
@@ -409,8 +417,10 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaBar.isClickable = true
         aaBar.setOnClickListener {
             when (shownAa) {
-                Aa.CONNECTED -> hooks.onOpenProjection()
-                Aa.WAITING -> hooks.onWifi()
+                DashAaStatusPolicy.State.CONNECTED -> hooks.onOpenProjection()
+                DashAaStatusPolicy.State.WAITING, DashAaStatusPolicy.State.WAIT_HOTSPOT,
+                DashAaStatusPolicy.State.START_SERVER -> hooks.onWifi()
+                DashAaStatusPolicy.State.PAUSED -> WirelessPause.set(context, false)
                 else -> Unit
             }
         }
@@ -437,25 +447,39 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         return aaBar
     }
 
-    private fun renderAa(state: Aa) {
+    private fun renderAa(state: DashAaStatusPolicy.State) {
         if (state == shownAa) return
         shownAa = state
         aaRight.removeAllViews()
-        aaDot.visibility = if (state == Aa.CONNECTED) VISIBLE else GONE
+        aaDot.visibility = if (state == DashAaStatusPolicy.State.CONNECTED) VISIBLE else GONE
         when (state) {
-            Aa.WAITING -> {
+            DashAaStatusPolicy.State.WAITING -> {
                 aaTitle.setText(R.string.dash_aa_waiting); aaSub.setText(R.string.dash_aa_waiting_sub)
                 aaRight.addView(chip(R.string.dash_usb, R.drawable.ic_sym_usb) { hooks.onUsb() })
                 aaRight.addView(chip(R.string.dash_wireless, R.drawable.ic_sym_wifi) { hooks.onWifi() },
                     LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)).apply { leftMargin = dp(8) })
             }
-            Aa.CONNECTING -> {
+            DashAaStatusPolicy.State.WAIT_HOTSPOT -> {
+                aaTitle.setText(R.string.dash_aa_wait_hotspot); aaSub.setText(R.string.dash_aa_wait_hotspot_sub)
+                aaRight.addView(chip(R.string.dash_qs_wifi, R.drawable.ic_sym_wifi) { LyricsNetworks.openWifiSettings(context) })
+            }
+            DashAaStatusPolicy.State.START_SERVER -> {
+                aaTitle.setText(R.string.dash_aa_start_server); aaSub.setText(R.string.dash_aa_start_server_sub)
+                aaRight.addView(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    isIndeterminate = true
+                }, LinearLayout.LayoutParams(dp(120), dp(6)))
+            }
+            DashAaStatusPolicy.State.PAUSED -> {
+                aaTitle.setText(R.string.dash_aa_paused); aaSub.setText(R.string.dash_aa_paused_sub)
+                aaRight.addView(chip(R.string.dash_qs_pause_wireless, R.drawable.ic_dash_pause_fill) { WirelessPause.set(context, false) })
+            }
+            DashAaStatusPolicy.State.CONNECTING -> {
                 aaTitle.setText(R.string.dash_aa_connecting); aaSub.setText(R.string.dash_aa_connecting_sub)
                 aaRight.addView(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
                     isIndeterminate = true
                 }, LinearLayout.LayoutParams(dp(200), dp(6)))
             }
-            Aa.CONNECTED -> {
+            DashAaStatusPolicy.State.CONNECTED -> {
                 aaTitle.setText(R.string.dash_aa_connected); aaSub.setText(R.string.dash_aa_connected_sub)
                 aaRight.addView(FrameLayout(context).apply {
                     background = DashStyle.pill(context, p.accent)
@@ -503,13 +527,17 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
         s.launch {
             while (isActive) {
-                val wasConnected = shownAa == Aa.CONNECTED
-                renderAa(when {
-                    comm.isConnected -> Aa.CONNECTED
-                    ConnectionStageTracker.stage.value != null -> Aa.CONNECTING
-                    else -> Aa.WAITING
-                })
-                if (wasConnected != (shownAa == Aa.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
+                val wasConnected = shownAa == DashAaStatusPolicy.State.CONNECTED
+                val settings = App.provide(context).settings
+                renderAa(DashAaStatusPolicy.state(
+                    connected = comm.isConnected,
+                    paused = settings.wirelessPaused,
+                    phoneHotspotServer = settings.wifiConnectionMode == com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode.AUTO &&
+                        settings.headunitServerNetwork == com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork.PHONE_HOTSPOT,
+                    wifiJoined = wifiJoined(),
+                    stage = ConnectionStageTracker.stage.value,
+                ))
+                if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
                 DriveRepository.tick()
                 tickClock()
                 refreshStatus()

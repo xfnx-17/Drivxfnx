@@ -113,6 +113,12 @@ open class WifiLauncherManager(val service: AapService) {
         // when the phone comes into range — which on a looping unit would walk straight back into
         // the crash the guard was set to avoid. Explicit user actions release the pause first, so
         // this only ever blocks a start nobody asked for.
+        // Drivxfnx: "Pause wireless" frees this unit's Wi-Fi for normal use (e.g. updates).
+        if (App.provide(service).settings.wirelessPaused) {
+            AppLog.i("AapService: Wireless bring-up requested, but wireless is paused by the user (Pause wireless).")
+            return
+        }
+
         if (Settings.isWirelessPausedByBootLoop(service)) {
             AppLog.w("AapService: Wireless bring-up requested, but it is paused by the boot-loop guard. Open the app to re-enable it.")
             return

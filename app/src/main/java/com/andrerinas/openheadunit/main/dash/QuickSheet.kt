@@ -52,6 +52,7 @@ class QuickSheet(
     private val night = Row(R.drawable.ic_dash_bedtime_fill, p.indigo, R.string.dash_qs_night)
     private val wifi = Row(R.drawable.ic_sym_wifi_fill, p.blue, R.string.dash_qs_wifi)
     private val bt = Row(R.drawable.ic_dash_bluetooth_fill, p.blue, R.string.dash_qs_bluetooth)
+    private val pause = Row(R.drawable.ic_dash_pause_fill, p.gray, R.string.dash_qs_pause_wireless)
     private val brightValue = TextView(context)
     private val slider = Slider(context)
     private val brightHint = TextView(context)
@@ -98,7 +99,8 @@ class QuickSheet(
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val scroll = android.widget.ScrollView(context).apply { isVerticalScrollBarEnabled = false; addView(list) }
         panel.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        for (r in listOf(night, wifi, bt)) list.addView(r.view, rowParams())
+        for (r in listOf(night, wifi, bt, pause)) list.addView(r.view, rowParams())
+        pause.view.setOnClickListener { WirelessPause.set(context, !WirelessPause.isPaused(context)); refresh() }
         night.view.setOnClickListener { toggleNight() }
         wifi.view.setOnClickListener { toggleWifi() }
         bt.view.setOnClickListener { toggleBluetooth() }
@@ -161,6 +163,8 @@ class QuickSheet(
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         val wifiOn = wm?.isWifiEnabled == true
         wifi.set(wifiOn, context.getString(if (wifiOn) R.string.dash_qs_on else R.string.dash_qs_off))
+        val paused = WirelessPause.isPaused(context)
+        pause.set(paused, context.getString(if (paused) R.string.dash_aa_paused_sub else R.string.dash_qs_off))
 
         val adapter = try { BluetoothAdapter.getDefaultAdapter() } catch (_: Exception) { null }
         val btOn = try { adapter?.isEnabled == true } catch (_: SecurityException) { false }
