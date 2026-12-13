@@ -57,18 +57,11 @@ object LyricsRepository {
             // Bind each request to a network that really reaches the internet (normally the
             // phone's hotspot in Headunit Server mode), never one Android hasn't validated.
             networkProvider = {
-                appContext?.let { ctx ->
-                    val picked = LyricsNetworks.pick(ctx)
-                    lastNetwork = picked?.second
-                    picked?.first
-                }
+                appContext?.let { ctx -> LyricsNetworks.pick(ctx)?.first }
             }
         }
     }
 
-    /** The network the last lookup was sent over, or null (system default / none found). */
-    @Volatile var lastNetwork: LyricsNetworkPolicy.Transport? = null
-        private set
     private val clock = PlaybackClock()
     private val lock = Any()
 
@@ -180,7 +173,6 @@ object LyricsRepository {
     }
 
     /** One line describing the current state, for the strip (long-press) and Settings. */
-    fun statusText(context: Context): String = statusText(context, _state.value)
 
     /** Status plus which network lyrics use, e.g. "Found 38 lines… · Internet via Bluetooth". */
     fun statusWithNetwork(context: Context, state: LyricsState = _state.value): String =

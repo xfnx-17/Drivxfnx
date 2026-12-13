@@ -1,0 +1,46 @@
+package com.andrerinas.openheadunit.utils
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
+import android.os.Build
+
+/**
+ * Drivxfnx: the radio states the dashboard, its quick settings and the lyrics hint read, in one
+ * place. Each call can be an IPC round trip: call from a background thread where it repeats.
+ */
+object DeviceStatus {
+
+    fun wifiEnabled(context: Context): Boolean = try {
+        (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.isWifiEnabled == true
+    } catch (e: Exception) { false }
+
+    /** Null when this unit's Android has no Bluetooth adapter. */
+    @Suppress("DEPRECATION")
+    @SuppressLint("MissingPermission")
+    fun bluetoothEnabled(): Boolean? = try {
+        BluetoothAdapter.getDefaultAdapter()?.let { it.isEnabled }
+    } catch (e: Exception) { false }
+
+    /** This unit is on a Wi-Fi network (the phone's hotspot, normally). */
+    @Suppress("DEPRECATION")
+    fun wifiJoined(context: Context): Boolean = try {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+            cm?.allNetworks?.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true } == true
+        else cm?.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true
+    } catch (e: Exception) { false }
+
+    /** Opens a system settings screen. False (and logged) if this unit doesn't have it. */
+    fun openSettings(context: Context, action: String): Boolean = try {
+        context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: Exception) {
+        AppLog.w("DeviceStatus: cannot open $action: ${e.message}")
+        false
+    }
+}

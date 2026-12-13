@@ -96,6 +96,15 @@ object DashStyle {
     }
 
     fun dp(context: Context, v: Float) = v * context.resources.displayMetrics.density
+
+    /** A drawable resource tinted [color]; its own mutated copy. */
+    fun tinted(context: Context, res: Int, color: Int): Drawable? =
+        androidx.core.content.ContextCompat.getDrawable(context, res)?.mutate()?.let { tint(it, color) }
+
+    /** [d] tinted [color]. */
+    fun tint(d: Drawable, color: Int): Drawable =
+        androidx.core.graphics.drawable.DrawableCompat.wrap(d).mutate()
+            .also { w -> androidx.core.graphics.drawable.DrawableCompat.setTint(w, color) }
     fun sp(context: Context, v: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, context.resources.displayMetrics)
 }

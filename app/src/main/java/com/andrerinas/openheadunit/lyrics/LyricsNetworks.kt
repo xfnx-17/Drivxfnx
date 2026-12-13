@@ -1,8 +1,6 @@
 package com.andrerinas.openheadunit.lyrics
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -11,6 +9,7 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Candidate
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Transport
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.DeviceStatus
 
 /** Platform side of [LyricsNetworkPolicy]: reads ConnectivityManager. */
 object LyricsNetworks {
@@ -73,16 +72,7 @@ object LyricsNetworks {
     }
 
     /** Opens this unit's Wi-Fi settings, to join the phone's hotspot. False if the unit has no such screen. */
-    fun openWifiSettings(context: Context): Boolean = try {
-        context.startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        AppLog.i("$TAG: opened Wi-Fi settings to join the phone's hotspot")
-        true
-    } catch (e: ActivityNotFoundException) {
-        AppLog.w("$TAG: this unit has no Wi-Fi settings screen to open")
-        false
-    } catch (e: SecurityException) {
-        AppLog.w("$TAG: Wi-Fi settings could not be opened: ${e.message}")
-        false
-    }
+    fun openWifiSettings(context: Context): Boolean =
+        DeviceStatus.openSettings(context, android.provider.Settings.ACTION_WIFI_SETTINGS)
+            .also { if (it) AppLog.i("$TAG: opened Wi-Fi settings to join the phone's hotspot") }
 }

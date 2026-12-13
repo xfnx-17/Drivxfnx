@@ -117,6 +117,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.andrerinas.openheadunit.connection.wifi.modes.helper.HelperStrategy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.NativeStrategy
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
+import com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy
 import com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork
 import com.andrerinas.openheadunit.connection.wifi.WirelessRearmPolicy
 import java.io.File
@@ -3623,7 +3624,7 @@ class SettingsFragment : Fragment() {
             showsAndroidAuto = settings.showsAndroidAuto(),
             showsCarPlay = settings.showsCarPlay(),
             hiddenIds = if (pendingAdvancedExperimental ?: settings.advancedExperimental) emptySet()
-                else com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy.HIDDEN_ROWS,
+                else BasicWirelessPolicy.HIDDEN_ROWS,
         )
 
     private fun projectionPlatformLabel(): String = when (settings.projectionPlatform) {

@@ -18,7 +18,7 @@ object BasicWirelessPolicy {
     )
 
     /** The modes the toggle hides. Manual and Auto are both Headunit Server. */
-    fun isHidden(mode: WifiLauncherMode): Boolean =
+    private fun isHidden(mode: WifiLauncherMode): Boolean =
         mode == WifiLauncherMode.NATIVE || mode == WifiLauncherMode.HELPER
 
     /** [current] reduced to the basic path: Headunit Server, phone's hotspot, never our own hotspot. */

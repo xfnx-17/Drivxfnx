@@ -29,6 +29,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.andrerinas.openheadunit.utils.DeviceStatus
 import java.util.Calendar
 import java.util.Date
 
@@ -125,7 +127,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         railApps.clipChildren = false
         railApps.clipToPadding = false
         tickClock()
-        refreshStatus()
         renderAa(DashAaStatusPolicy.State.WAITING)
     }
 
@@ -234,7 +235,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         isFocusable = true
         background = ripple()
         val iv = ImageView(context).apply {
-            setImageDrawable(icon?.let { if (tint) tinted(it, p.label2) else it })
+            setImageDrawable(icon?.let { if (tint) DashStyle.tint(it, p.label2) else it })
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         addView(iv, LinearLayout.LayoutParams(dp(m.icon), dp(m.icon)))
@@ -350,7 +351,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         if (w == null) { weatherPill.visibility = GONE; return }
         weatherPill.visibility = VISIBLE
         weatherPill.addView(ImageView(context).apply {
-            setImageDrawable(tinted(icon(OpenMeteo.icon(w.code, w.isDay)), OpenMeteo.iconTint(w.code, p)))
+            setImageDrawable(tinted(OpenMeteo.icon(w.code, w.isDay), OpenMeteo.iconTint(w.code, p)))
         }, LinearLayout.LayoutParams(dp(m.weatherIcon), dp(m.weatherIcon)))
         val now = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         now.addView(TextView(context).also { DashStyle.text(it, T.temp, m.temp, p.label); it.text = "${w.tempC}°" })
@@ -365,7 +366,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
             col.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.label2); it.text = h.label })
             col.addView(ImageView(context).apply {
-                setImageDrawable(tinted(icon(OpenMeteo.icon(h.code, h.isDay)), OpenMeteo.iconTint(h.code, p)))
+                setImageDrawable(tinted(OpenMeteo.icon(h.code, h.isDay), OpenMeteo.iconTint(h.code, p)))
             }, LinearLayout.LayoutParams(dp(if (m === DashTokens.Regular) 22 else 18), dp(if (m === DashTokens.Regular) 22 else 18)))
             col.addView(TextView(context).also { DashStyle.text(it, T.forecastValue, m.forecastValue, p.label); it.text = "${h.tempC}°" })
             forecastViews += col
@@ -374,29 +375,25 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         post { fitBand() }
     }
 
-    /** This unit is on a Wi-Fi network (the phone's hotspot, normally). */
-    @Suppress("DEPRECATION")
-    private fun wifiJoined(): Boolean = try {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M)
-            cm?.allNetworks?.any { cm.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true } == true
-        else cm?.getNetworkInfo(android.net.ConnectivityManager.TYPE_WIFI)?.isConnected == true
-    } catch (e: Exception) { false }
+    /** Radio states for the status pill and the Android Auto bar, read off the main thread. */
+    private class Radios(val wifiOn: Boolean, val btOn: Boolean, val netOn: Boolean, val locOn: Boolean, val wifiJoined: Boolean)
 
-    @Suppress("DEPRECATION")
-    @SuppressLint("MissingPermission")
-    private fun refreshStatus() {
-        val wifiOn = try { (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.isWifiEnabled == true } catch (e: Exception) { false }
-        val btOn = try { BluetoothAdapter.getDefaultAdapter()?.isEnabled == true } catch (e: Exception) { false }
-        val netOn = try { LyricsNetworks.pick(context) != null } catch (e: Exception) { false }
-        val locOn = try {
+    private fun readRadios(): Radios = Radios(
+        wifiOn = DeviceStatus.wifiEnabled(context),
+        btOn = DeviceStatus.bluetoothEnabled() == true,
+        netOn = try { LyricsNetworks.pick(context) != null } catch (e: Exception) { false },
+        locOn = try {
             val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
             lm?.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) == true
-        } catch (e: Exception) { false }
-        statusIcons["wifi"]?.setImageDrawable(tinted(icon(if (wifiOn) R.drawable.ic_sym_wifi else R.drawable.ic_dash_wifi_off), if (wifiOn) p.label else p.label3))
-        statusIcons["bt"]?.setImageDrawable(tinted(icon(if (btOn) R.drawable.ic_dash_bluetooth else R.drawable.ic_dash_bluetooth_disabled), if (btOn) p.label else p.label3))
-        statusIcons["net"]?.setImageDrawable(tinted(icon(R.drawable.ic_dash_sensors), if (netOn) p.label else p.label3))
-        statusIcons["loc"]?.setImageDrawable(tinted(icon(if (locOn) R.drawable.ic_dash_near_me_fill else R.drawable.ic_dash_location_off), if (locOn) p.label else p.label3))
+        } catch (e: Exception) { false },
+        wifiJoined = DeviceStatus.wifiJoined(context),
+    )
+
+    private fun refreshStatus(r: Radios) {
+        statusIcons["wifi"]?.setImageDrawable(tinted(if (r.wifiOn) R.drawable.ic_sym_wifi else R.drawable.ic_dash_wifi_off, if (r.wifiOn) p.label else p.label3))
+        statusIcons["bt"]?.setImageDrawable(tinted(if (r.btOn) R.drawable.ic_dash_bluetooth else R.drawable.ic_dash_bluetooth_disabled, if (r.btOn) p.label else p.label3))
+        statusIcons["net"]?.setImageDrawable(tinted(R.drawable.ic_dash_sensors, if (r.netOn) p.label else p.label3))
+        statusIcons["loc"]?.setImageDrawable(tinted(if (r.locOn) R.drawable.ic_dash_near_me_fill else R.drawable.ic_dash_location_off, if (r.locOn) p.label else p.label3))
     }
 
     // ---------------------------------------------------------------- middle
@@ -426,7 +423,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
         val icoBox = FrameLayout(context)
         icoBox.addView(ImageView(context).apply {
-            setImageDrawable(tinted(icon(R.drawable.ic_dash_smartphone), p.label))
+            setImageDrawable(tinted(R.drawable.ic_dash_smartphone, p.label))
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(p.buttonBg); setStroke(dp(1), p.buttonBorder) }
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -485,7 +482,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     background = DashStyle.pill(context, p.accent)
                     isClickable = true
                     setOnClickListener { hooks.onOpenProjection() }
-                    addView(ImageView(context).apply { setImageDrawable(tinted(icon(R.drawable.ic_sym_chevron_right), DashTokens.hex(0x000000))) },
+                    addView(ImageView(context).apply { setImageDrawable(tinted(R.drawable.ic_sym_chevron_right, DashTokens.hex(0x000000))) },
                         LayoutParams(dp(28), dp(28)).apply { gravity = Gravity.CENTER })
                 }, LinearLayout.LayoutParams(dp(80), dp(54)))
             }
@@ -499,7 +496,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         setPadding(dp(16), 0, dp(18), 0)
         isClickable = true
         setOnClickListener { onClick() }
-        addView(ImageView(context).apply { setImageDrawable(tinted(icon(iconRes), p.label2)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        addView(ImageView(context).apply { setImageDrawable(tinted(iconRes, p.label2)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
         addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.label2); it.setText(label) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
         minimumHeight = dp(48)
@@ -527,6 +524,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
         s.launch {
             while (isActive) {
+                val radios = withContext(Dispatchers.IO) { readRadios() }
                 val wasConnected = shownAa == DashAaStatusPolicy.State.CONNECTED
                 val settings = App.provide(context).settings
                 val showsWifi = settings.showsWifi()
@@ -534,13 +532,13 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     connected = comm.isConnected,
                     paused = showsWifi && settings.wirelessPaused,
                     phoneHotspotServer = DashAaStatusPolicy.phoneHotspotServer(showsWifi, settings.wifiConnectionMode, settings.headunitServerNetwork),
-                    wifiJoined = wifiJoined(),
+                    wifiJoined = radios.wifiJoined,
                     stage = ConnectionStageTracker.stage.value,
                 ))
                 if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
                 DriveRepository.tick()
                 tickClock()
-                refreshStatus()
+                refreshStatus(radios)
                 delay(1_000)
             }
         }
@@ -558,7 +556,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private fun dp(v: Int) = DashStyle.dp(context, v.toFloat()).toInt()
     private fun icon(res: Int): Drawable? = ContextCompat.getDrawable(context, res)?.mutate()
-    private fun tinted(d: Drawable?, color: Int): Drawable? = d?.let { DrawableCompat.wrap(it).mutate().also { w -> DrawableCompat.setTint(w, color) } }
+    private fun tinted(res: Int, color: Int) = DashStyle.tinted(context, res, color)
     private fun ripple(): Drawable = GradientDrawable().apply { cornerRadius = dp(m.radiusWidget).toFloat(); setColor(0) }
     private fun dashed(color: Int): Drawable = GradientDrawable().apply {
         cornerRadius = dp(m.radiusWidget).toFloat()

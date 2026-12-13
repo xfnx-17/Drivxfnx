@@ -287,9 +287,7 @@ class SideColumn(
 
     private fun oneLine(v: TextView) { v.maxLines = 1; v.ellipsize = TextUtils.TruncateAt.END }
     private fun dp(v: Int) = DashStyle.dp(context, v.toFloat()).toInt()
-    private fun tinted(res: Int, color: Int): Drawable? = ContextCompat.getDrawable(context, res)?.mutate()?.let {
-        DrawableCompat.wrap(it).mutate().also { w -> DrawableCompat.setTint(w, color) }
-    }
+    private fun tinted(res: Int, color: Int) = DashStyle.tinted(context, res, color)
 
     /** 270° speed arc (0–200 km/h) with eleven ticks, from the design's 120×120 drawing. */
     private inner class Gauge(context: Context) : View(context) {

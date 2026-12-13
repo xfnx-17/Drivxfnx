@@ -27,6 +27,7 @@ import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.main.QuickSettingsFragment
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.DeviceStatus
 import com.andrerinas.openheadunit.utils.AppPermissions
 import com.andrerinas.openheadunit.utils.Settings
 
@@ -160,16 +161,15 @@ class QuickSheet(
         night.set(mode == Settings.NightMode.NIGHT,
             context.resources.getStringArray(R.array.night_mode).getOrNull(mode.value).orEmpty())
 
-        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        val wifiOn = wm?.isWifiEnabled == true
+        val wifiOn = DeviceStatus.wifiEnabled(context)
         wifi.set(wifiOn, context.getString(if (wifiOn) R.string.dash_qs_on else R.string.dash_qs_off))
         val paused = WirelessPause.isPaused(context)
         pause.set(paused, context.getString(if (paused) R.string.dash_aa_paused_sub else R.string.dash_qs_off))
 
-        val adapter = try { BluetoothAdapter.getDefaultAdapter() } catch (_: Exception) { null }
-        val btOn = try { adapter?.isEnabled == true } catch (_: SecurityException) { false }
+        val btState = DeviceStatus.bluetoothEnabled()
+        val btOn = btState == true
         bt.set(btOn, context.getString(when {
-            adapter == null -> R.string.dash_qs_unavailable
+            btState == null -> R.string.dash_qs_unavailable
             btOn -> R.string.dash_qs_on
             else -> R.string.dash_qs_off
         }))
@@ -235,13 +235,7 @@ class QuickSheet(
         }
     }
 
-    private fun open(action: String) {
-        try {
-            context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: Exception) {
-            AppLog.w("Dashboard: cannot open $action: ${e.message}")
-        }
-    }
+    private fun open(action: String) { DeviceStatus.openSettings(context, action) }
 
     // ---------------------------------------------------------------- rows
 
@@ -342,9 +336,7 @@ class QuickSheet(
     }
 
     private fun dp(v: Int) = DashStyle.dp(context, v.toFloat()).toInt()
-    private fun tinted(res: Int, color: Int): Drawable? = ContextCompat.getDrawable(context, res)?.mutate()?.let {
-        DrawableCompat.wrap(it).mutate().also { w -> DrawableCompat.setTint(w, color) }
-    }
+    private fun tinted(res: Int, color: Int) = DashStyle.tinted(context, res, color)
 
     /** Brightness slider: track, accent fill, white knob; reports while dragging and on release. */
     private inner class Slider(context: Context) : View(context) {

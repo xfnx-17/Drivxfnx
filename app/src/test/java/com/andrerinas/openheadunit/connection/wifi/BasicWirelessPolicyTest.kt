@@ -30,10 +30,8 @@ class BasicWirelessPolicyTest {
         assertEquals(b, BasicWirelessPolicy.basic(b))
     }
 
-    @Test fun onlyNativeAndHelperAreHidden() {
-        assertTrue(BasicWirelessPolicy.isHidden(WifiLauncherMode.NATIVE))
-        assertTrue(BasicWirelessPolicy.isHidden(WifiLauncherMode.HELPER))
-        assertFalse(BasicWirelessPolicy.isHidden(WifiLauncherMode.AUTO))
-        assertFalse(BasicWirelessPolicy.isHidden(WifiLauncherMode.MANUAL))
+    @Test fun onlyNativeAndHelperAreReplaced() {
+        assertEquals(WifiLauncherMode.AUTO, BasicWirelessPolicy.basic(w(WifiLauncherMode.AUTO)).mode)
+        assertTrue(BasicWirelessPolicy.basic(w(WifiLauncherMode.MANUAL)).mode == WifiLauncherMode.MANUAL)
     }
 }

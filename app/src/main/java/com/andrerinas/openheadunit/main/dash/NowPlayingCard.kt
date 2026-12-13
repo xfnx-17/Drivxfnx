@@ -339,9 +339,7 @@ class NowPlayingCard(
     private fun format(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
     private fun dp(v: Int) = DashStyle.dp(context, v.toFloat()).toInt()
     private fun sp(v: Float) = DashStyle.sp(context, v).toInt()
-    private fun tinted(res: Int, color: Int): Drawable? = ContextCompat.getDrawable(context, res)?.mutate()?.let {
-        DrawableCompat.wrap(it).mutate().also { w -> DrawableCompat.setTint(w, color) }
-    }
+    private fun tinted(res: Int, color: Int) = DashStyle.tinted(context, res, color)
 
     private fun clipToRounded(v: View, radiusDp: Int) {
         val r = dp(radiusDp).toFloat()
