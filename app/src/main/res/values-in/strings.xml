@@ -2100,4 +2100,5 @@
     <string name="lyrics_mode_help">Menampilkan lirik tersinkron untuk lagu yang diputar di ponsel dalam strip kecil di atas Android Auto. Lirik berasal dari LRCLIB (lrclib.net), jadi unit ini memerlukan internet. Dua baris juga menampilkan baris berikutnya dengan redup.</string>
     <string name="lyrics_position_help">Letak strip lirik. Kartu media menempatkannya di bagian atas kartu musik yang kosong di sisi kiri layar terbagi. Posisi menyesuaikan ukuran layar.</string>
     <string name="lyrics_offset_help">Geser setiap baris lebih lambat (+) atau lebih cepat (−) jika lirik muncul sebelum atau sesudah dinyanyikan. Langkah 0,1 detik.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

@@ -23,6 +23,7 @@ class SettingsPendingCopy {
     var syncMediaSessionAaMetadata: Boolean? = null
     var lyricsMode: Int? = null
     var homeDashboard: Boolean? = null
+    var advancedExperimental: Boolean? = null
     var lyricsPosition: Int? = null
     var lyricsOffsetMs: Int? = null
     var autoResumePlaybackOnReconnect: Boolean? = null
@@ -136,6 +137,7 @@ class SettingsPendingCopy {
         syncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
         lyricsMode = settings.lyricsMode
         homeDashboard = settings.homeDashboard
+        advancedExperimental = settings.advancedExperimental
         lyricsPosition = settings.lyricsPosition
         lyricsOffsetMs = settings.lyricsOffsetMs
         autoResumePlaybackOnReconnect = settings.autoResumePlaybackOnReconnect
@@ -255,6 +257,7 @@ class SettingsPendingCopy {
         syncMediaSessionAaMetadata != settings.syncMediaSessionWithAaMetadata ||
         lyricsMode != settings.lyricsMode ||
         homeDashboard != settings.homeDashboard ||
+        advancedExperimental != settings.advancedExperimental ||
         lyricsPosition != settings.lyricsPosition ||
         lyricsOffsetMs != settings.lyricsOffsetMs ||
         autoResumePlaybackOnReconnect != settings.autoResumePlaybackOnReconnect ||

@@ -2391,6 +2391,8 @@ class HomeFragment : Fragment() {
         syncDashboard()
         val root = requireView()
         val homeSettings = App.provide(requireContext()).settings
+        // Drivxfnx: Self Mode is hidden unless Settings → Wireless → "Advanced / experimental" is on.
+        selfModeTile.visibility = if (homeSettings.advancedExperimental) View.VISIBLE else View.GONE
         applyLayoutSettings(root, homeSettings)
         updateLauncherViews()
         renderHome()

@@ -156,6 +156,7 @@ class SettingsFragment : Fragment() {
         // The hotspot entries come along with the transport choice: they only render once Hotspot
         // is picked, and on a device that will not let an app read its hotspot configuration the
         // manual name is the only way to finish setting the route up.
+        "advancedExperimental", "serverModeSelection",
         "wifiConnectionMode",
         // Headunit Server (Auto) only. Which network the two share is the one thing a user on the
         // phone's hotspot has to say for the unit to wait for it, and it decides nothing else.
@@ -207,6 +208,7 @@ class SettingsFragment : Fragment() {
     private var pendingSyncMediaSessionAaMetadata by pending::syncMediaSessionAaMetadata
     private var pendingLyricsMode by pending::lyricsMode
     private var pendingHomeDashboard by pending::homeDashboard
+    private var pendingAdvancedExperimental by pending::advancedExperimental
     private var pendingLyricsPosition by pending::lyricsPosition
     private var pendingLyricsOffsetMs by pending::lyricsOffsetMs
     private var pendingAutoResumePlaybackOnReconnect by pending::autoResumePlaybackOnReconnect
@@ -671,6 +673,15 @@ class SettingsFragment : Fragment() {
     private fun saveSettings() {
         checkChanges()
         var audioSessionEnded = false
+        // Drivxfnx "Advanced / experimental". First, so the stored wireless choices are kept aside
+        // before the pending (basic) ones below are written, or handed back before they are.
+        val wirelessAtStart = wirelessRearmConfig()
+        pendingAdvancedExperimental?.let { advanced ->
+            if (advanced != settings.advancedExperimental) {
+                settings.advancedExperimental = advanced
+                if (advanced) settings.clearAdvancedWirelessStash() else settings.applyBasicWireless()
+            }
+        }
         val languageChanged = pendingAppLanguage != settings.appLanguage
 
         pendingUseGps?.let { if (it != settings.useGpsForNavigation) settings.useGpsForNavigation = it }
@@ -795,7 +806,8 @@ class SettingsFragment : Fragment() {
         pendingCarPlayBoxEnabled?.let { if (it != settings.carPlayBoxEnabled) settings.carPlayBoxEnabled = it }
         pending.saveCarPlayNativeTo(settings)
 
-        val wirelessConfigBefore = wirelessRearmConfig()
+        // From the start of the save: the Advanced toggle above may already have written wireless.
+        val wirelessConfigBefore = wirelessAtStart
         pendingWifiConnectionMode?.let { if (it != settings.wifiConnectionMode) settings.wifiConnectionMode = it }
         pendingHelperConnectionStrategy?.let { if (it != settings.helperConnectionStrategy) settings.helperConnectionStrategy = it }
         pendingWaitForWifi?.let { if (it != settings.waitForWifiBeforeWifiDirect) settings.waitForWifiBeforeWifiDirect = it }
@@ -1262,6 +1274,20 @@ class SettingsFragment : Fragment() {
 
         // --- Wireless Connection ---
         items.add(SettingItem.CategoryHeader("wirelessConnection", R.string.category_wireless))
+
+        // Drivxfnx: hides Native, Wireless Helper, the head unit's own hotspot and Self Mode.
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "advancedExperimental",
+            nameResId = R.string.advanced_experimental,
+            descriptionResId = R.string.advanced_experimental_summary,
+            isChecked = pendingAdvancedExperimental ?: settings.advancedExperimental,
+            onCheckedChanged = { isChecked ->
+                pendingAdvancedExperimental = isChecked
+                previewWirelessFor(isChecked)
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
 
         // Add 2.4GHz Warning Banner
         items.add(SettingItem.InfoBanner(
@@ -3596,7 +3622,26 @@ class SettingsFragment : Fragment() {
             text = { getString(it) },
             showsAndroidAuto = settings.showsAndroidAuto(),
             showsCarPlay = settings.showsCarPlay(),
+            hiddenIds = if (pendingAdvancedExperimental ?: settings.advancedExperimental) emptySet()
+                else com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy.HIDDEN_ROWS,
         )
+
+    /**
+     * Shows, before Save, the wireless choices the toggle leads to: the basic path when turned off,
+     * the ones kept aside when turned back on.
+     */
+    private fun previewWirelessFor(advanced: Boolean) {
+        val policy = com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy
+        val current = com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy.Wireless(
+            pendingWifiConnectionMode ?: settings.wifiConnectionMode,
+            pendingHeadunitServerNetwork ?: settings.headunitServerNetwork,
+            pendingAutoEnableHotspot ?: settings.autoEnableHotspot,
+        )
+        val next = if (advanced) settings.stashedAdvancedWireless() ?: current else policy.basic(current)
+        pendingWifiConnectionMode = next.mode
+        pendingHeadunitServerNetwork = next.network
+        pendingAutoEnableHotspot = next.autoEnableHotspot
+    }
 
     private fun projectionPlatformLabel(): String = when (settings.projectionPlatform) {
         Settings.ProjectionPlatform.ANDROID_AUTO -> getString(R.string.projection_platform_android_auto)

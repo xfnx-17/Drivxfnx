@@ -2094,4 +2094,5 @@
     <string name="lyrics_mode_help">Affiche les paroles synchronisées du morceau lu sur le téléphone dans une petite bande au-dessus d\'Android Auto. Les paroles viennent de LRCLIB (lrclib.net) : cet appareil a donc besoin d\'Internet. Deux lignes affiche aussi la ligne suivante, atténuée.</string>
     <string name="lyrics_position_help">Emplacement de la bande de paroles. Carte média la place dans la partie haute vide de la carte musique, à gauche de l\'écran partagé. Les positions s\'adaptent à la taille de l\'écran.</string>
     <string name="lyrics_offset_help">Décale chaque ligne plus tard (+) ou plus tôt (−) si les paroles apparaissent avant ou après le chant. Par pas de 0,1 seconde.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

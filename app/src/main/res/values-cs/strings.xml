@@ -2053,4 +2053,5 @@
     <string name="lyrics_mode_help">Zobrazuje synchronizovaný text skladby přehrávané v telefonu v malém pruhu nad Android Auto. Texty pocházejí z LRCLIB (lrclib.net), proto tato jednotka potřebuje internet. Dva řádky zobrazí i další řádek, ztlumeně.</string>
     <string name="lyrics_position_help">Kde je pruh s textem. Karta médií jej umístí do prázdné horní části hudební karty vlevo na rozdělené obrazovce. Polohy se přizpůsobí velikosti obrazovky.</string>
     <string name="lyrics_offset_help">Posuňte každý řádek později (+) nebo dříve (−), pokud se text objevuje před nebo po zpěvu. Kroky po 0,1 sekundy.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

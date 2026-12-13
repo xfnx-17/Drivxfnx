@@ -2055,4 +2055,5 @@
     <string name="lyrics_mode_help">Mostra il testo sincronizzato del brano in riproduzione sul telefono in una piccola striscia sopra Android Auto. I testi provengono da LRCLIB (lrclib.net), quindi questa unità ha bisogno di internet. Due righe mostra anche la riga successiva, attenuata.</string>
     <string name="lyrics_position_help">Dove si trova la striscia del testo. Scheda multimediale la mette nella parte superiore vuota della scheda musica, a sinistra dello schermo diviso. Le posizioni si adattano alle dimensioni dello schermo.</string>
     <string name="lyrics_offset_help">Sposta ogni riga più tardi (+) o prima (−) se il testo appare prima o dopo il canto. A passi di 0,1 secondi.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

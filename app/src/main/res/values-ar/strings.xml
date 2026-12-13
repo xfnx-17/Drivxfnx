@@ -2054,4 +2054,5 @@
     <string name="lyrics_mode_help">يعرض كلمات متزامنة للأغنية التي تُشغَّل على الهاتف في شريط صغير فوق Android Auto. تأتي الكلمات من LRCLIB (lrclib.net)، لذا يحتاج هذا الجهاز إلى الإنترنت. خيار سطرين يعرض أيضًا السطر التالي بشكل باهت.</string>
     <string name="lyrics_position_help">مكان شريط الكلمات. بطاقة الوسائط تضعه في الجزء العلوي الفارغ من بطاقة الموسيقى على يسار الشاشة المقسومة. تتناسب المواضع مع حجم الشاشة.</string>
     <string name="lyrics_offset_help">حرّك كل سطر لاحقًا (+) أو مبكرًا (−) إذا ظهرت الكلمات قبل غنائها أو بعده. بخطوات 0.1 ثانية.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

@@ -2101,4 +2101,5 @@
     <string name="lyrics_mode_help">Mostra a letra sincronizada da música a tocar no telemóvel numa pequena faixa sobre o Android Auto. As letras vêm do LRCLIB (lrclib.net), por isso esta unidade precisa de internet. Duas linhas também mostra a linha seguinte, esbatida.</string>
     <string name="lyrics_position_help">Onde fica a faixa da letra. Cartão de multimédia coloca-a na parte superior vazia do cartão de música, à esquerda do ecrã dividido. As posições ajustam-se ao tamanho do ecrã.</string>
     <string name="lyrics_offset_help">Mova cada linha para mais tarde (+) ou mais cedo (−) se a letra aparecer antes ou depois de ser cantada. Em passos de 0,1 segundo.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

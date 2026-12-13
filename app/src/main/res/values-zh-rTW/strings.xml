@@ -2051,4 +2051,5 @@
     <string name="lyrics_mode_help">在 Android Auto 上方的小條中顯示手機上正在播放歌曲的同步歌詞。歌詞來自 LRCLIB (lrclib.net)，因此本裝置需要網路。「兩行」還會以較暗的顏色顯示下一行。</string>
     <string name="lyrics_position_help">歌詞條的位置。「媒體卡片」會把它放在分割畫面左側音樂卡片上方的空白處。位置會隨螢幕尺寸縮放。</string>
     <string name="lyrics_offset_help">如果歌詞早於或晚於演唱出現，可將每一行延後 (+) 或提前 (−)。每次調整 0.1 秒。</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

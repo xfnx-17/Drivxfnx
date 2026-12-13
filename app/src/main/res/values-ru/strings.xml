@@ -2093,4 +2093,5 @@ Drivxfnx предоставляется «как есть» без каких-л
     <string name="lyrics_mode_help">Показывает синхронизированный текст песни, играющей на телефоне, в небольшой полосе поверх Android Auto. Тексты берутся из LRCLIB (lrclib.net), поэтому устройству нужен интернет. «Две строки» также показывает следующую строку, приглушённо.</string>
     <string name="lyrics_position_help">Где находится полоса с текстом. «Карточка медиа» помещает её в пустую верхнюю часть музыкальной карточки слева на разделённом экране. Позиции масштабируются под размер экрана.</string>
     <string name="lyrics_offset_help">Сдвиньте каждую строку позже (+) или раньше (−), если текст появляется до или после пения. Шаг 0,1 секунды.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

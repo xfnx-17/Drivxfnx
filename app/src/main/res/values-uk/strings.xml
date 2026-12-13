@@ -2083,4 +2083,5 @@
     <string name="lyrics_mode_help">Показує синхронізований текст пісні, що грає на телефоні, у невеликій смузі над Android Auto. Тексти беруться з LRCLIB (lrclib.net), тому пристрою потрібен інтернет. «Два рядки» також показує наступний рядок, приглушено.</string>
     <string name="lyrics_position_help">Де розташована смуга з текстом. «Картка медіа» розміщує її в порожній верхній частині музичної картки ліворуч на розділеному екрані. Позиції масштабуються під розмір екрана.</string>
     <string name="lyrics_offset_help">Зсуньте кожен рядок пізніше (+) або раніше (−), якщо текст з’являється до або після співу. Крок 0,1 секунди.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

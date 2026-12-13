@@ -71,6 +71,8 @@ object SettingsFilterPolicy {
         text: (Int) -> String,
         showsAndroidAuto: Boolean = true,
         showsCarPlay: Boolean = true,
+        /** Drivxfnx: rows hidden while Settings → Wireless → "Advanced / experimental" is off. */
+        hiddenIds: Set<String> = emptySet(),
     ): List<SettingItem> {
         val search = normalizeSearchText(query).split(SEARCH_WHITESPACE).filter { it.isNotEmpty() }
         val result = mutableListOf<SettingItem>()
@@ -96,6 +98,7 @@ object SettingsFilterPolicy {
                     matchesSearch(text(item.titleResId), search)
                 continue
             }
+            if (item.stableId in hiddenIds) continue
             if (!shows(
                     item, search, headerMatches || subHeaderMatches, advanced,
                     showsUsb, showsWifi, showsAndroidAuto, showsCarPlay, basicIds, categoryId, text

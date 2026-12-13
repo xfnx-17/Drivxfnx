@@ -147,6 +147,12 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
         val settings = Settings(this) // Create a Settings instance
         AppLog.init(settings, this) // Initialize AppLog with settings for conditional logging
 
+        // Drivxfnx: with "Advanced / experimental" off, wireless is Headunit Server on the phone's
+        // hotspot, set before the service reads the mode.
+        if (settings.applyBasicWireless()) {
+            AppLog.i("App: Advanced / experimental is off; wireless set to Headunit Server on the phone's hotspot (own choices kept aside)")
+        }
+
         // Sync auto-start settings to device-protected storage so that
         // BootCompleteReceiver, UsbAttachedActivity, and AutoStartReceiver
         // can read them during locked boot (before user unlock)

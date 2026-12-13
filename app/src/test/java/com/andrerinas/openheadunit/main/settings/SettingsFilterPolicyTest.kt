@@ -117,6 +117,17 @@ class SettingsFilterPolicyTest {
     }
 
     @Test
+    fun `hidden ids are dropped in every tab and in search, taking an empty header with them`() {
+        fun hidden(advanced: Boolean, query: String = "") = SettingsFilterPolicy.filter(
+            items = items, query = query, advanced = advanced, showsUsb = true, showsWifi = true,
+            basicIds = basicIds, text = ::text, hiddenIds = setOf("wifiMode"),
+        ).map { it.stableId }
+        assertEquals(listOf("scopeNotice", "general", "language", "input", "useLibusb"), hidden(advanced = false))
+        assertEquals(listOf("scopeNotice", "general", "language", "debug", "input", "useLibusb"), hidden(advanced = true))
+        assertEquals(false, "wifiMode" in hidden(advanced = true, query = "wifi"))
+    }
+
+    @Test
     fun `a section without surviving rows takes its header with it`() {
         assertEquals(listOf("scopeNotice", "general", "language"), visible(basics = setOf("language")))
     }

@@ -2053,4 +2053,5 @@
     <string name="lyrics_mode_help">Toont gesynchroniseerde songteksten van het nummer dat op de telefoon speelt in een kleine balk boven Android Auto. De teksten komen van LRCLIB (lrclib.net), dus dit apparaat heeft internet nodig. Twee regels toont ook de volgende regel, gedimd.</string>
     <string name="lyrics_position_help">Waar de tekstbalk staat. Mediakaart plaatst hem in het lege bovenste deel van de muziekkaart links in het gesplitste scherm. Posities schalen mee met de schermgrootte.</string>
     <string name="lyrics_offset_help">Schuif elke regel later (+) of eerder (−) als de tekst vóór of na het zingen verschijnt. In stappen van 0,1 seconde.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

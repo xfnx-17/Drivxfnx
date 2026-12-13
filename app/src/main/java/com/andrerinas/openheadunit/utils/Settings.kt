@@ -56,6 +56,7 @@ import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.SoftApAdvertis
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.WakePlanPolicy
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork
+import com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy
 
 class Settings(private val context: Context) {
 
@@ -2460,6 +2461,11 @@ class Settings(private val context: Context) {
         const val KEY_LYRICS_OFFSET_MS = "drivxfnx-lyrics-offset-ms"
         const val KEY_LYRICS_VISIBLE = "drivxfnx-lyrics-visible"
         const val KEY_LYRICS_DRAG = "drivxfnx-lyrics-drag"
+        const val KEY_ADVANCED_EXPERIMENTAL = "drivxfnx-advanced-experimental"
+        const val KEY_STASH_WIFI_MODE = "drivxfnx-stash-wifi-mode"
+        const val KEY_STASH_SERVER_NETWORK = "drivxfnx-stash-server-network"
+        const val KEY_STASH_AUTO_HOTSPOT = "drivxfnx-stash-auto-hotspot"
+        const val KEY_WIRELESS_PAUSED = "drivxfnx-wireless-paused"
         const val LYRICS_MODE_OFF = 0
         const val LYRICS_MODE_CURRENT = 1
         const val LYRICS_MODE_TWO_LINES = 2
@@ -3084,6 +3090,58 @@ class Settings(private val context: Context) {
     var useSystemHotspot: Boolean
         get() = prefs.getBoolean("use-system-hotspot", false)
         set(value) { prefs.edit().putBoolean("use-system-hotspot", value).apply() }
+
+    /**
+     * Drivxfnx: Settings → Wireless → "Advanced / experimental". Off (the default) keeps wireless on
+     * Headunit Server over the phone's hotspot and hides Native, Wireless Helper, the head unit's own
+     * hotspot and the Self Mode button. See [BasicWirelessPolicy].
+     */
+    var advancedExperimental: Boolean
+        get() = prefs.getBoolean(KEY_ADVANCED_EXPERIMENTAL, false)
+        set(value) { prefs.edit().putBoolean(KEY_ADVANCED_EXPERIMENTAL, value).apply() }
+
+    /**
+     * With the toggle off, writes the basic wireless setup, keeping the user's own choices aside
+     * the first time so [restoreAdvancedWireless] can hand them back. True when anything changed.
+     */
+    fun applyBasicWireless(): Boolean {
+        if (advancedExperimental) return false
+        val current = BasicWirelessPolicy.Wireless(wifiConnectionMode, headunitServerNetwork, autoEnableHotspot)
+        val basic = BasicWirelessPolicy.basic(current)
+        if (basic == current) return false
+        if (!prefs.contains(KEY_STASH_WIFI_MODE)) {
+            prefs.edit()
+                .putInt(KEY_STASH_WIFI_MODE, current.mode.id)
+                .putInt(KEY_STASH_SERVER_NETWORK, current.network.id)
+                .putBoolean(KEY_STASH_AUTO_HOTSPOT, current.autoEnableHotspot)
+                .apply()
+            // First switch to the basic path: let the home scan for the phone's hotspot by itself.
+            headunitServerAutoWifiScan = true
+        }
+        wifiConnectionMode = basic.mode
+        headunitServerNetwork = basic.network
+        autoEnableHotspot = basic.autoEnableHotspot
+        return true
+    }
+
+    /** The choices [applyBasicWireless] kept aside, or null when there are none. */
+    fun stashedAdvancedWireless(): BasicWirelessPolicy.Wireless? {
+        if (!prefs.contains(KEY_STASH_WIFI_MODE)) return null
+        return BasicWirelessPolicy.Wireless(
+            WifiLauncherMode.byIdOrDefault(prefs.getInt(KEY_STASH_WIFI_MODE, -1)),
+            HeadunitServerNetwork.byIdOrDefault(prefs.getInt(KEY_STASH_SERVER_NETWORK, -1), false),
+            prefs.getBoolean(KEY_STASH_AUTO_HOTSPOT, false),
+        )
+    }
+
+    fun clearAdvancedWirelessStash() {
+        prefs.edit().remove(KEY_STASH_WIFI_MODE).remove(KEY_STASH_SERVER_NETWORK).remove(KEY_STASH_AUTO_HOTSPOT).apply()
+    }
+
+    /** Drivxfnx: "Pause wireless". On, nothing wireless starts, so this unit's Wi-Fi is free for other use. */
+    var wirelessPaused: Boolean
+        get() = prefs.getBoolean(KEY_WIRELESS_PAUSED, false)
+        set(value) { prefs.edit().putBoolean(KEY_WIRELESS_PAUSED, value).apply() }
 
     /** Headunit Server (Auto) only; see [HeadunitServerNetwork]. */
     var headunitServerNetwork: HeadunitServerNetwork

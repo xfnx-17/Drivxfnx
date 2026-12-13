@@ -2051,4 +2051,5 @@
     <string name="lyrics_mode_help">Afișează versurile sincronizate ale melodiei redate pe telefon într-o bandă mică deasupra Android Auto. Versurile vin de la LRCLIB (lrclib.net), deci această unitate are nevoie de internet. Două rânduri arată și rândul următor, estompat.</string>
     <string name="lyrics_position_help">Unde stă banda cu versuri. Cardul media o plasează în partea de sus goală a cardului de muzică din stânga ecranului împărțit. Pozițiile se adaptează la dimensiunea ecranului.</string>
     <string name="lyrics_offset_help">Mută fiecare rând mai târziu (+) sau mai devreme (−) dacă versurile apar înainte sau după ce sunt cântate. În pași de 0,1 secunde.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

@@ -2054,4 +2054,5 @@
     <string name="lyrics_mode_help">Pokazuje zsynchronizowany tekst utworu odtwarzanego w telefonie na małym pasku nad Android Auto. Teksty pochodzą z LRCLIB (lrclib.net), więc to urządzenie potrzebuje internetu. Dwie linie pokazuje też następną linię, przyciemnioną.</string>
     <string name="lyrics_position_help">Gdzie znajduje się pasek tekstu. Karta multimediów umieszcza go w pustej górnej części karty muzyki po lewej stronie podzielonego ekranu. Pozycje skalują się z rozmiarem ekranu.</string>
     <string name="lyrics_offset_help">Przesuń każdą linię później (+) lub wcześniej (−), jeśli tekst pojawia się przed lub po zaśpiewaniu. Co 0,1 sekundy.</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

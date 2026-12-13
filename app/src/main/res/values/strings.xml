@@ -2286,4 +2286,13 @@
     <string name="dash_remove_app">Remove %1$s</string>
     <string name="home_dashboard">New dashboard home</string>
     <string name="home_dashboard_desc">Apple-style home screen. Off: the classic home screen.</string>
+    <string name="advanced_experimental">Advanced / experimental</string>
+    <string name="dash_aa_wait_hotspot">Waiting for phone hotspot</string>
+    <string name="dash_aa_wait_hotspot_sub">Android Auto · turn on your phone\'s hotspot; this unit joins it</string>
+    <string name="dash_aa_start_server">Start head unit server on your phone</string>
+    <string name="dash_aa_start_server_sub">Android Auto settings · ⋮ · Start head unit server</string>
+    <string name="dash_aa_paused">Wireless paused</string>
+    <string name="dash_aa_paused_sub">Wi-Fi is free for normal use · tap to resume</string>
+    <string name="dash_qs_pause_wireless">Pause wireless</string>
+    <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>
