@@ -12,7 +12,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | Lyrics lookup and timing | 13 | lyrics/LrclibClient.kt, LyricsRepository.kt, LrcParser.kt, PlaybackClock.kt, LyricsMatchPolicy.kt, LyricsFailure.kt |
 | Network choice (internet for lyrics/weather) | 6 | lyrics/LyricsNetworkPolicy.kt, lyrics/LyricsNetworks.kt |
 | Lyrics on screen | 4 | lyrics/LyricsStripView.kt, lyrics/LyricsTextFit.kt |
-| Dashboard data sources | 10 | main/dash/*Repository.kt, DashNavigation.kt, Weather.kt |
+| Dashboard data sources | 10 | main/dash/*Repository.kt, Weather.kt |
 | Dashboard views and style | 22 | main/dash/DashboardView.kt, NowPlayingCard.kt, KaraokeLine.kt, DashMapCard.kt, QuickSheet.kt, DashStyle.kt, DashTokens.kt |
 | Wireless (basic path, pause, bar status) | 12 | connection/wifi/BasicWirelessPolicy.kt, WirelessPausePolicy.kt, main/dash/WirelessPause.kt, main/dash/DashAaStatusPolicy.kt, main/SettingsPendingCopy.kt, utils/Settings.kt |
 | Drivxfnx settings | 11 | utils/Settings.kt |
