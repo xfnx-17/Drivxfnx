@@ -171,4 +171,12 @@ class FavoriteAppsPolicyTest {
         assertEquals(slots, FavoriteAppsPolicy.move(slots, 1, 7))
         assertEquals(slots, FavoriteAppsPolicy.move(slots, 1, 1))
     }
+
+    @Test
+    fun `adding on the classic home never fills a slot it does not show`() {
+        val classicFull = padded(app("a"), app("b"), app("c"), app("d"))
+        assertEquals(null, FavoriteAppsPolicy.add(classicFull, app("x"), FavoriteAppsPolicy.CLASSIC_SLOTS))
+        // The dashboard rail shows all slots, so there it goes into slot 5.
+        assertEquals(app("x"), FavoriteAppsPolicy.add(classicFull, app("x"))!![4])
+    }
 }

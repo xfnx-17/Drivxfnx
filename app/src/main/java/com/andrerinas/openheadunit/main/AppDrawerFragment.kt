@@ -418,7 +418,9 @@ class AppDrawerFragment : DialogFragment() {
         PopupMenu(requireContext(), anchor).apply {
             menu.add(R.string.home_add_to_favorites).setOnMenuItemClickListener {
                 val settings = App.provide(requireContext()).settings
-                val updated = FavoriteAppsPolicy.add(settings.homeFavoriteApps, item.favoriteTarget())
+                // The classic home shows only its first slots; the dashboard rail shows them all.
+                val visible = if (settings.homeDashboard) FavoriteAppsPolicy.SLOT_COUNT else FavoriteAppsPolicy.CLASSIC_SLOTS
+                val updated = FavoriteAppsPolicy.add(settings.homeFavoriteApps, item.favoriteTarget(), visible)
                 if (updated == null) {
                     ToastUtils.showToast(requireContext(), R.string.home_favorites_full, Toast.LENGTH_LONG)
                 } else {
