@@ -1253,7 +1253,8 @@ class MainActivity : BaseActivity() {
                 wirelessSelected = settings.showsWifi(),
                 mode = settings.wifiConnectionMode,
                 sessionUp = commManager.isConnected,
-                nativeAttemptInFlight = AapService.instance?.nativeAttemptInFlight()
+                nativeAttemptInFlight = AapService.instance?.nativeAttemptInFlight(),
+                selfModeAvailable = settings.advancedExperimental,
             )
             if (launchesSelfMode) {
                 AppLog.i("MainActivity: Bluetooth auto-start: forcing a Self Mode launch")

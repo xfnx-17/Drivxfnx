@@ -356,7 +356,9 @@ class HomeFragment : Fragment() {
                         }
                     }
                     Settings.AUTO_CONNECT_SELF_MODE -> {
-                        if ((appSettings.autoStartSelfMode || forceSelfModeLaunch) && !hasAutoStarted && !commManager.isConnected) {
+                        // Drivxfnx: never while Self Mode is hidden behind Advanced / experimental.
+                        if (appSettings.advancedExperimental &&
+                            (appSettings.autoStartSelfMode || forceSelfModeLaunch) && !hasAutoStarted && !commManager.isConnected) {
                             hasAutoStarted = true
                             forceSelfModeLaunch = false // Reset once processed
                             (requireActivity() as? MainActivity)?.beginAutoConnect(
@@ -423,7 +425,7 @@ class HomeFragment : Fragment() {
                 Settings.AUTO_CONNECT_LAST_SESSION ->
                     if (appSettings.autoConnectLastSession && !hasAttemptedAutoConnect) HomeUiHelper.lastConnection(appSettings) else null
                 Settings.AUTO_CONNECT_SELF_MODE ->
-                    if (appSettings.autoStartSelfMode && !hasAutoStarted) HomePrimaryPolicy.Connection.SELF else null
+                    if (appSettings.advancedExperimental && appSettings.autoStartSelfMode && !hasAutoStarted) HomePrimaryPolicy.Connection.SELF else null
                 Settings.AUTO_CONNECT_SINGLE_USB ->
                     if (appSettings.autoConnectSingleUsbDevice && !hasAttemptedSingleUsbAutoConnect) HomePrimaryPolicy.Connection.USB else null
                 else -> null

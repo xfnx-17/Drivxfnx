@@ -91,8 +91,11 @@ object BtAutoStartRearmPolicy {
         wirelessSelected: Boolean,
         mode: WifiLauncherMode,
         sessionUp: Boolean,
-        nativeAttemptInFlight: Boolean?
+        nativeAttemptInFlight: Boolean?,
+        /** Drivxfnx: false while Self Mode is hidden behind Settings → Wireless → Advanced / experimental. */
+        selfModeAvailable: Boolean = true,
     ): Boolean {
+        if (!selfModeAvailable) return false
         if (!selfSelected || sessionUp) return false
         if (nativeAttemptInFlight == true) return false
         return !(mode == WifiLauncherMode.NATIVE && wirelessSelected)

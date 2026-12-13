@@ -257,4 +257,14 @@ class BtAutoStartRearmPolicyTest {
     fun `a stranded handshake with no network is not a veto`() {
         assertNull(BtAutoStartRearmPolicy.vetoReason(false, true, false, false, false))
     }
+
+    @Test
+    fun `Self Mode hidden behind Advanced is never launched by Bluetooth auto-start`() {
+        assertFalse(BtAutoStartRearmPolicy.launchesSelfMode(
+            selfSelected = true, wirelessSelected = false, mode = WifiLauncherMode.MANUAL,
+            sessionUp = false, nativeAttemptInFlight = null, selfModeAvailable = false))
+        assertTrue(BtAutoStartRearmPolicy.launchesSelfMode(
+            selfSelected = true, wirelessSelected = false, mode = WifiLauncherMode.MANUAL,
+            sessionUp = false, nativeAttemptInFlight = null, selfModeAvailable = true))
+    }
 }
