@@ -1,3 +1,44 @@
+# Daily setup in the car: Headunit Server over the phone's hotspot
+
+This is the main way to use Drivxfnx wirelessly. The head unit joins your phone's hotspot,
+Android Auto's "head unit server" on the phone accepts the connection, and lyrics/weather use
+the hotspot's internet.
+
+## One-time setup
+
+1. Phone: unlock Android Auto developer settings: Android Auto settings → tap **Version**
+   ~10 times → confirm.
+2. Phone: turn on the **hotspot** (Settings → Connections → Mobile Hotspot and Tethering).
+   2.4 GHz or 5 GHz both work; 5 GHz gives a smoother picture if the head unit supports it.
+3. Head unit: Android **Settings → Wi-Fi** → join the phone's hotspot once and let it
+   remember the password (auto-connect on).
+4. Drivxfnx: nothing to set. With **Settings → Wireless → Advanced / experimental** off
+   (the default), wireless is always Headunit Server on the phone's hotspot, and Drivxfnx
+   never turns on the head unit's own hotspot.
+
+## Every drive
+
+1. Phone: hotspot on (many phones can turn it on automatically when the car's Bluetooth
+   connects).
+2. Phone: Android Auto settings → **⋮** → **Start head unit server**.
+3. Head unit: the home screen's Android Auto bar shows the steps:
+   - **Waiting for phone hotspot**: the head unit isn't on Wi-Fi yet. Tap **Wi-Fi** to
+     open Wi-Fi settings.
+   - **Start head unit server on your phone**: on the hotspot, searching for the phone.
+     Drivxfnx keeps retrying by itself.
+   - **Connecting…**, then **Connected — tap to open**.
+
+## Using the head unit's Wi-Fi for something else (updates)
+
+Quick settings (swipe the rail's grabber) → **Pause wireless**. Drivxfnx stops searching and
+the bar says **Wireless paused**. Tap the bar (or the toggle) to resume.
+
+## Bringing back the other modes
+
+Settings → Wireless → **Advanced / experimental** on → Save. Native wireless, Wireless Helper,
+the head unit hotspot options and the Self Mode button come back, with the choices you had
+before. Turning it off again goes back to Headunit Server.
+
 # Testing Drivxfnx without a head unit (emulator + phone over Wi-Fi protocol)
 
 This runs a full Android Auto session from a real phone into Drivxfnx running in the
@@ -34,9 +75,8 @@ Device names below are examples; check yours with `adb devices`
    ```
    adb -s emulator-5554 install -r app\build\outputs\apk\github\debug\com.xfnx.drivxfnx_<version>_debug.apk
    ```
-3. In Drivxfnx on the emulator (first time only): **Settings → Wireless Connection →
-   Wireless Mode → Headunit Server → Save**.
-   The default (Native) keeps trying Wi-Fi Direct, which the emulator can't do.
+3. Drivxfnx is on Headunit Server by default (Advanced / experimental off), so there is
+   nothing to set.
 4. Phone: Android Auto settings → **⋮** → **Start head unit server**.
 5. Forward port 5277 from the PC to the phone (resets whenever the phone is unplugged):
    ```
@@ -82,7 +122,8 @@ Changes apply when you return to the projection screen.
 7. Two lines mode: the next line appears dimmed and smaller below the current one.
 8. Timing: if lines appear early/late, adjust **Lyrics timing** and re-check.
 9. No lyrics? Long-press the 🎵 button: the pill shows the lookup status for 5 s
-   (e.g. "No song info from phone yet", "No internet", "Connection/TLS error (check
+   (e.g. "No song info from phone yet", "No internet — is the head unit on your phone's
+   hotspot?" (tap it to open Wi-Fi settings), "Connection/TLS error (check
    date/time)", "No match for …", "Found N lines") and retries a failed lookup. The same
    status is under Settings → Audio → Lyrics → **Lyrics status**.
 
