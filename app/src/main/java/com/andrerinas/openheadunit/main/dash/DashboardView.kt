@@ -64,11 +64,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     companion object {
         private const val TETHER_SETTINGS = "drivxfnx.tether"
 
-        /** 0 morning (5–11), 1 afternoon (12–17), 2 evening, from the local hour. */
+        /** 0 morning (05–11), 1 afternoon (12–17), 2 evening (18–21), 3 night (22–04), from the local hour. */
         fun greetingFor(hour: Int): Int = when (hour) {
             in 5..11 -> 0
             in 12..17 -> 1
-            else -> 2
+            in 18..21 -> 2
+            else -> 3
         }
     }
 
@@ -365,7 +366,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         greeting.setText(when (greetingFor(h)) {
             0 -> R.string.dash_good_morning
             1 -> R.string.dash_good_afternoon
-            else -> R.string.dash_good_evening
+            2 -> R.string.dash_good_evening
+            else -> R.string.dash_good_night
         })
         date.text = DateFormat.format("EEEE, d MMMM", now)
     }

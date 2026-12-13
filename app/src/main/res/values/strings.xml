@@ -2232,6 +2232,7 @@
     <string name="dash_good_morning">Good morning</string>
     <string name="dash_good_afternoon">Good afternoon</string>
     <string name="dash_good_evening">Good evening</string>
+    <string name="dash_good_night">Good night</string>
     <string name="dash_settings">Settings</string>
     <string name="dash_all_apps">All apps</string>
     <string name="dash_add">Add</string>
@@ -2263,8 +2264,6 @@
     <string name="dash_no_gps">No GPS</string>
     <string name="dash_kmh">km/h</string>
     <string name="favorites_full_n">All %1$d favorites are taken</string>
-    <string name="freeform_maps">Map: try Google Maps in the right half</string>
-    <string name="freeform_maps_value">Opens Google Maps as a window in the right half, if this unit allows it, and logs the result</string>
     <string name="mfi_chip_check">CarPlay: chip certificate and signing test</string>
     <string name="mfi_chip_check_value">Reads the Apple chip certificate and signs a test challenge (auth protocol only)</string>
     <string name="mfi_chip_check_running">Talking to the Apple chip…</string>
