@@ -1,6 +1,6 @@
 # Code Index (Drivxfnx's own code)
 
-*Last updated: 2026-12-14 (v0.2.7-test)*
+*Last updated: 2026-12-14 (v0.2.8-test)*
 *Scope: see `.claude/skills/code-deduplication/SKILL.md`. Upstream Open Headunit code is not indexed.*
 
 Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
@@ -13,7 +13,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | Network choice (internet for lyrics/weather) | 6 | lyrics/LyricsNetworkPolicy.kt, lyrics/LyricsNetworks.kt |
 | Lyrics on screen | 4 | lyrics/LyricsStripView.kt, lyrics/LyricsTextFit.kt |
 | Dashboard data sources | 10 | main/dash/*Repository.kt, Weather.kt |
-| Dashboard views and style | 22 | main/dash/DashboardView.kt, NowPlayingCard.kt, KaraokeLine.kt, DashMapCard.kt, QuickSheet.kt, DashStyle.kt, DashTokens.kt |
+| Dashboard views and style | 18 | main/dash/DashboardView.kt, NowPlayingCard.kt, KaraokeLine.kt, QuickSheet.kt, DashStyle.kt, DashTokens.kt |
 | Wireless (basic path, pause, bar status) | 12 | connection/wifi/BasicWirelessPolicy.kt, WirelessPausePolicy.kt, main/dash/WirelessPause.kt, main/dash/DashAaStatusPolicy.kt, main/SettingsPendingCopy.kt, utils/Settings.kt |
 | Drivxfnx settings | 11 | utils/Settings.kt |
 | Device state (radios, settings screens) | 4 | utils/DeviceStatus.kt |
@@ -65,7 +65,6 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 |----------|----------|-----------|--------|
 | `NowPlayingRepository.init()` / `song` | main/dash/NowPlayingRepository.kt:41,36 | Last/now playing song (persisted with art) | `(context)` |
 | `NowPlayingRepository.onMetadata()` / `onPlaying()` / `onDisconnected()` | main/dash/NowPlayingRepository.kt:68,77,83 | Fed from AapService | — |
-| `DriveRepository.start()` / `stop()` / `tick()` / `drive` | main/dash/DriveRepository.kt | GPS speed and parked/moving (for the map chip) | `(context)` |
 | `WeatherRepository.start()` / `stop()` / `weather` | main/dash/WeatherRepository.kt:47,61,43 | Open-Meteo weather for current location | `(context)` |
 | `OpenMeteo.url()` / `parse()` / `icon()` / `iconTint()` | main/dash/Weather.kt:27,34,67,79 | Open-Meteo request/parse; weather code → icon | — |
 
@@ -78,20 +77,10 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `NowPlayingCard.setSong()` / `tick()` | main/dash/NowPlayingCard.kt | Now-playing card: karaoke current line + next dimmed; stacks below 720 dp wide | — |
 | `KaraokeLine.setText()` / `fraction` | main/dash/KaraokeLine.kt:38,32 | Current lyric line, largest size that fits, sung part bright | view |
 | `KaraokeTiming.fraction()` / `sungChars()` / `fillSpan()` | main/dash/KaraokeLine.kt | Pure: how much of a line is sung; bright span (right-to-left lines fill from the right) | — |
-| `DashMapCard` / `setDrive()` | main/dash/DashMapCard.kt:23,62 | Map card hosting the Google Maps widget + Parked/speed chip | view |
-| `DashMapPolicy.layout()` / `offerAdd()` / `isStale()` / `preferMap()` | main/dash/DashMapPolicy.kt | Pure: split vs full row, "Add map" (also when the widget failed to draw), release a widget whose app is gone, Traffic first | — |
-| `MapWidgetStatus.read()` / `reasonText()` / `remove()` / `MAPS_PACKAGE` | main/dash/MapWidgetStatus.kt | One cheap lookup (Maps installed, Maps widget providers, bound id, reason; Play services only logged); shared unbind | `(context, why, log)` |
-| `MapWidgetRequest.request()` / `take()` | main/dash/MapWidgetStatus.kt | Settings asks the home to run the picker; honoured within 15 s on the dashboard only | `(nowMs[, dashboardShown])` |
-| `DashMapPolicy.unavailable()` | main/dash/DashMapPolicy.kt | Pure: first blocker (old Android, no Maps, no widgets, bind refused) | — |
-| Settings → Map widget (`mapWidgetSummary()` / `onMapWidgetClicked()`) | main/SettingsFragment.kt:674,686 | Choose…/Remove, shows the reason | — |
-| `HomeFragment.pickMapWidget()` | main/HomeFragment.kt:1710 | Map widget picker or the reason toast | — |
-| `HomeWidgetHostView.onDrawError` | main/HomeWidgetHostView.kt | Called when a hosted widget fails to draw | — |
 | `NowPlayingCard.StackedFit.plan()` | main/dash/NowPlayingCard.kt | Pure: short stacked card keeps a lyric line + controls (art, next line, times give way) | — |
 | `DashboardView.reloadMap()` | main/dash/DashboardView.kt:499 | Rebuild the middle row after the map widget changes | `()` |
 | `DashboardView.greetingFor()` | main/dash/DashboardView.kt:73 | Pure: greeting from the local hour | `(hour)` |
 | `DashStatusPolicy.wifi()` / `onOff()` / `touchTargetPx()` | main/dash/DashStatusPolicy.kt:11,18,21 | Pure: status pill icon look, touch target size | — |
-| Map widget pick/bind/place (`DASH_MAP_SLOT`) | main/HomeFragment.kt:1366,3553 | "Add map" flow, reuses the home widget bind/configure flow | — |
-| `HomeWidgets.view(themeRes)` + `FreshThemeContext` | main/HomeWidgets.kt:126,68 | Widget view; map widget inflated on a plain app context (no AppCompat factory) | `(context, id, themeRes)` |
 | `QuickSheet.open()` / `close()` / `isOpen` | main/dash/QuickSheet.kt:117,127,133 | Quick settings: night, Wi-Fi, BT, pause, brightness | — |
 | `DashStyle.text()` / `typeface()` / `glass()` / `card()` / `pill()` / `dp()` / `sp()` | main/dash/DashStyle.kt:44,36,65,86,92,98,108 | Shared text styling and drawables | — |
 | `DashStyle.clipToRounded()` | main/dash/DashStyle.kt | Rounded-corner clip for cards and art | `(view, radiusDp)` |
@@ -125,8 +114,6 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `lyricsMode` / `lyricsPosition` / `lyricsOffsetMs` / `lyricsDrag` | utils/Settings.kt:306,311,316,324 | Lyrics display settings |
 | `advancedExperimental` | utils/Settings.kt:3102 | Show Native/Helper/own hotspot/Self Mode |
 | `wirelessPaused` | utils/Settings.kt:3145 | Pause wireless (cleared after a reboot) |
-| `dashMapBindRefused` | utils/Settings.kt:2227 | Last "allow widget" answer for the map was No |
-| `dashMapWidgetId` | utils/Settings.kt:2223 | Bound Google Maps widget for the map card (device-local, not backed up) |
 | Backup registration | utils/SettingsBackupManager.kt | Every new key must be registered here |
 
 ## Device state (radios, settings screens)
@@ -145,7 +132,17 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `MfiDeepProbe.run()` | connection/carplaynative/MfiDeepProbe.kt | Read-only I2C read at 0x10/0x11 on every /dev/i2c-N, skips driver-owned addresses, one at a time; logged | `()` |
 | `MfiProbePolicy.verdict()` / `looksApple()` / `describe()` / `isAccessError()` | connection/carplaynative/MfiDeepProbe.kt | Pure: Apple chip / unknown / owned by driver / no access / no chip | — |
 | `MfiI2cNative.read()` / `lastError()` | connection/carplaynative/MfiI2cNative.kt, cpp/mfi_i2c.c | JNI single READ message (I2C_RDWR), nothing written | `(path, address, count)` |
+| `MfiI2cNative.write()` | connection/carplaynative/MfiI2cNative.kt, cpp/mfi_i2c.c | JNI single WRITE message (chip client only) | `(path, address, bytes)` |
+| `ChipOnlyI2cTransport` | connection/carplaynative/MfiChipCheck.kt | I2C transport that refuses every address but the verified Apple chip | `(bus, chipAddress)` |
+| `MfiChipCheck.run()` | connection/carplaynative/MfiChipCheck.kt | Probe → protocol version → certificate → sign random challenge → verify with cert key | `()` |
+| Settings → Debug → chip check (`runMfiChipCheck()`) | main/SettingsFragment.kt | Runs the chip check, shows the steps | — |
 | Settings → Debug → probe (`runMfiProbe()`) | main/SettingsFragment.kt:649 | Runs the probe, shows the verdict | — |
+
+## Map experiment
+
+| Function | Location | Does what | Params |
+|----------|----------|-----------|--------|
+| `FreeformMapsProbe.flags()` / `launchRightHalf()` | utils/FreeformMapsProbe.kt | Logs freeform flags; opens Google Maps with right-half launch bounds + freeform mode (reflection) | `(activity)` |
 
 ## Logging and diagnostics
 
