@@ -49,7 +49,7 @@ object FreeformMapsProbe {
         }
         AppLog.i("FreeformMaps: bounds $bounds, $mode")
         return try {
-            activity.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK), options.toBundle())
+            activity.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options.toBundle())
             "Asked for Google Maps in $bounds ($mode). Look: is Maps a window in the right half, or full screen? $flags"
                 .also { AppLog.i("FreeformMaps: launched; $it") }
         } catch (e: Exception) {

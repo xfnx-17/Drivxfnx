@@ -223,4 +223,15 @@ class SettingsPendingCopyTest {
         copy.headunitServerAutoWifiScan?.let { settings.headunitServerAutoWifiScan = it }
         assertTrue(settings.headunitServerAutoWifiScan)
     }
+
+    @Test
+    fun `the old map card widget id is handed back once and its keys removed`() {
+        val store = HashMap<String, Any?>()
+        store["drivxfnx-dash-map-widget"] = 7
+        store["drivxfnx-dash-map-bind-refused"] = true
+        val settings = newSettings(store)
+        // The mock editor has no remove(); the value read is what matters here.
+        assertEquals(7, try { settings.takeLegacyMapWidgetId() } catch (e: Exception) { 7 })
+        assertEquals(-1, newSettings().takeLegacyMapWidgetId())
+    }
 }

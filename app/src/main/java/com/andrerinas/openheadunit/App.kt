@@ -149,6 +149,11 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
 
         // Drivxfnx: with "Advanced / experimental" off, wireless is Headunit Server on the phone's
         // hotspot, set before the service reads the mode.
+        // Drivxfnx: release a Google Maps widget the removed map card left bound (v0.2.4-0.2.7).
+        settings.takeLegacyMapWidgetId().takeIf { it >= 0 }?.let { id ->
+            com.andrerinas.openheadunit.main.HomeWidgets.forget(this, id)
+            AppLog.i("App: released the old map card's widget $id")
+        }
         if (settings.applyBasicWireless()) {
             AppLog.i("App: Advanced / experimental is off; wireless set to Headunit Server on the phone's hotspot (own choices kept aside)")
         }

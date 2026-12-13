@@ -3172,7 +3172,11 @@ class SettingsFragment : Fragment() {
             value = getString(R.string.freeform_maps_value),
             onClick = {
                 val result = com.andrerinas.openheadunit.utils.FreeformMapsProbe.launchRightHalf(requireActivity())
-                ToastUtils.showToast(requireContext(), result, Toast.LENGTH_LONG, force = true)
+                MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                    .setTitle(R.string.freeform_maps)
+                    .setMessage(result)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
             }
         ))
 

@@ -2218,6 +2218,18 @@ class Settings(private val context: Context) {
         get() = HomePagesPolicy.decode(prefs.getString("home-widget-pages", "") ?: "")
         set(value) { prefs.edit().putString("home-widget-pages", HomePagesPolicy.encode(value)).apply() }
 
+    /**
+     * Drivxfnx: the Google Maps widget id the removed v0.2.4-0.2.7 map card may have left bound, or -1.
+     * Reading it removes the old keys, so the caller releases it once.
+     */
+    fun takeLegacyMapWidgetId(): Int {
+        val id = prefs.getInt("drivxfnx-dash-map-widget", -1)
+        if (prefs.contains("drivxfnx-dash-map-widget") || prefs.contains("drivxfnx-dash-map-bind-refused")) {
+            prefs.edit().remove("drivxfnx-dash-map-widget").remove("drivxfnx-dash-map-bind-refused").apply()
+        }
+        return id
+    }
+
     /** The app widget host every bound widget names. 0 until the first widget is added. */
     var homeWidgetHostId: Int
         get() = prefs.getInt("home-widget-host-id", 0)
