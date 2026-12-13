@@ -2262,6 +2262,10 @@
     <string name="dash_gps">GPS</string>
     <string name="dash_no_gps">No GPS</string>
     <string name="dash_kmh">km/h</string>
+    <string name="dash_kmh_value">%1$d km/h</string>
+    <string name="dash_parked_chip">P  Parked</string>
+    <string name="dash_map_needs_internet">Map needs internet</string>
+    <string name="dash_open_maps">Open Google Maps</string>
     <string name="dash_time_left">Time left</string>
     <string name="dash_distance_left">Distance</string>
     <string name="dash_this_drive">This drive</string>

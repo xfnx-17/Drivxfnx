@@ -63,6 +63,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     companion object {
         private const val TETHER_SETTINGS = "drivxfnx.tether"
+        private const val MAPS_PACKAGE = "com.google.android.apps.maps"
 
         /** 0 morning (5–11), 1 afternoon (12–17), 2 evening, from the local hour. */
         fun greetingFor(hour: Int): Int = when (hour) {
@@ -107,7 +108,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val wiggles = ArrayList<android.animation.ObjectAnimator>()
 
     private val nowPlaying = NowPlayingCard(context, p, m) { hooks.onOpenProjection() }
-    private val side = SideColumn(context, p, m) { hooks.onOpenProjection() }
+    /** Right half of the middle row: the map card, when [DashMapPolicy] allows it. */
+    private val mapSlot = FrameLayout(context)
+    private var mapCard: DashMapCard? = null
+    private val mapNote = TextView(context)
+    private var mapsAppInstalled = false
+    private var playServicesOk = false
 
     private var scope: CoroutineScope? = null
     private var shownAa: DashAaStatusPolicy.State? = null
@@ -449,11 +455,78 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     // ---------------------------------------------------------------- middle
 
-    private fun buildMiddle(): View = LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(nowPlaying, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
-        addView(side, LinearLayout.LayoutParams(dp(m.side), LinearLayout.LayoutParams.MATCH_PARENT).apply { leftMargin = dp(m.gap) })
+    private fun buildMiddle(): View = FrameLayout(context).apply {
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(nowPlaying, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        mapSlot.visibility = GONE
+        row.addView(mapSlot, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(m.gap) })
+        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        DashStyle.text(mapNote, T.captionStrong, 15, p.label2)
+        mapNote.setText(R.string.dash_map_needs_internet)
+        mapNote.background = DashStyle.glass(context, p, 999)
+        mapNote.setPadding(dp(14), dp(6), dp(14), dp(6))
+        mapNote.visibility = GONE
+        addView(mapNote, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.TOP or Gravity.END; topMargin = dp(16); rightMargin = dp(16)
+        })
     }
+
+    /** Re-reads what the map card needs that can change only when apps change. */
+    private fun checkMapApps() {
+        mapsAppInstalled = try {
+            context.packageManager.getPackageInfo(MAPS_PACKAGE, 0); true
+        } catch (e: Exception) { false }
+        playServicesOk = android.os.Build.VERSION.SDK_INT >= DashMapPolicy.MIN_SDK && try {
+            com.google.android.gms.common.GoogleApiAvailability.getInstance()
+                .isGooglePlayServicesAvailable(context) == com.google.android.gms.common.ConnectionResult.SUCCESS
+        } catch (e: Throwable) { false }
+        AppLog.i("Dashboard: map card needs - Google Maps ${if (mapsAppInstalled) "yes" else "no"}, " +
+            "Play services ${if (playServicesOk) "yes" else "no"}, API key ${if (com.andrerinas.openheadunit.BuildConfig.HAS_MAPS_KEY) "yes" else "no"}")
+    }
+
+    /** Split or full-width middle row, from [DashMapPolicy]. */
+    private fun applyMapLayout(online: Boolean) {
+        val layout = DashMapPolicy.layout(
+            sdk = android.os.Build.VERSION.SDK_INT,
+            mapsAppInstalled = mapsAppInstalled,
+            playServicesOk = playServicesOk,
+            hasKey = com.andrerinas.openheadunit.BuildConfig.HAS_MAPS_KEY,
+            online = online,
+            loadedBefore = DashMapState.loadedBefore(context),
+        )
+        val split = layout == DashMapPolicy.Layout.SPLIT
+        if (split && mapCard == null) {
+            val card = DashMapCard(context, p, m, night) { openMaps() }
+            mapSlot.addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+            mapCard = card
+            AppLog.i("Dashboard: middle row split - now playing + map")
+        } else if (!split && mapCard != null) {
+            mapCard?.destroy()
+            mapSlot.removeAllViews()
+            mapCard = null
+            AppLog.i("Dashboard: middle row full width ($layout)")
+        }
+        mapSlot.visibility = if (split) VISIBLE else GONE
+        mapNote.visibility = if (layout == DashMapPolicy.Layout.FULL_NEEDS_INTERNET) VISIBLE else GONE
+    }
+
+    /** Map card tap: Android Auto when it is connected, else the Google Maps app. */
+    private fun openMaps() {
+        if (App.provide(context).commManager.isConnected) { hooks.onOpenProjection(); return }
+        val launch = context.packageManager.getLaunchIntentForPackage(MAPS_PACKAGE)
+        if (launch == null) { AppLog.w("Dashboard: Google Maps has no launcher entry"); return }
+        try { context.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        catch (e: Exception) { AppLog.w("Dashboard: cannot open Google Maps: ${e.message}") }
+    }
+
+    /** Apps installed or removed: Google Maps or Play services may have come or gone. */
+    private val packageReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context?, intent: android.content.Intent?) {
+            checkMapApps()
+            applyMapLayout(lastOnline)
+        }
+    }
+    private var lastOnline = false
 
     // ---------------------------------------------------------------- phone bar
 
@@ -571,8 +644,15 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val comm = App.provide(context).commManager
         s.launch { WeatherRepository.weather.collect { setWeather(it) } }
         s.launch { NowPlayingRepository.song.collect { nowPlaying.setSong(it, comm.isConnected) } }
-        s.launch { DashNavigation.nav.collect { side.setNav(it) } }
-        s.launch { DriveRepository.drive.collect { side.setDrive(it) } }
+        s.launch { DriveRepository.drive.collect { mapCard?.setDrive(it) } }
+        ContextCompat.registerReceiver(context, packageReceiver, android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_PACKAGE_ADDED)
+            addAction(android.content.Intent.ACTION_PACKAGE_REMOVED)
+            addAction(android.content.Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        checkMapApps()
+        applyMapLayout(DashMapState.loadedBefore(context))
         s.launch {
             while (isActive) {
                 nowPlaying.tick()
@@ -596,6 +676,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 DriveRepository.tick()
                 tickClock()
                 refreshStatus(radios, showsWifi && settings.wirelessPaused)
+                lastOnline = radios.netOn
+                applyMapLayout(radios.netOn)
                 delay(1_000)
             }
         }
@@ -615,6 +697,10 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     override fun onDetachedFromWindow() {
         try { context.unregisterReceiver(timeReceiver) } catch (e: Exception) { }
+        try { context.unregisterReceiver(packageReceiver) } catch (e: Exception) { }
+        mapCard?.destroy()
+        mapSlot.removeAllViews()
+        mapCard = null
         scope?.cancel()
         scope = null
         WeatherRepository.stop()

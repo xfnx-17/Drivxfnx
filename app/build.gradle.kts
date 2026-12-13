@@ -109,6 +109,14 @@ android {
         buildConfigField("String", "AVAILABLE_LOCALES", "\"${availableLocales.joinToString(",")}\"")
         buildConfigField("String", "GIT_SHA", "\"$gitDescription\"")
 
+        // Drivxfnx: Google Maps SDK key for the home map card, from local.properties (never
+        // committed): MAPS_API_KEY=... Without one the map card stays off.
+        val mapsKey = rootProject.file("local.properties").takeIf { it.exists() }?.let { f ->
+            Properties().apply { FileInputStream(f).use { load(it) } }.getProperty("MAPS_API_KEY")
+        }?.trim().orEmpty()
+        manifestPlaceholders["MAPS_API_KEY"] = mapsKey
+        buildConfigField("boolean", "HAS_MAPS_KEY", if (mapsKey.isNotEmpty()) "true" else "false")
+
         externalNativeBuild {
             cmake {
                 cppFlags("")
@@ -284,6 +292,8 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.startup:startup-runtime:1.1.1")
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
+    // Drivxfnx home map card (MapView). Used only on Android 5+ with Play services and a key.
+    implementation("com.google.android.gms:play-services-maps:19.0.0")
     // ViewModel and LiveData
     implementation("androidx.lifecycle:lifecycle-extensions:2.2.0")
     implementation("androidx.core:core-ktx:1.12.0")

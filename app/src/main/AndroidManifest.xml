@@ -3,10 +3,12 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-sdk tools:overrideLibrary="
-        com.google.android.gms.nearby, com.google.android.gms.base, com.google.android.gms.tasks, com.google.android.gms.common,
+        com.google.android.gms.nearby, com.google.android.gms.maps, com.google.android.gms.base, com.google.android.gms.tasks, com.google.android.gms.common,
         rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl, com.topjohnwu.superuser" />
 
     <queries>
+        <!-- Drivxfnx: the home map card shows only when Google Maps is installed. -->
+        <package android:name="com.google.android.apps.maps" />
         <package android:name="com.xygala.bluetooth" />
         <package android:name="com.hzbhd.service.bluetooth" />
         <package android:name="moe.shizuku.privileged.api" />
@@ -125,6 +127,11 @@
         android:largeHeap="true"
         android:supportsRtl="true"
         tools:ignore="GoogleAppIndexingWarning">
+
+        <!-- Drivxfnx: Maps SDK key from local.properties (MAPS_API_KEY); empty disables the map card. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
 
         <activity
             android:name=".connection.carplaybox.CarPlayBoxActivity"
