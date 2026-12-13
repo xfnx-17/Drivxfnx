@@ -8,18 +8,24 @@ import org.junit.Test
 
 class DashMapPolicyTest {
 
-    @Test fun splitsOnlyWithMapsAndABoundWidget() {
-        assertEquals(Layout.SPLIT, DashMapPolicy.layout(sdk = 29, mapsAppInstalled = true, widgetBound = true))
-        assertEquals(Layout.FULL, DashMapPolicy.layout(sdk = 29, mapsAppInstalled = true, widgetBound = false))
-        assertEquals(Layout.FULL, DashMapPolicy.layout(sdk = 29, mapsAppInstalled = false, widgetBound = true))
-        assertEquals(Layout.FULL, DashMapPolicy.layout(sdk = 19, mapsAppInstalled = true, widgetBound = true))
+    @Test fun splitsOnlyWithMapsAndAWorkingWidget() {
+        assertEquals(Layout.SPLIT, DashMapPolicy.layout(widgetsSupported = true, mapsAppInstalled = true, widgetWorking = true))
+        assertEquals(Layout.FULL, DashMapPolicy.layout(widgetsSupported = true, mapsAppInstalled = true, widgetWorking = false))
+        assertEquals(Layout.FULL, DashMapPolicy.layout(widgetsSupported = true, mapsAppInstalled = false, widgetWorking = true))
+        assertEquals(Layout.FULL, DashMapPolicy.layout(widgetsSupported = false, mapsAppInstalled = true, widgetWorking = true))
     }
 
-    @Test fun offersAddWhenMapsHasWidgetsAndNoneIsBound() {
-        assertTrue(DashMapPolicy.offerAdd(29, mapsAppInstalled = true, mapsWidgets = 2, widgetBound = false))
-        assertFalse(DashMapPolicy.offerAdd(29, mapsAppInstalled = true, mapsWidgets = 2, widgetBound = true))
-        assertFalse(DashMapPolicy.offerAdd(29, mapsAppInstalled = true, mapsWidgets = 0, widgetBound = false))
-        assertFalse(DashMapPolicy.offerAdd(29, mapsAppInstalled = false, mapsWidgets = 2, widgetBound = false))
+    @Test fun offersAddWhenNoWidgetWorks() {
+        assertTrue(DashMapPolicy.offerAdd(true, mapsAppInstalled = true, mapsWidgets = 2, widgetWorking = false))
+        assertFalse(DashMapPolicy.offerAdd(true, mapsAppInstalled = true, mapsWidgets = 2, widgetWorking = true))
+        assertFalse(DashMapPolicy.offerAdd(true, mapsAppInstalled = true, mapsWidgets = 0, widgetWorking = false))
+        assertFalse(DashMapPolicy.offerAdd(true, mapsAppInstalled = false, mapsWidgets = 2, widgetWorking = false))
+    }
+
+    @Test fun aWidgetThatFailedToDrawGivesTheFullRowAndOffersAddAgain() {
+        // Bound but broken counts as not working: full-width song card, "Add map" to re-pick.
+        assertEquals(Layout.FULL, DashMapPolicy.layout(true, true, widgetWorking = false))
+        assertTrue(DashMapPolicy.offerAdd(true, true, mapsWidgets = 2, widgetWorking = false))
     }
 
     @Test fun trafficWidgetComesFirst() {

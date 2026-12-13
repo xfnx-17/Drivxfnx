@@ -2266,6 +2266,7 @@
     <string name="dash_parked_chip">P  Parked</string>
     <string name="dash_add_map">Add map</string>
     <string name="dash_change_map">Change map widget</string>
+    <string name="dash_remove_map">Remove map</string>
     <string name="dash_time_left">Time left</string>
     <string name="dash_distance_left">Distance</string>
     <string name="dash_this_drive">This drive</string>

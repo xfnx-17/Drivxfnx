@@ -1369,7 +1369,7 @@ class HomeFragment : Fragment() {
                 menu.add(R.string.dash_change_map).setOnMenuItemClickListener {
                     pickWidget(DASH_MAP_SLOT, onlyPackage = com.andrerinas.openheadunit.main.dash.DashboardView.MAPS_PACKAGE); true
                 }
-                menu.add(R.string.remove).setOnMenuItemClickListener {
+                menu.add(R.string.dash_remove_map).setOnMenuItemClickListener {
                     val settings = App.provide(requireContext()).settings
                     val old = settings.dashMapWidgetId
                     if (old >= 0) HomeWidgets.forget(requireContext(), old)

@@ -36,6 +36,14 @@ class HomeWidgetHostView(context: Context) : AppWidgetHostView(context) {
         action()
     }
 
+    /** Drivxfnx: called when the widget fails to draw and the host shows its error view instead. */
+    var onDrawError: (() -> Unit)? = null
+
+    override fun getErrorView(): android.view.View {
+        onDrawError?.invoke()
+        return super.getErrorView()
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {

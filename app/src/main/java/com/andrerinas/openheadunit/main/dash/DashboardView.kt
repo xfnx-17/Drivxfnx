@@ -118,6 +118,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val mapAdd = TextView(context)
     private var mapsAppInstalled = false
     private var mapsWidgets = 0
+    /** The bound widget that failed to draw this time the home is up; re-picking replaces it. */
+    private var brokenMapWidget: Int? = null
 
     private var scope: CoroutineScope? = null
     private var shownAa: DashAaStatusPolicy.State? = null
@@ -498,8 +500,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     /** Split or full-width middle row, from [DashMapPolicy]; call after the widget changes. */
     fun reloadMap() {
         val bound = boundMapWidget()
-        val sdk = android.os.Build.VERSION.SDK_INT
-        val split = DashMapPolicy.layout(sdk, mapsAppInstalled, bound != null) == DashMapPolicy.Layout.SPLIT
+        val supported = com.andrerinas.openheadunit.main.HomeWidgets.supported()
+        val working = bound != null && bound != brokenMapWidget
+        val split = DashMapPolicy.layout(supported, mapsAppInstalled, working) == DashMapPolicy.Layout.SPLIT
         if (split && mapCard?.appWidgetId != bound) {
             mapSlot.removeAllViews()
             mapCard = null
@@ -508,7 +511,21 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             val systemTheme = if (android.os.Build.VERSION.SDK_INT >= 29) android.R.style.Theme_DeviceDefault_DayNight
                 else android.R.style.Theme_DeviceDefault
             val view = com.andrerinas.openheadunit.main.HomeWidgets.view(context, bound!!, systemTheme)
-            if (view != null) {
+            if (view == null) {
+                // Could not be created at all: full-width song card, and "Add map" to pick again.
+                AppLog.w("Dashboard: Google Maps widget $bound could not be created; song card takes the full row")
+                brokenMapWidget = bound
+                post { reloadMap() }
+                return
+            }
+            run {
+                (view as? com.andrerinas.openheadunit.main.HomeWidgetHostView)?.onDrawError = {
+                    if (brokenMapWidget != bound) {
+                        AppLog.w("Dashboard: Google Maps widget $bound failed to draw; song card takes the full row")
+                        brokenMapWidget = bound
+                        post { reloadMap() }
+                    }
+                }
                 val card = DashMapCard(context, p, m, bound, view) { mapCard?.let { hooks.onMapWidgetMenu(it) } }
                 mapSlot.addView(card, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
                 mapCard = card
@@ -520,7 +537,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             AppLog.i("Dashboard: middle row full width")
         }
         mapSlot.visibility = if (mapCard != null) VISIBLE else GONE
-        mapAdd.visibility = if (DashMapPolicy.offerAdd(sdk, mapsAppInstalled, mapsWidgets, bound != null)) VISIBLE else GONE
+        mapAdd.visibility = if (DashMapPolicy.offerAdd(supported, mapsAppInstalled, mapsWidgets, working)) VISIBLE else GONE
     }
 
     /** Apps installed or removed: Google Maps or its widgets may have come or gone. */

@@ -14,15 +14,19 @@ object DashMapPolicy {
         FULL,
     }
 
-    /** Widgets need a user to allow them, which only exists from Android 5.0. */
-    const val MIN_SDK = 21
+    /**
+     * @param widgetsSupported HomeWidgets.supported(): Android 5.0+, where a user can allow widgets.
+     * @param widgetWorking a Google Maps widget is bound and has not failed to draw.
+     */
+    fun layout(widgetsSupported: Boolean, mapsAppInstalled: Boolean, widgetWorking: Boolean): Layout =
+        if (widgetsSupported && mapsAppInstalled && widgetWorking) Layout.SPLIT else Layout.FULL
 
-    fun layout(sdk: Int, mapsAppInstalled: Boolean, widgetBound: Boolean): Layout =
-        if (sdk >= MIN_SDK && mapsAppInstalled && widgetBound) Layout.SPLIT else Layout.FULL
-
-    /** The "Add map" button: Google Maps offers a widget and none is bound yet. */
-    fun offerAdd(sdk: Int, mapsAppInstalled: Boolean, mapsWidgets: Int, widgetBound: Boolean): Boolean =
-        sdk >= MIN_SDK && mapsAppInstalled && mapsWidgets > 0 && !widgetBound
+    /**
+     * The "Add map" button: Google Maps offers a widget and none is working, either none is bound
+     * or the bound one failed to draw. Picking again replaces it, so the user is never stuck.
+     */
+    fun offerAdd(widgetsSupported: Boolean, mapsAppInstalled: Boolean, mapsWidgets: Int, widgetWorking: Boolean): Boolean =
+        widgetsSupported && mapsAppInstalled && mapsWidgets > 0 && !widgetWorking
 
     /** Order Google Maps' widgets so the map-showing one (Traffic) comes first. */
     fun preferMap(providerClassNames: List<String>): List<String> =
