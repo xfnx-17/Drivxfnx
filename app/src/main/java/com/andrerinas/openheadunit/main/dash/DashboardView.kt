@@ -576,7 +576,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         s.launch {
             while (isActive) {
                 nowPlaying.tick()
-                delay(250)
+                delay(100)
             }
         }
         s.launch {

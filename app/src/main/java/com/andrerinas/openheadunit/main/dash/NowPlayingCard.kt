@@ -20,7 +20,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
-import androidx.core.widget.TextViewCompat
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.lyrics.LrcParser
@@ -29,8 +28,11 @@ import com.andrerinas.openheadunit.lyrics.LyricsState
 import com.andrerinas.openheadunit.utils.Settings
 
 /**
- * Now-playing card: album-colour wash, art, title, artist, controls on the left; source label,
- * three lyric lines and the progress bar on the right.
+ * Now-playing card: album-colour wash, art, title, artist and controls, the current lyric line
+ * with a karaoke fill and the next line dimmed, and the progress bar.
+ *
+ * Wide (the full middle row): art/title/controls on the left, lyrics and progress on the right.
+ * Narrow (half the row, beside the map): stacked, so the lyrics keep the full card width.
  *
  * Without a phone it shows the saved last song, paused, with "connect your phone". Art hides
  * itself when the card is too short for it (small screens).
@@ -56,9 +58,16 @@ class NowPlayingCard(
     private val nextBtn = FrameLayout(context)
     private val playIcon = ImageView(context)
     private val source = TextView(context)
-    private val lyricPrev = TextView(context)
-    private val lyricNow = TextView(context)
+    private val lyricNow = KaraokeLine(context,
+        TextView(context).also { DashStyle.text(it, DashTokens.Type.lyric, m.lyric, p.label) },
+        maxSp = m.lyric + 4, minSp = 18, maxLines = 3, bright = p.label, dim = p.label3)
     private val lyricNext = TextView(context)
+    private val controls = LinearLayout(context)
+    private val middle = FrameLayout(context)
+    private val times = LinearLayout(context)
+    private val content = FrameLayout(context)
+    /** Null until the first layout; then whether the stacked (half-width) layout is in use. */
+    private var stacked: Boolean? = null
     private val note = TextView(context)
     private val emptyTitle = TextView(context)
     private val emptyBody = TextView(context)
@@ -83,37 +92,87 @@ class NowPlayingCard(
         addView(View(context).apply { setBackgroundColor(p.washScrim) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(View(context).apply { setBackgroundColor(DashTokens.rgba(0, 0, 0, 0.24)) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
-        val row = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(m.heroPad), dp(m.heroPad), dp(m.heroPad), dp(m.heroPad))
-        }
-        addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        row.addView(buildLeft(), LinearLayout.LayoutParams(dp(m.leftW), LinearLayout.LayoutParams.MATCH_PARENT))
-        row.addView(buildRight(), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(m.colGap) })
+        content.setPadding(dp(m.heroPad), dp(m.heroPad), dp(m.heroPad), dp(m.heroPad))
+        addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        buildParts()
+        arrange(stacked = false)
         render()
+    }
+
+    /** Below this width the card stacks (half of the middle row beside the map). */
+    private fun stackBelowPx() = dp(720)
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val want = w in 1 until stackBelowPx()
+        if (want != stacked) post { arrange(want) }
+    }
+
+    private fun detach(v: View) { (v.parent as? android.view.ViewGroup)?.removeView(v) }
+
+    /** Puts the parts into the wide or the stacked layout. */
+    private fun arrange(stacked: Boolean) {
+        if (this.stacked == stacked) return
+        this.stacked = stacked
+        listOf(artBox, title, artist, controls, source, middle, scrub, times).forEach { detach(it) }
+        content.removeAllViews()
+        val mp = LinearLayout.LayoutParams.MATCH_PARENT
+        val wc = LinearLayout.LayoutParams.WRAP_CONTENT
+        title.gravity = if (stacked) Gravity.START else Gravity.CENTER
+        artist.gravity = title.gravity
+        if (!stacked) {
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            val left = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+            left.addView(artBox, LinearLayout.LayoutParams(dp(m.art), dp(m.art)))
+            left.addView(title, LinearLayout.LayoutParams(mp, wc).apply { topMargin = dp(if (m === DashTokens.Regular) 24 else 16) })
+            left.addView(artist, LinearLayout.LayoutParams(mp, wc).apply { topMargin = dp(2) })
+            left.addView(controls, LinearLayout.LayoutParams(wc, wc).apply { topMargin = dp(if (m === DashTokens.Regular) 24 else 16) })
+            val right = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            right.addView(source)
+            right.addView(middle, LinearLayout.LayoutParams(mp, 0, 1f))
+            right.addView(scrub, LinearLayout.LayoutParams(mp, dp(16)).apply { topMargin = dp(if (m === DashTokens.Regular) 20 else 12) })
+            right.addView(times, LinearLayout.LayoutParams(mp, wc).apply { topMargin = dp(4) })
+            row.addView(left, LinearLayout.LayoutParams(dp(m.leftW), mp))
+            row.addView(right, LinearLayout.LayoutParams(0, mp, 1f).apply { leftMargin = dp(m.colGap) })
+            content.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        } else {
+            val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val small = dp(if (m === DashTokens.Regular) 88 else 64)
+            head.addView(artBox, LinearLayout.LayoutParams(small, small))
+            val names = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            names.addView(source)
+            names.addView(title, LinearLayout.LayoutParams(mp, wc).apply { topMargin = dp(2) })
+            names.addView(artist, LinearLayout.LayoutParams(mp, wc))
+            head.addView(names, LinearLayout.LayoutParams(0, wc, 1f).apply { leftMargin = dp(16) })
+            col.addView(head, LinearLayout.LayoutParams(mp, wc))
+            col.addView(middle, LinearLayout.LayoutParams(mp, 0, 1f).apply { topMargin = dp(8); bottomMargin = dp(8) })
+            col.addView(scrub, LinearLayout.LayoutParams(mp, dp(16)))
+            col.addView(times, LinearLayout.LayoutParams(mp, wc))
+            col.addView(controls, LinearLayout.LayoutParams(wc, wc).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(8) })
+            content.addView(col, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        }
+        artBox.visibility = VISIBLE
+        requestLayout()
     }
 
     // ---------------------------------------------------------------- build
 
-    private fun buildLeft(): View = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
+    private fun buildParts() {
         artBox.background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(p.grouped) }
         clipToRounded(artBox, 18)
         art.scaleType = ImageView.ScaleType.CENTER_CROP
         artBox.addView(art, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         artBox.isClickable = true
         artBox.setOnClickListener { if (connected) onOpen() }
-        addView(artBox, LinearLayout.LayoutParams(dp(m.art), dp(m.art)))
 
         DashStyle.text(title, T.title, m.title, p.label)
-        oneLine(title); title.gravity = Gravity.CENTER
-        addView(title, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (m === DashTokens.Regular) 24 else 16) })
+        oneLine(title)
         DashStyle.text(artist, T.artist, m.artist, p.label2)
-        oneLine(artist); artist.gravity = Gravity.CENTER
-        addView(artist, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
+        oneLine(artist)
 
-        val controls = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        controls.orientation = LinearLayout.HORIZONTAL
+        controls.gravity = Gravity.CENTER_VERTICAL
         softButton(prevBtn, R.drawable.ic_dash_skip_previous_fill, R.string.dash_prev) { key(KeyEvent.KEYCODE_MEDIA_PREVIOUS) }
         softButton(nextBtn, R.drawable.ic_dash_skip_next_fill, R.string.dash_next) { key(KeyEvent.KEYCODE_MEDIA_NEXT) }
         playBtn.background = DashStyle.pill(context, p.accent)
@@ -124,29 +183,16 @@ class NowPlayingCard(
         controls.addView(prevBtn, LinearLayout.LayoutParams(dp(m.button), dp(m.button)))
         controls.addView(playBtn, LinearLayout.LayoutParams(dp(m.play), dp(m.play)).apply { leftMargin = gap; rightMargin = gap })
         controls.addView(nextBtn, LinearLayout.LayoutParams(dp(m.button), dp(m.button)))
-        addView(controls, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(if (m === DashTokens.Regular) 24 else 16) })
-    }
 
-    private fun buildRight(): View = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
         DashStyle.text(source, T.captionStrong, 15, p.label2)
         oneLine(source)
-        addView(source)
 
         lyricBox.orientation = LinearLayout.VERTICAL
         lyricBox.gravity = Gravity.CENTER_VERTICAL
-        DashStyle.text(lyricPrev, T.lyricContext, m.lyricCtx, p.label2, m.lyricCtxLineHeight)
-        DashStyle.text(lyricNow, T.lyric, m.lyric, p.label)
         DashStyle.text(lyricNext, T.lyricContext, m.lyricCtx, p.label2, m.lyricCtxLineHeight)
-        oneLine(lyricPrev); oneLine(lyricNext)
-        lyricNow.maxLines = 3
-        // Long lines shrink rather than cut: largest size that fits three lines.
-        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(lyricNow, 16, m.lyric, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        val g = dp(m.lyricGap)
-        lyricBox.addView(lyricPrev, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        lyricBox.addView(lyricNow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, lyricMaxH()).apply { topMargin = g; bottomMargin = g })
-        lyricBox.addView(lyricNext, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        lyricNow.gravity = Gravity.CENTER_VERTICAL
+        oneLine(lyricNext)
+        lyricBox.addView(lyricNow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, lyricMaxH()))
+        lyricBox.addView(lyricNext, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(m.lyricGap) })
 
         emptyBox.orientation = LinearLayout.VERTICAL
         emptyBox.gravity = Gravity.CENTER
@@ -160,20 +206,16 @@ class NowPlayingCard(
         emptyBox.addView(emptyTitle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         emptyBox.addView(emptyBody, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
 
-        val middle = FrameLayout(context)
         middle.addView(lyricBox, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER_VERTICAL })
         middle.addView(emptyBox, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.CENTER })
         middle.clipChildren = true
         middle.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob -> if (b - t != ob - ot) post { fitMiddle(b - t) } }
-        addView(middle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        addView(scrub, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(16)).apply { topMargin = dp(if (m === DashTokens.Regular) 20 else 12) })
-        val times = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        times.orientation = LinearLayout.HORIZONTAL
         DashStyle.text(timeNow, T.scrubTime, 15, p.label2)
         DashStyle.text(timeLeft, T.scrubTime, 15, p.label2)
         times.addView(timeNow, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         times.addView(timeLeft)
-        addView(times, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
     }
 
     // ---------------------------------------------------------------- data
@@ -232,11 +274,14 @@ class NowPlayingCard(
         when (val st = LyricsRepository.state.value) {
             is LyricsState.Found -> if (st.isSynced) {
                 val lines = st.lines
-                val idx = LrcParser.indexAt(lines, posMs - settings.lyricsOffsetMs)
-                fun at(i: Int) = lines.getOrNull(i)?.text.orEmpty()
-                setIfChanged(lyricPrev, at(idx - 1))
-                setIfChanged(lyricNow, at(idx).ifBlank { "♪" })
-                setIfChanged(lyricNext, at(idx + 1))
+                val at = posMs - settings.lyricsOffsetMs
+                val idx = LrcParser.indexAt(lines, at)
+                fun text(i: Int) = lines.getOrNull(i)?.text.orEmpty()
+                lyricNow.setText(text(idx).ifBlank { "♪" })
+                lyricNow.fraction = lines.getOrNull(idx)?.let {
+                    KaraokeTiming.fraction(at, it.timeMs, lines.getOrNull(idx + 1)?.timeMs)
+                } ?: 0f
+                setIfChanged(lyricNext, text(idx + 1))
                 lyricBox.visibility = VISIBLE
                 emptyBox.visibility = GONE
             } else {
@@ -250,25 +295,20 @@ class NowPlayingCard(
         }
     }
 
-    /** Three lines of the current lyric at full size. */
-    private fun lyricMaxH() = sp(m.lyric * 1.18f * 3) + dp(4)
+    /** Three lines of the current lyric at the largest size. */
+    private fun lyricMaxH() = sp((m.lyric + 4) * 1.2f * 3) + dp(4)
 
     /**
-     * Short screens: the current lyric gets the room the context lines leave (it shrinks to fit),
-     * the context lines go first when even that is too little, and the empty-state note hides.
+     * The current line gets the room the next line leaves (it shrinks to fit); the next line goes
+     * first when even that is too little, and the empty-state note hides.
      */
     private fun fitMiddle(h: Int) {
         if (h <= 0) return
-        val ctx = sp(m.lyricCtxLineHeight.toFloat())
-        val g = dp(m.lyricGap)
-        val withCtx = h - 2 * ctx - 2 * g
-        val showCtx = withCtx >= sp(m.lyric * 1.18f)
-        lyricPrev.visibility = if (showCtx) VISIBLE else GONE
-        lyricNext.visibility = if (showCtx) VISIBLE else GONE
+        val next = sp(m.lyricCtxLineHeight.toFloat()) + dp(m.lyricGap)
+        val showNext = h - next >= sp(m.lyric * 1.2f)
+        lyricNext.visibility = if (showNext) VISIBLE else GONE
         val lp = lyricNow.layoutParams as LinearLayout.LayoutParams
-        lp.height = minOf(lyricMaxH(), if (showCtx) withCtx else h)
-        lp.topMargin = if (showCtx) g else 0
-        lp.bottomMargin = if (showCtx) g else 0
+        lp.height = minOf(lyricMaxH(), if (showNext) h - next else h)
         lyricNow.layoutParams = lp
         note.visibility = if (h >= sp(40f) + dp(8) + sp(m.lyric * 1.18f) + sp(m.body * 1.35f * 2)) VISIBLE else GONE
     }
@@ -301,7 +341,7 @@ class NowPlayingCard(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Art is the first thing to give up height on short screens.
         val h = MeasureSpec.getSize(heightMeasureSpec)
-        if (h > 0) {
+        if (h > 0 && stacked == false) {
             val inner = h - 2 * dp(m.heroPad)
             val gaps = dp(if (m === DashTokens.Regular) 48 else 32) + dp(2)
             val text = sp(m.title * 1.2f) + sp(m.artist * 1.3f)
