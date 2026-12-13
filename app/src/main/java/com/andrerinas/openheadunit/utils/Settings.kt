@@ -2218,12 +2218,12 @@ class Settings(private val context: Context) {
         get() = HomePagesPolicy.decode(prefs.getString("home-widget-pages", "") ?: "")
         set(value) { prefs.edit().putString("home-widget-pages", HomePagesPolicy.encode(value)).apply() }
 
-    /** The app widget host every bound widget names. 0 until the first widget is added. */
     /** Drivxfnx: the Google Maps widget bound for the dashboard's map card, or -1. Device-local, not backed up. */
     var dashMapWidgetId: Int
         get() = prefs.getInt("drivxfnx-dash-map-widget", -1)
         set(value) { prefs.edit().putInt("drivxfnx-dash-map-widget", value).apply() }
 
+    /** The app widget host every bound widget names. 0 until the first widget is added. */
     var homeWidgetHostId: Int
         get() = prefs.getInt("home-widget-host-id", 0)
         set(value) { prefs.edit().putInt("home-widget-host-id", value).apply() }
