@@ -120,6 +120,7 @@ class HomeFragment : Fragment() {
     private val mainViewModel: MainViewModel by activityViewModels()
 
     private lateinit var selfModeTile: View
+    private var pausedPill: View? = null
     private lateinit var usbTile: View
     private lateinit var settingsTile: View
     private lateinit var wifiTile: View
@@ -1286,6 +1287,37 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Drivxfnx: the classic home's way back from "Pause wireless" (the dashboard has its own on the
+     * Android Auto bar). A pill at the bottom, only while paused and WiFi is a chosen connection.
+     */
+    private fun syncPausedPill() {
+        val container = view as? FrameLayout ?: return
+        val ctx = context ?: return
+        val appSettings = App.provide(ctx).settings
+        val show = dashboard == null && appSettings.showsWifi() && appSettings.wirelessPaused
+        if (!show) {
+            pausedPill?.let { container.removeView(it) }
+            pausedPill = null
+            return
+        }
+        if (pausedPill != null) return
+        val density = ctx.resources.displayMetrics.density
+        val pill = com.google.android.material.button.MaterialButton(ctx).apply {
+            text = "${getString(R.string.dash_aa_paused)} · ${getString(R.string.dash_aa_resume)}"
+            isAllCaps = false
+            setOnClickListener {
+                com.andrerinas.openheadunit.main.dash.WirelessPause.set(ctx, false)
+                syncPausedPill()
+            }
+        }
+        container.addView(pill, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL,
+        ).apply { bottomMargin = (24 * density).toInt() })
+        pausedPill = pill
+    }
+
     private fun loadDashboardFavorites() {
         val d = dashboard ?: return
         val ctx = requireContext().applicationContext
@@ -2389,6 +2421,7 @@ class HomeFragment : Fragment() {
         super.onResume()
         AppLog.i("HomeFragment: onResume. isConnected=${commManager.isConnected}")
         syncDashboard()
+        syncPausedPill()
         val root = requireView()
         val homeSettings = App.provide(requireContext()).settings
         // Drivxfnx: Self Mode is hidden unless Settings → Wireless → "Advanced / experimental" is on.
@@ -2680,6 +2713,7 @@ class HomeFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         dashboardBack.remove()
+        pausedPill = null
         noticesLayoutListener?.let { activity?.findViewById<View>(R.id.status_notices)?.removeOnLayoutChangeListener(it) }
         noticesLayoutListener = null
         // The next view builds its widgets again; the host must not keep this one's alive.

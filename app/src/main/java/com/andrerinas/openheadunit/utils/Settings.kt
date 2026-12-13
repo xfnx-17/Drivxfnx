@@ -57,6 +57,7 @@ import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.WakePlanPolicy
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork
 import com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy
+import com.andrerinas.openheadunit.connection.wifi.WirelessPausePolicy
 
 class Settings(private val context: Context) {
 
@@ -2466,6 +2467,8 @@ class Settings(private val context: Context) {
         const val KEY_STASH_SERVER_NETWORK = "drivxfnx-stash-server-network"
         const val KEY_STASH_AUTO_HOTSPOT = "drivxfnx-stash-auto-hotspot"
         const val KEY_WIRELESS_PAUSED = "drivxfnx-wireless-paused"
+        const val KEY_WIRELESS_PAUSED_BOOT = "drivxfnx-wireless-paused-boot"
+        const val KEY_WIRELESS_PAUSED_ELAPSED = "drivxfnx-wireless-paused-elapsed"
         const val LYRICS_MODE_OFF = 0
         const val LYRICS_MODE_CURRENT = 1
         const val LYRICS_MODE_TWO_LINES = 2
@@ -3140,8 +3143,30 @@ class Settings(private val context: Context) {
 
     /** Drivxfnx: "Pause wireless". On, nothing wireless starts, so this unit's Wi-Fi is free for other use. */
     var wirelessPaused: Boolean
-        get() = prefs.getBoolean(KEY_WIRELESS_PAUSED, false)
-        set(value) { prefs.edit().putBoolean(KEY_WIRELESS_PAUSED, value).apply() }
+        get() {
+            if (!prefs.getBoolean(KEY_WIRELESS_PAUSED, false)) return false
+            val at = WirelessPausePolicy.Mark(
+                prefs.getInt(KEY_WIRELESS_PAUSED_BOOT, -1).takeIf { it >= 0 },
+                prefs.getLong(KEY_WIRELESS_PAUSED_ELAPSED, 0L))
+            if (WirelessPausePolicy.stillPaused(at, bootMark())) return true
+            // Rebooted since the pause: wireless is back on.
+            prefs.edit().putBoolean(KEY_WIRELESS_PAUSED, false).apply()
+            return false
+        }
+        set(value) {
+            val mark = bootMark()
+            prefs.edit().putBoolean(KEY_WIRELESS_PAUSED, value)
+                .putInt(KEY_WIRELESS_PAUSED_BOOT, mark.bootCount ?: -1)
+                .putLong(KEY_WIRELESS_PAUSED_ELAPSED, mark.elapsedMs)
+                .apply()
+        }
+
+    private fun bootMark(): WirelessPausePolicy.Mark = WirelessPausePolicy.Mark(
+        bootCount = if (Build.VERSION.SDK_INT >= 24) try {
+            android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT)
+        } catch (e: Exception) { null } else null,
+        elapsedMs = android.os.SystemClock.elapsedRealtime(),
+    )
 
     /** Headunit Server (Auto) only; see [HeadunitServerNetwork]. */
     var headunitServerNetwork: HeadunitServerNetwork

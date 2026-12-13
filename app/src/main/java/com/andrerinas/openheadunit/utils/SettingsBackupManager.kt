@@ -160,6 +160,8 @@ object SettingsBackupManager {
         Settings.KEY_STASH_SERVER_NETWORK to ValueType.INT,
         Settings.KEY_STASH_AUTO_HOTSPOT to ValueType.BOOLEAN,
         Settings.KEY_WIRELESS_PAUSED to ValueType.BOOLEAN,
+        Settings.KEY_WIRELESS_PAUSED_BOOT to ValueType.INT,
+        Settings.KEY_WIRELESS_PAUSED_ELAPSED to ValueType.LONG,
         "night-mode" to ValueType.INT,
         "night-mode-threshold-lux" to ValueType.INT,
         "night-mode-threshold-brightness" to ValueType.INT,
