@@ -529,11 +529,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             while (isActive) {
                 val wasConnected = shownAa == DashAaStatusPolicy.State.CONNECTED
                 val settings = App.provide(context).settings
+                val showsWifi = settings.showsWifi()
                 renderAa(DashAaStatusPolicy.state(
                     connected = comm.isConnected,
-                    paused = settings.wirelessPaused,
-                    phoneHotspotServer = settings.wifiConnectionMode == com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode.AUTO &&
-                        settings.headunitServerNetwork == com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork.PHONE_HOTSPOT,
+                    paused = showsWifi && settings.wirelessPaused,
+                    phoneHotspotServer = DashAaStatusPolicy.phoneHotspotServer(showsWifi, settings.wifiConnectionMode, settings.headunitServerNetwork),
                     wifiJoined = wifiJoined(),
                     stage = ConnectionStageTracker.stage.value,
                 ))

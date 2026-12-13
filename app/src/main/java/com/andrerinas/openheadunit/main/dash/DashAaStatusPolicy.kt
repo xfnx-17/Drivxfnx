@@ -1,6 +1,8 @@
 package com.andrerinas.openheadunit.main.dash
 
 import com.andrerinas.openheadunit.connection.ConnectionStage
+import com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork
+import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 
 /**
  * Drivxfnx: what the dashboard's Android Auto bar says. On Headunit Server over the phone's hotspot
@@ -11,10 +13,18 @@ object DashAaStatusPolicy {
 
     enum class State { WAITING, WAIT_HOTSPOT, START_SERVER, CONNECTING, CONNECTED, PAUSED }
 
+    /**
+     * Whether the phone-hotspot steps apply: Headunit Server (Auto) on the phone's hotspot, and only
+     * when WiFi is one of the chosen connections. A USB-only unit keeps the plain bar with its USB chip.
+     */
+    fun phoneHotspotServer(showsWifi: Boolean, mode: WifiLauncherMode, network: HeadunitServerNetwork): Boolean =
+        showsWifi && mode == WifiLauncherMode.AUTO && network == HeadunitServerNetwork.PHONE_HOTSPOT
+
     fun state(
         connected: Boolean,
+        /** "Pause wireless"; only counted when WiFi is a chosen connection. */
         paused: Boolean,
-        /** Headunit Server (Auto) on the phone's hotspot. */
+        /** See [phoneHotspotServer]. */
         phoneHotspotServer: Boolean,
         wifiJoined: Boolean,
         stage: ConnectionStage?,

@@ -23,6 +23,18 @@ class DashAaStatusPolicyTest {
         assertEquals(State.CONNECTED, hotspot(wifi = true, connected = true, paused = true))
     }
 
+    @Test fun phoneHotspotStepsOnlyWhenWifiIsChosen() {
+        val auto = com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode.AUTO
+        val phone = com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork.PHONE_HOTSPOT
+        assertEquals(false, DashAaStatusPolicy.phoneHotspotServer(showsWifi = false, mode = auto, network = phone))
+        assertEquals(true, DashAaStatusPolicy.phoneHotspotServer(showsWifi = true, mode = auto, network = phone))
+        assertEquals(false, DashAaStatusPolicy.phoneHotspotServer(true,
+            com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode.MANUAL, phone))
+        // USB-only: the plain bar with the USB chip, not "Waiting for phone hotspot".
+        assertEquals(State.WAITING, DashAaStatusPolicy.state(false, false,
+            DashAaStatusPolicy.phoneHotspotServer(false, auto, phone), wifiJoined = false, stage = null))
+    }
+
     @Test fun otherModesKeepTheOldWording() {
         fun other(stage: ConnectionStage?) = DashAaStatusPolicy.state(false, false, false, wifiJoined = false, stage = stage)
         assertEquals(State.WAITING, other(null))
