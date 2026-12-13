@@ -2268,6 +2268,7 @@
     <string name="dash_change_map">Change map widget</string>
     <string name="dash_remove_map">Remove map</string>
     <string name="map_widget">Map widget</string>
+    <string name="favorites_full_n">All %1$d favorites are taken</string>
     <string name="mfi_probe">CarPlay: Apple MFi chip probe</string>
     <string name="mfi_probe_value">Read-only check whether this unit has the chip CarPlay needs</string>
     <string name="mfi_probe_running">Looking for the Apple MFi chip…</string>

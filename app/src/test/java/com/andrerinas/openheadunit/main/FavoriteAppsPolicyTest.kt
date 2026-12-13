@@ -179,4 +179,18 @@ class FavoriteAppsPolicyTest {
         // The dashboard rail shows all slots, so there it goes into slot 5.
         assertEquals(app("x"), FavoriteAppsPolicy.add(classicFull, app("x"))!![4])
     }
+
+    @Test
+    fun `a favorite in a hidden slot moves into a visible one on the classic home`() {
+        val slots = padded(app("a"), FavoriteTarget.Empty, app("c"), app("d"), app("e"), app("x"))
+        val updated = FavoriteAppsPolicy.add(slots, app("x"), FavoriteAppsPolicy.CLASSIC_SLOTS)!!
+        assertEquals(app("x"), updated[1])
+        assertEquals(FavoriteTarget.Empty, updated[5])
+    }
+
+    @Test
+    fun `a favorite in a hidden slot with the visible ones full says full`() {
+        val slots = padded(app("a"), app("b"), app("c"), app("d"), app("x"))
+        assertEquals(null, FavoriteAppsPolicy.add(slots, app("x"), FavoriteAppsPolicy.CLASSIC_SLOTS))
+    }
 }

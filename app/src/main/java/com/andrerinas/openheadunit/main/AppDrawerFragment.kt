@@ -422,7 +422,7 @@ class AppDrawerFragment : DialogFragment() {
                 val visible = if (settings.homeDashboard) FavoriteAppsPolicy.SLOT_COUNT else FavoriteAppsPolicy.CLASSIC_SLOTS
                 val updated = FavoriteAppsPolicy.add(settings.homeFavoriteApps, item.favoriteTarget(), visible)
                 if (updated == null) {
-                    ToastUtils.showToast(requireContext(), R.string.home_favorites_full, Toast.LENGTH_LONG)
+                    ToastUtils.showToast(requireContext(), getString(R.string.favorites_full_n, visible), Toast.LENGTH_LONG)
                 } else {
                     settings.homeFavoriteApps = updated
                 }

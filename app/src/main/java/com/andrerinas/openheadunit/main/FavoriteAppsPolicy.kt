@@ -121,9 +121,12 @@ object FavoriteAppsPolicy {
      * @param visible how many slots the home on screen shows: [CLASSIC_SLOTS] for the classic home,
      *   [SLOT_COUNT] for the dashboard rail. A favorite never goes into a slot the user can't see.
      * @return the slots with [target] in the first free visible one, or null when those are taken.
+     *   A target already in a visible slot stays; one in a hidden slot moves into a visible one.
      */
     fun add(slots: List<FavoriteTarget>, target: FavoriteTarget, visible: Int = SLOT_COUNT): List<FavoriteTarget>? {
-        if (target == FavoriteTarget.Empty || target in slots) return slots
+        if (target == FavoriteTarget.Empty) return slots
+        val at = slots.indexOf(target)
+        if (at in 0 until visible) return slots
         val free = slots.take(visible).indexOf(FavoriteTarget.Empty)
         return if (free < 0) null else place(slots, free, target)
     }
