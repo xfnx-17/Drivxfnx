@@ -1,6 +1,6 @@
 # Code Index (Drivxfnx's own code)
 
-*Last updated: 2026-12-13 (v0.2.2-test)*
+*Last updated: 2026-12-13 (v0.2.5-test)*
 *Scope: see `.claude/skills/code-deduplication/SKILL.md`. Upstream Open Headunit code is not indexed.*
 
 Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
@@ -12,8 +12,8 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | Lyrics lookup and timing | 13 | lyrics/LrclibClient.kt, LyricsRepository.kt, LrcParser.kt, PlaybackClock.kt, LyricsMatchPolicy.kt, LyricsFailure.kt |
 | Network choice (internet for lyrics/weather) | 6 | lyrics/LyricsNetworkPolicy.kt, lyrics/LyricsNetworks.kt |
 | Lyrics on screen | 4 | lyrics/LyricsStripView.kt, lyrics/LyricsTextFit.kt |
-| Dashboard data sources | 13 | main/dash/*Repository.kt, DashNavigation.kt, Weather.kt |
-| Dashboard views and style | 14 | main/dash/DashboardView.kt, NowPlayingCard.kt, SideColumn.kt, QuickSheet.kt, DashStyle.kt, DashTokens.kt |
+| Dashboard data sources | 10 | main/dash/*Repository.kt, DashNavigation.kt, Weather.kt |
+| Dashboard views and style | 22 | main/dash/DashboardView.kt, NowPlayingCard.kt, KaraokeLine.kt, DashMapCard.kt, QuickSheet.kt, DashStyle.kt, DashTokens.kt |
 | Wireless (basic path, pause, bar status) | 12 | connection/wifi/BasicWirelessPolicy.kt, WirelessPausePolicy.kt, main/dash/WirelessPause.kt, main/dash/DashAaStatusPolicy.kt, main/SettingsPendingCopy.kt, utils/Settings.kt |
 | Drivxfnx settings | 11 | utils/Settings.kt |
 | Device state (radios, settings screens) | 4 | utils/DeviceStatus.kt |
@@ -65,8 +65,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 |----------|----------|-----------|--------|
 | `NowPlayingRepository.init()` / `song` | main/dash/NowPlayingRepository.kt:41,36 | Last/now playing song (persisted with art) | `(context)` |
 | `NowPlayingRepository.onMetadata()` / `onPlaying()` / `onDisconnected()` | main/dash/NowPlayingRepository.kt:68,77,83 | Fed from AapService | — |
-| `DashNavigation.publish()` / `nav` / `progress()` | main/dash/DashNavigation.kt:30,28,42 | Current turn-by-turn state and trip progress | `(nav?)` |
-| `DriveRepository.start()` / `stop()` / `tick()` / `drive` | main/dash/DriveRepository.kt:61,80,88,43 | GPS speed, parked/moving, trip time/distance | `(context)` |
+| `DriveRepository.start()` / `stop()` / `tick()` / `drive` | main/dash/DriveRepository.kt | GPS speed and parked/moving (for the map chip) | `(context)` |
 | `WeatherRepository.start()` / `stop()` / `weather` | main/dash/WeatherRepository.kt:47,61,43 | Open-Meteo weather for current location | `(context)` |
 | `OpenMeteo.url()` / `parse()` / `icon()` / `iconTint()` | main/dash/Weather.kt:27,34,67,79 | Open-Meteo request/parse; weather code → icon | — |
 
@@ -76,10 +75,21 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 |----------|----------|-----------|--------|
 | `DashboardView` + `Hooks` | main/dash/DashboardView.kt:47-59 | Home: rail, band, now playing, side column, AA bar | view |
 | `DashboardView.setFavorites()` / `onBack()` | main/dash/DashboardView.kt:158,134 | Rail favorites; Back closes sheet/edit mode | — |
-| `NowPlayingCard.setSong()` / `tick()` | main/dash/NowPlayingCard.kt:181,188 | Now-playing card with lyrics and controls | — |
-| `SideColumn.setNav()` / `setDrive()` | main/dash/SideColumn.kt:181,182 | Speed gauge / turn card / trip card | — |
+| `NowPlayingCard.setSong()` / `tick()` | main/dash/NowPlayingCard.kt | Now-playing card: karaoke current line + next dimmed; stacks below 720 dp wide | — |
+| `KaraokeLine.setText()` / `fraction` | main/dash/KaraokeLine.kt:38,32 | Current lyric line, largest size that fits, sung part bright | view |
+| `KaraokeTiming.fraction()` / `sungChars()` / `fillSpan()` | main/dash/KaraokeLine.kt | Pure: how much of a line is sung; bright span (right-to-left lines fill from the right) | — |
+| `DashMapCard` / `setDrive()` | main/dash/DashMapCard.kt:23,62 | Map card hosting the Google Maps widget + Parked/speed chip | view |
+| `DashMapPolicy.layout()` / `offerAdd()` / `isStale()` / `preferMap()` | main/dash/DashMapPolicy.kt | Pure: split vs full row, "Add map" (also when the widget failed to draw), release a widget whose app is gone, Traffic first | — |
+| `HomeWidgetHostView.onDrawError` | main/HomeWidgetHostView.kt | Called when a hosted widget fails to draw | — |
+| `NowPlayingCard.StackedFit.plan()` | main/dash/NowPlayingCard.kt | Pure: short stacked card keeps a lyric line + controls (art, next line, times give way) | — |
+| `DashboardView.reloadMap()` | main/dash/DashboardView.kt:499 | Rebuild the middle row after the map widget changes | `()` |
+| `DashboardView.greetingFor()` | main/dash/DashboardView.kt:73 | Pure: greeting from the local hour | `(hour)` |
+| `DashStatusPolicy.wifi()` / `onOff()` / `touchTargetPx()` | main/dash/DashStatusPolicy.kt:11,18,21 | Pure: status pill icon look, touch target size | — |
+| Map widget pick/bind/place (`DASH_MAP_SLOT`) | main/HomeFragment.kt:1366,3553 | "Add map" flow, reuses the home widget bind/configure flow | — |
+| `HomeWidgets.view(themeRes)` + `FreshThemeContext` | main/HomeWidgets.kt:126,68 | Widget view; map widget inflated on a plain app context (no AppCompat factory) | `(context, id, themeRes)` |
 | `QuickSheet.open()` / `close()` / `isOpen` | main/dash/QuickSheet.kt:117,127,133 | Quick settings: night, Wi-Fi, BT, pause, brightness | — |
 | `DashStyle.text()` / `typeface()` / `glass()` / `card()` / `pill()` / `dp()` / `sp()` | main/dash/DashStyle.kt:44,36,65,86,92,98,108 | Shared text styling and drawables | — |
+| `DashStyle.clipToRounded()` | main/dash/DashStyle.kt | Rounded-corner clip for cards and art | `(view, radiusDp)` |
 | `DashStyle.tinted()` / `tint()` | main/dash/DashStyle.kt:101,105 | Tinted drawable (resource or drawable); every dash view uses these | `(context, res, color)` / `(d, color)` |
 | `DashTokens.palette()` / `metrics()` / `rgba()` / `hex()` | main/dash/DashTokens.kt:64,111,17,20 | Day/Night palette, Regular/Compact metrics | — |
 | `FavoriteAppsPolicy.move()` | main/FavoriteAppsPolicy.kt:121 | Reorder favorite slots | `(slots, from, to)` |
@@ -110,6 +120,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `lyricsMode` / `lyricsPosition` / `lyricsOffsetMs` / `lyricsDrag` | utils/Settings.kt:306,311,316,324 | Lyrics display settings |
 | `advancedExperimental` | utils/Settings.kt:3102 | Show Native/Helper/own hotspot/Self Mode |
 | `wirelessPaused` | utils/Settings.kt:3145 | Pause wireless (cleared after a reboot) |
+| `dashMapWidgetId` | utils/Settings.kt:2223 | Bound Google Maps widget for the map card (device-local, not backed up) |
 | Backup registration | utils/SettingsBackupManager.kt | Every new key must be registered here |
 
 ## Device state (radios, settings screens)
