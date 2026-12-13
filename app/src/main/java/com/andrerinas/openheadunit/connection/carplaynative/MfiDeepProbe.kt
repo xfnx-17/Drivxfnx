@@ -18,6 +18,8 @@ object MfiDeepProbe {
     private const val RETRY_MS = 15L
     private val running = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    val isRunning: Boolean get() = running.get()
+
     /** Null when a probe is already running. */
     fun run(): MfiProbePolicy.Result? {
         if (!running.compareAndSet(false, true)) return null
@@ -32,11 +34,14 @@ object MfiDeepProbe {
         if (!MfiI2cNative.loaded) return MfiProbePolicy.Result(emptyList(), MfiProbePolicy.Verdict.NO_HELPER)
         val buses = File("/dev").list()?.filter { Regex("i2c-[0-9]+").matches(it) }?.sorted().orEmpty()
         val answers = mutableListOf<MfiProbePolicy.Answer>()
+        // Fail closed: if this app can't see which addresses a kernel driver owns, read nothing.
+        val sysfsVisible = File(SYSFS_DEVICES).list() != null
+        if (!sysfsVisible) AppLog.i("MfiProbe: $SYSFS_DEVICES is not readable here; no address is read")
         for (bus in buses) {
             val path = "/dev/$bus"
             val busNumber = bus.removePrefix("i2c-")
             for (addr in ADDRESSES) {
-                val owner = driverOf(busNumber, addr)
+                val owner = if (sysfsVisible) driverOf(busNumber, addr) else MfiProbePolicy.OWNER_UNKNOWN
                 val a = if (owner != null) {
                     MfiProbePolicy.Answer(path, addr, null, 0, owner)
                 } else {
@@ -60,9 +65,11 @@ object MfiDeepProbe {
         return MfiProbePolicy.Result(answers, verdict)
     }
 
+    private const val SYSFS_DEVICES = "/sys/bus/i2c/devices"
+
     /** The kernel driver bound to [addr] on bus [bus], or null when none is. */
     private fun driverOf(bus: String, addr: Int): String? {
-        val dev = File("/sys/bus/i2c/devices/$bus-%04x".format(addr))
+        val dev = File("$SYSFS_DEVICES/$bus-%04x".format(addr))
         if (!dev.exists()) return null
         val driver = File(dev, "driver")
         if (!driver.exists()) return null
@@ -75,6 +82,9 @@ object MfiProbePolicy {
 
     /** [owner] is the kernel driver that owns the address; then it was not read. */
     class Answer(val bus: String, val address: Int, val bytes: ByteArray?, val errno: Int, val owner: String? = null)
+
+    /** [Answer.owner] when the unit hides which driver owns what: not read, to be safe. */
+    const val OWNER_UNKNOWN = "unknown (driver list not readable)"
 
     enum class Verdict {
         /** Apple's device version and protocol bytes: native CarPlay could use this chip. */
@@ -110,11 +120,27 @@ object MfiProbePolicy {
         else -> Verdict.NO_CHIP
     }
 
-    fun describe(a: Answer): String {
+    /** Counts for the "no access" message: buses an app couldn't open, and all buses tried. */
+    fun accessCounts(answers: List<Answer>, accessError: (Int) -> Boolean = ::isAccessError): Pair<Int, Int> {
+        val byBus = answers.groupBy { it.bus }
+        return byBus.count { (_, list) -> list.any { accessError(it.errno) } } to byBus.size
+    }
+
+    fun describe(a: Answer, errnoName: (Int) -> String = ::errnoName): String {
         val where = "${a.bus} @0x${a.address.toString(16)}"
         a.owner?.let { return "$where: owned by kernel driver '$it', not read" }
-        val b = a.bytes ?: return "$where: no answer (errno ${a.errno})"
+        val b = a.bytes ?: return "$where: no answer (errno ${a.errno} ${errnoName(a.errno)})"
         val hex = b.joinToString(" ") { "%02x".format(it.toInt() and 0xff) }
         return "$where: answered [$hex]${if (looksApple(b)) " - looks like an Apple MFi chip" else ""}"
+    }
+
+    /** Linux EREMOTEIO (not in OsConstants): the I2C adapter got no acknowledge. */
+    private const val EREMOTEIO = 121
+
+    /** Name and meaning of an errno for the log (Android's names; "nothing answered" for NACKs). */
+    fun errnoName(errno: Int): String {
+        val name = try { OsConstants.errnoName(errno) ?: "" } catch (e: Throwable) { "" }
+        val nack = try { errno == OsConstants.ENXIO || errno == EREMOTEIO } catch (e: Throwable) { false }
+        return if (nack) "$name, nothing answered" else name
     }
 }

@@ -38,11 +38,24 @@ class MfiProbePolicyTest {
     @Test fun aDriverOwnedAddressIsNotReadAndReportedAsOwned() {
         val owned = Answer("/dev/i2c-1", 0x11, null, 0, owner = "mfi_cp")
         assertEquals(Verdict.OWNED_BY_DRIVER, verdict(2, Answer("/dev/i2c-0", 0x10, null, 6), owned))
-        assertTrue(MfiProbePolicy.describe(owned).contains("owned by kernel driver 'mfi_cp'"))
+        assertTrue(MfiProbePolicy.describe(owned, errnoName = { "" }).contains("owned by kernel driver 'mfi_cp'"))
     }
 
     @Test fun describeShowsTheBytes() {
-        assertTrue(MfiProbePolicy.describe(Answer("/dev/i2c-0", 0x11, bytes(0x07, 1, 3), 0)).contains("Apple MFi"))
-        assertTrue(MfiProbePolicy.describe(Answer("/dev/i2c-0", 0x10, null, 6)).contains("errno 6"))
+        assertTrue(MfiProbePolicy.describe(Answer("/dev/i2c-0", 0x11, bytes(0x07, 1, 3), 0), errnoName = { "" }).contains("Apple MFi"))
+        assertTrue(MfiProbePolicy.describe(Answer("/dev/i2c-0", 0x10, null, 6), errnoName = { "ENXIO" }).contains("errno 6"))
+    }
+
+    @Test fun whenDriverOwnershipCannotBeSeenNothingIsReadAndItIsReportedAsOwned() {
+        val unknown = Answer("/dev/i2c-0", 0x10, null, 0, owner = MfiProbePolicy.OWNER_UNKNOWN)
+        assertEquals(Verdict.OWNED_BY_DRIVER, verdict(1, unknown))
+        assertTrue(MfiProbePolicy.describe(unknown, errnoName = { "" }).contains("not read"))
+    }
+
+    @Test fun accessCountsAreByBus() {
+        val answers = listOf(
+            Answer("/dev/i2c-0", 0x10, null, 13), Answer("/dev/i2c-0", 0x11, null, 13),
+            Answer("/dev/i2c-1", 0x10, null, 6), Answer("/dev/i2c-1", 0x11, null, 6))
+        assertEquals(1 to 2, MfiProbePolicy.accessCounts(answers, access))
     }
 }

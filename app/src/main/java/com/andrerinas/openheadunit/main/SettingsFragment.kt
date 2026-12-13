@@ -645,13 +645,19 @@ class SettingsFragment : Fragment() {
     /** Drivxfnx: Settings → Debug → CarPlay chip probe, run off the main thread. */
     private fun runMfiProbe() {
         val ctx = requireContext()
+        if (com.andrerinas.openheadunit.connection.carplaynative.MfiDeepProbe.isRunning) {
+            ToastUtils.showToast(ctx, getString(R.string.mfi_probe_already_running), Toast.LENGTH_SHORT, force = true)
+            return
+        }
         ToastUtils.showToast(ctx, getString(R.string.mfi_probe_running), Toast.LENGTH_SHORT, force = true)
         viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 com.andrerinas.openheadunit.connection.carplaynative.MfiDeepProbe.run()
             }
             if (!isAdded || result == null) return@launch
-            val head = getString(when (result.verdict) {
+            val (blocked, total) = com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.accessCounts(result.answers)
+            val head = if (result.verdict == com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_ACCESS)
+                getString(R.string.mfi_probe_no_access_n, blocked, total) else getString(when (result.verdict) {
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.APPLE_CHIP -> R.string.mfi_probe_apple
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.UNKNOWN_DEVICE -> R.string.mfi_probe_unknown
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_ACCESS -> R.string.mfi_probe_no_access

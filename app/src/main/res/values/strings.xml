@@ -2275,6 +2275,8 @@
     <string name="mfi_probe_unknown">A device answers where the Apple chip would be, but not with the Apple signature. Send me the exported log.</string>
     <string name="mfi_probe_no_access">The I2C buses cannot be read by an app on this unit (needs root or a system app). The chip cannot be checked or used.</string>
     <string name="mfi_probe_owned">A system driver already uses the address where the Apple chip would be. It may be the chip, but an app cannot check it safely, so it was not read. Send me the exported log.</string>
+    <string name="mfi_probe_already_running">The chip probe is already running</string>
+    <string name="mfi_probe_no_access_n">%1$d of %2$d I2C buses cannot be opened by an app (needs root or a system app). Nothing answered at the Apple chip address on the others. The chip cannot be fully checked from here.</string>
     <string name="mfi_probe_no_chip">No Apple MFi chip answers on this unit. Native CarPlay cannot sign the challenge from the iPhone: CarPlay needs ZLink (or a CarPlay USB dongle).</string>
     <string name="mfi_probe_no_buses">This unit has no I2C buses an app can see. Native CarPlay is not possible here.</string>
     <string name="mfi_probe_no_helper">The helper library did not load on this unit.</string>
