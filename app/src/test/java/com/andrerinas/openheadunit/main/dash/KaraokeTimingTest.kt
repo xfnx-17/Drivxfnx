@@ -25,4 +25,17 @@ class KaraokeTimingTest {
         assertEquals(5, KaraokeTiming.sungChars(10, 0.5f))
         assertEquals(10, KaraokeTiming.sungChars(10, 2f))
     }
+
+    @Test fun leftToRightFillsFromTheLeft() {
+        assertEquals(10f to 60f, KaraokeTiming.fillSpan(lineLeft = 10f, lineRight = 200f, sungX = 60f, rtl = false))
+    }
+
+    @Test fun rightToLeftFillsFromTheRight() {
+        assertEquals(150f to 300f, KaraokeTiming.fillSpan(lineLeft = 40f, lineRight = 300f, sungX = 150f, rtl = true))
+    }
+
+    @Test fun aSungLineIsBrightEdgeToEdge() {
+        assertEquals(40f to 300f, KaraokeTiming.fillSpan(40f, 300f, sungX = null, rtl = true))
+        assertEquals(40f to 300f, KaraokeTiming.fillSpan(40f, 300f, sungX = null, rtl = false))
+    }
 }

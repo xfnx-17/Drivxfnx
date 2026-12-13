@@ -75,9 +75,12 @@ class KaraokeLine(
                 val start = l.getLineStart(i)
                 val end = l.getLineEnd(i)
                 if (sung <= start) break
-                val right = if (sung >= end) l.getLineRight(i) else l.getPrimaryHorizontal(sung)
+                val rtl = l.getParagraphDirection(i) == Layout.DIR_RIGHT_TO_LEFT
+                val (from, to) = KaraokeTiming.fillSpan(
+                    lineLeft = l.getLineLeft(i), lineRight = l.getLineRight(i),
+                    sungX = if (sung >= end) null else l.getPrimaryHorizontal(sung), rtl = rtl)
                 canvas.save()
-                canvas.clipRect(0f, l.getLineTop(i).toFloat(), right, l.getLineBottom(i).toFloat())
+                canvas.clipRect(from, l.getLineTop(i).toFloat(), to, l.getLineBottom(i).toFloat())
                 l.draw(canvas)
                 canvas.restore()
             }
@@ -99,4 +102,15 @@ object KaraokeTiming {
     }
 
     fun sungChars(length: Int, fraction: Float): Int = Math.round(length * fraction.coerceIn(0f, 1f))
+
+    /**
+     * The horizontal span of a line to draw bright. [sungX] is where the sung part ends on this
+     * line, or null when the whole line is sung. Left-to-right lines fill from the left edge,
+     * right-to-left lines (Arabic, Hebrew) from the right edge.
+     */
+    fun fillSpan(lineLeft: Float, lineRight: Float, sungX: Float?, rtl: Boolean): Pair<Float, Float> = when {
+        sungX == null -> lineLeft to lineRight
+        rtl -> sungX to lineRight
+        else -> lineLeft to sungX
+    }
 }
