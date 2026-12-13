@@ -34,4 +34,10 @@ class DashMapPolicyTest {
             "com.google.android.apps.gmm.widget.traffic.TrafficWidgetProvider"))
         assertEquals("com.google.android.apps.gmm.widget.traffic.TrafficWidgetProvider", order.first())
     }
+
+    @Test fun aWidgetWhoseProviderIsGoneIsReleased() {
+        assertTrue(DashMapPolicy.isStale(storedId = 7, alive = false))
+        assertFalse(DashMapPolicy.isStale(storedId = 7, alive = true))
+        assertFalse(DashMapPolicy.isStale(storedId = -1, alive = false))
+    }
 }

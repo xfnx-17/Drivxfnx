@@ -492,9 +492,18 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** The bound Google Maps widget, if it still exists. */
     private fun boundMapWidget(): Int? {
-        val id = App.provide(context).settings.dashMapWidgetId
+        val settings = App.provide(context).settings
+        val id = settings.dashMapWidgetId
         if (id < 0) return null
-        return id.takeIf { com.andrerinas.openheadunit.main.HomeWidgets.isAlive(context, it) }
+        val alive = com.andrerinas.openheadunit.main.HomeWidgets.isAlive(context, id)
+        if (DashMapPolicy.isStale(id, alive)) {
+            // Google Maps (or its widget) is gone: free the id so it doesn't stay allocated.
+            com.andrerinas.openheadunit.main.HomeWidgets.forget(context, id)
+            settings.dashMapWidgetId = -1
+            AppLog.i("Dashboard: Google Maps widget $id is gone; released it")
+            return null
+        }
+        return id
     }
 
     /** Split or full-width middle row, from [DashMapPolicy]; call after the widget changes. */

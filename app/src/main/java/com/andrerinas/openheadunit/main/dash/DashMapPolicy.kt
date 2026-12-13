@@ -28,6 +28,9 @@ object DashMapPolicy {
     fun offerAdd(widgetsSupported: Boolean, mapsAppInstalled: Boolean, mapsWidgets: Int, widgetWorking: Boolean): Boolean =
         widgetsSupported && mapsAppInstalled && mapsWidgets > 0 && !widgetWorking
 
+    /** A stored widget id whose provider is gone (Google Maps uninstalled): release it and forget it. */
+    fun isStale(storedId: Int, alive: Boolean): Boolean = storedId >= 0 && !alive
+
     /** Order Google Maps' widgets so the map-showing one (Traffic) comes first. */
     fun preferMap(providerClassNames: List<String>): List<String> =
         providerClassNames.sortedBy { if (it.contains("traffic", ignoreCase = true)) 0 else 1 }
