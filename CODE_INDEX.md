@@ -1,6 +1,6 @@
 # Code Index (Drivxfnx's own code)
 
-*Last updated: 2026-12-14 (v0.2.6-test)*
+*Last updated: 2026-12-14 (v0.2.7-test)*
 *Scope: see `.claude/skills/code-deduplication/SKILL.md`. Upstream Open Headunit code is not indexed.*
 
 Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
@@ -80,9 +80,9 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `KaraokeTiming.fraction()` / `sungChars()` / `fillSpan()` | main/dash/KaraokeLine.kt | Pure: how much of a line is sung; bright span (right-to-left lines fill from the right) | — |
 | `DashMapCard` / `setDrive()` | main/dash/DashMapCard.kt:23,62 | Map card hosting the Google Maps widget + Parked/speed chip | view |
 | `DashMapPolicy.layout()` / `offerAdd()` / `isStale()` / `preferMap()` | main/dash/DashMapPolicy.kt | Pure: split vs full row, "Add map" (also when the widget failed to draw), release a widget whose app is gone, Traffic first | — |
-| `MapWidgetStatus.read()` / `reasonText()` / `MAPS_PACKAGE` | main/dash/MapWidgetStatus.kt:29,50,16 | One lookup (Maps installed, Play services, Maps widgets, bound id, reason), logged every call | `(context, why)` |
-| `MapWidgetRequest.pending` | main/dash/MapWidgetStatus.kt:60 | Settings asks the home screen to run the widget picker | — |
-| `DashMapPolicy.unavailable()` | main/dash/DashMapPolicy.kt:38 | Pure: first blocker (old Android, no Maps, no Play services, no widgets, bind refused) | — |
+| `MapWidgetStatus.read()` / `reasonText()` / `remove()` / `MAPS_PACKAGE` | main/dash/MapWidgetStatus.kt | One cheap lookup (Maps installed, Maps widget providers, bound id, reason; Play services only logged); shared unbind | `(context, why, log)` |
+| `MapWidgetRequest.request()` / `take()` | main/dash/MapWidgetStatus.kt | Settings asks the home to run the picker; honoured within 15 s on the dashboard only | `(nowMs[, dashboardShown])` |
+| `DashMapPolicy.unavailable()` | main/dash/DashMapPolicy.kt | Pure: first blocker (old Android, no Maps, no widgets, bind refused) | — |
 | Settings → Map widget (`mapWidgetSummary()` / `onMapWidgetClicked()`) | main/SettingsFragment.kt:674,686 | Choose…/Remove, shows the reason | — |
 | `HomeFragment.pickMapWidget()` | main/HomeFragment.kt:1710 | Map widget picker or the reason toast | — |
 | `HomeWidgetHostView.onDrawError` | main/HomeWidgetHostView.kt | Called when a hosted widget fails to draw | — |
@@ -97,7 +97,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `DashStyle.clipToRounded()` | main/dash/DashStyle.kt | Rounded-corner clip for cards and art | `(view, radiusDp)` |
 | `DashStyle.tinted()` / `tint()` | main/dash/DashStyle.kt:101,105 | Tinted drawable (resource or drawable); every dash view uses these | `(context, res, color)` / `(d, color)` |
 | `DashTokens.palette()` / `metrics()` / `rgba()` / `hex()` | main/dash/DashTokens.kt:64,111,17,20 | Day/Night palette, Regular/Compact metrics | — |
-| `FavoriteAppsPolicy.move()` / `SLOT_COUNT` (8) | main/FavoriteAppsPolicy.kt | Reorder favorite slots; rail holds 8, classic home shows 4 | `(slots, from, to)` |
+| `FavoriteAppsPolicy.move()` / `add(visible)` / `SLOT_COUNT` (8) / `CLASSIC_SLOTS` (4) | main/FavoriteAppsPolicy.kt | Reorder; add only into slots the home on screen shows | — |
 
 ## Wireless (basic path, pause, bar status)
 
@@ -142,8 +142,8 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 
 | Function | Location | Does what | Params |
 |----------|----------|-----------|--------|
-| `MfiDeepProbe.run()` | connection/carplaynative/MfiDeepProbe.kt:18 | Read-only I2C read at 0x10/0x11 on every /dev/i2c-N, logged | `()` |
-| `MfiProbePolicy.verdict()` / `looksApple()` / `describe()` | connection/carplaynative/MfiDeepProbe.kt:77,74,85 | Pure: Apple chip / unknown / no access / no chip | — |
+| `MfiDeepProbe.run()` | connection/carplaynative/MfiDeepProbe.kt | Read-only I2C read at 0x10/0x11 on every /dev/i2c-N, skips driver-owned addresses, one at a time; logged | `()` |
+| `MfiProbePolicy.verdict()` / `looksApple()` / `describe()` / `isAccessError()` | connection/carplaynative/MfiDeepProbe.kt | Pure: Apple chip / unknown / owned by driver / no access / no chip | — |
 | `MfiI2cNative.read()` / `lastError()` | connection/carplaynative/MfiI2cNative.kt, cpp/mfi_i2c.c | JNI single READ message (I2C_RDWR), nothing written | `(path, address, count)` |
 | Settings → Debug → probe (`runMfiProbe()`) | main/SettingsFragment.kt:649 | Runs the probe, shows the verdict | — |
 
