@@ -3165,21 +3165,6 @@ class SettingsFragment : Fragment() {
         // --- Debug Settings ---
         items.add(SettingItem.CategoryHeader("debug", R.string.category_debug))
 
-        // Drivxfnx: can Google Maps run live in the right half, as a freeform window?
-        items.add(SettingItem.SettingEntry(
-            stableId = "freeformMaps",
-            nameResId = R.string.freeform_maps,
-            value = getString(R.string.freeform_maps_value),
-            onClick = {
-                val result = com.andrerinas.openheadunit.utils.FreeformMapsProbe.launchRightHalf(requireActivity())
-                MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
-                    .setTitle(R.string.freeform_maps)
-                    .setMessage(result)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-            }
-        ))
-
         // Drivxfnx: with the chip found, does it give its certificate and sign? (auth protocol only)
         items.add(SettingItem.SettingEntry(
             stableId = "mfiChipCheck",

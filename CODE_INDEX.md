@@ -142,7 +142,6 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 
 | Function | Location | Does what | Params |
 |----------|----------|-----------|--------|
-| `FreeformMapsProbe.flags()` / `launchRightHalf()` | utils/FreeformMapsProbe.kt | Logs freeform flags; opens Google Maps with right-half launch bounds + freeform mode (reflection) | `(activity)` |
 
 ## Logging and diagnostics
 

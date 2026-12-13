@@ -40,13 +40,16 @@ main feature) are never parked here; they block the release.
   and never asserts the keys were removed. (v0.2.8 re-review)
 - **Legacy widget retry** - the old keys are removed before `HomeWidgets.forget`, so a failed release
   is never retried. (v0.2.8 re-review)
-- **Freeform task reuse** - without MULTIPLE_TASK an already open full-screen Maps is only brought to
-  front, so bounds don't apply; the result text should say "close Maps first". (v0.2.8 re-review)
 - **App.kt comment order** - the wireless comment now sits above the widget-release block. (v0.2.8 re-review)
 - **Restored pending widget page -2** - a bind dialog open across the 0.2.7 -> 0.2.8 upgrade drops its id
   without release (rare). (v0.2.8 review)
 - **One I2C fd per operation** - each read/write opens /dev/i2c-N; keep one open per transport. (v0.2.8 review)
 - **Chip check re-probes every bus** each run; could reuse the last probe's chip address. (v0.2.8 audit)
+
+- **Live Google Maps in the right half (idea, parked)** - tried in v0.2.8 with launch bounds and the
+  freeform windowing mode: this unit's Android 10 ROM reports no freeform feature, and without root or
+  ADB the vendor PipLauncher could not be inspected. Revisit only if a future ROM enables freeform
+  windows (`android.software.freeform_window_management`) or exposes the vendor PiP. No OSM.
 
 ## Done
 
