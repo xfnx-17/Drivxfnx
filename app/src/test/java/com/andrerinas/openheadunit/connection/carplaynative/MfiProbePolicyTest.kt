@@ -48,7 +48,7 @@ class MfiProbePolicyTest {
 
     @Test fun whenDriverOwnershipCannotBeSeenNothingIsReadAndItIsReportedAsOwned() {
         val unknown = Answer("/dev/i2c-0", 0x10, null, 0, owner = MfiProbePolicy.OWNER_UNKNOWN)
-        assertEquals(Verdict.OWNED_BY_DRIVER, verdict(1, unknown))
+        assertEquals(Verdict.OWNERSHIP_HIDDEN, verdict(1, unknown))
         assertTrue(MfiProbePolicy.describe(unknown, errnoName = { "" }).contains("not read"))
     }
 
@@ -57,5 +57,17 @@ class MfiProbePolicyTest {
             Answer("/dev/i2c-0", 0x10, null, 13), Answer("/dev/i2c-0", 0x11, null, 13),
             Answer("/dev/i2c-1", 0x10, null, 6), Answer("/dev/i2c-1", 0x11, null, 6))
         assertEquals(1 to 2, MfiProbePolicy.accessCounts(answers, access))
+    }
+
+    @Test fun ownershipFailsClosedPerDevice() {
+        val devices = setOf("1-0010", "1-0011")
+        // No kernel device there: safe to read.
+        assertEquals(null, MfiProbePolicy.ownerOf("0-0010", devices) { emptySet() })
+        // Listed and its folder can't be read: not read.
+        assertEquals(MfiProbePolicy.OWNER_UNKNOWN, MfiProbePolicy.ownerOf("1-0010", devices) { null })
+        // A driver is bound: not read.
+        assertTrue(MfiProbePolicy.ownerOf("1-0011", devices) { setOf("driver", "name") }!!.startsWith("bound"))
+        // Listed, readable, no driver: safe to read.
+        assertEquals(null, MfiProbePolicy.ownerOf("1-0011", devices) { setOf("name", "uevent") })
     }
 }

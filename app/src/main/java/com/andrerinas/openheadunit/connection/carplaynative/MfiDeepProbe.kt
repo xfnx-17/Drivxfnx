@@ -35,13 +35,14 @@ object MfiDeepProbe {
         val buses = File("/dev").list()?.filter { Regex("i2c-[0-9]+").matches(it) }?.sorted().orEmpty()
         val answers = mutableListOf<MfiProbePolicy.Answer>()
         // Fail closed: if this app can't see which addresses a kernel driver owns, read nothing.
-        val sysfsVisible = File(SYSFS_DEVICES).list() != null
-        if (!sysfsVisible) AppLog.i("MfiProbe: $SYSFS_DEVICES is not readable here; no address is read")
+        val devices = File(SYSFS_DEVICES).list()?.toSet()
+        if (devices == null) AppLog.i("MfiProbe: $SYSFS_DEVICES is not readable here; no address is read")
         for (bus in buses) {
             val path = "/dev/$bus"
             val busNumber = bus.removePrefix("i2c-")
             for (addr in ADDRESSES) {
-                val owner = if (sysfsVisible) driverOf(busNumber, addr) else MfiProbePolicy.OWNER_UNKNOWN
+                val owner = if (devices == null) MfiProbePolicy.OWNER_UNKNOWN
+                    else MfiProbePolicy.ownerOf("$busNumber-%04x".format(addr), devices) { name -> File("$SYSFS_DEVICES/$name").list()?.toSet() }
                 val a = if (owner != null) {
                     MfiProbePolicy.Answer(path, addr, null, 0, owner)
                 } else {
@@ -67,14 +68,6 @@ object MfiDeepProbe {
 
     private const val SYSFS_DEVICES = "/sys/bus/i2c/devices"
 
-    /** The kernel driver bound to [addr] on bus [bus], or null when none is. */
-    private fun driverOf(bus: String, addr: Int): String? {
-        val dev = File("$SYSFS_DEVICES/$bus-%04x".format(addr))
-        if (!dev.exists()) return null
-        val driver = File(dev, "driver")
-        if (!driver.exists()) return null
-        return try { driver.canonicalFile.name } catch (e: Exception) { "unknown driver" }
-    }
 }
 
 /** Pure reading of the probe's answers. */
@@ -93,6 +86,8 @@ object MfiProbePolicy {
         UNKNOWN_DEVICE,
         /** A kernel driver owns 0x10/0x11; it may be the chip, and an app can't check it. */
         OWNED_BY_DRIVER,
+        /** The unit hides which driver owns what, so nothing was read (to be safe). */
+        OWNERSHIP_HIDDEN,
         /** At least one bus can't be opened by an app (needs root or a system app). */
         NO_ACCESS,
         /** Nothing answers at 0x10/0x11 on any bus, and every bus could be read. */
@@ -115,9 +110,22 @@ object MfiProbePolicy {
         buses == 0 -> Verdict.NO_BUSES
         answers.any { it.bytes != null && looksApple(it.bytes) } -> Verdict.APPLE_CHIP
         answers.any { it.bytes != null } -> Verdict.UNKNOWN_DEVICE
-        answers.any { it.owner != null } -> Verdict.OWNED_BY_DRIVER
+        answers.any { it.owner != null && it.owner != OWNER_UNKNOWN } -> Verdict.OWNED_BY_DRIVER
+        answers.any { it.owner == OWNER_UNKNOWN } -> Verdict.OWNERSHIP_HIDDEN
         answers.any { accessError(it.errno) } -> Verdict.NO_ACCESS
         else -> Verdict.NO_CHIP
+    }
+
+    /**
+     * Who owns I2C device [name] (e.g. "1-0010") given the sysfs device names [devices]: null when the
+     * kernel has no device there (safe to read), the driver when one is bound, [OWNER_UNKNOWN] when the
+     * device is listed but its folder can't be read (fail closed: not read).
+     * [listDevice] lists that device's folder, or null when it can't be read.
+     */
+    fun ownerOf(name: String, devices: Set<String>, listDevice: (String) -> Set<String>?): String? {
+        if (name !in devices) return null
+        val entries = listDevice(name) ?: return OWNER_UNKNOWN
+        return if ("driver" in entries) "bound (see /sys/bus/i2c/devices/$name/driver)" else null
     }
 
     /** Counts for the "no access" message: buses an app couldn't open, and all buses tried. */

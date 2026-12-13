@@ -662,6 +662,7 @@ class SettingsFragment : Fragment() {
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.UNKNOWN_DEVICE -> R.string.mfi_probe_unknown
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_ACCESS -> R.string.mfi_probe_no_access
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.OWNED_BY_DRIVER -> R.string.mfi_probe_owned
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.OWNERSHIP_HIDDEN -> R.string.mfi_probe_hidden
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_CHIP -> R.string.mfi_probe_no_chip
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_BUSES -> R.string.mfi_probe_no_buses
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_HELPER -> R.string.mfi_probe_no_helper
