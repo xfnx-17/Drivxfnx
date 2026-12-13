@@ -18,9 +18,16 @@ class DashAaStatusPolicyTest {
         assertEquals(State.CONNECTED, hotspot(wifi = true, connected = true))
     }
 
-    @Test fun pausedWinsOverEverythingButAConnection() {
-        assertEquals(State.PAUSED, hotspot(wifi = true, stage = ConnectionStage.CONNECTING, paused = true))
+    @Test fun pausedWinsOverWaitingButNotOverAConnection() {
+        assertEquals(State.PAUSED, hotspot(wifi = true, stage = ConnectionStage.SEARCHING, paused = true))
+        assertEquals(State.PAUSED, hotspot(wifi = false, paused = true))
         assertEquals(State.CONNECTED, hotspot(wifi = true, connected = true, paused = true))
+    }
+
+    @Test fun usbConnectingWhilePausedShowsConnecting() {
+        val s = DashAaStatusPolicy.state(connected = false, paused = true, phoneHotspotServer = false,
+            wifiJoined = false, stage = ConnectionStage.USB_SWITCHING)
+        assertEquals(State.CONNECTING, s)
     }
 
     @Test fun phoneHotspotStepsOnlyWhenWifiIsChosen() {

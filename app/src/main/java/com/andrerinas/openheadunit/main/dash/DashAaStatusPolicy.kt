@@ -30,9 +30,11 @@ object DashAaStatusPolicy {
         stage: ConnectionStage?,
     ): State = when {
         connected -> State.CONNECTED
+        // A connection under way (USB included) outranks the pause: its bar must not offer to
+        // restart wireless in the middle of the handshake. Searching is where Headunit Server
+        // sits until the phone's server answers, so it is not "connecting".
+        stage != null && stage.rank > ConnectionStage.SEARCHING.rank -> State.CONNECTING
         paused -> State.PAUSED
-        // Searching is where Headunit Server sits until the phone's server answers: not "connecting".
-        phoneHotspotServer && stage != null && stage.rank > ConnectionStage.SEARCHING.rank -> State.CONNECTING
         phoneHotspotServer && !wifiJoined -> State.WAIT_HOTSPOT
         phoneHotspotServer -> State.START_SERVER
         stage != null -> State.CONNECTING
