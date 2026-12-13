@@ -97,8 +97,8 @@ android {
         applicationId = "com.xfnx.drivxfnx"
         minSdk = 16
         targetSdk = 36
-        versionCode = 134
-        versionName = "0.1.3-test"
+        versionCode = 135
+        versionName = "0.1.4-test"
         setProperty("archivesBaseName", "${applicationId}_${versionName}")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
