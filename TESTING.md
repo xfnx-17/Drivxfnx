@@ -33,18 +33,26 @@ the hotspot's internet.
 Quick settings (swipe the rail's grabber) → **Pause wireless**. Drivxfnx stops searching and
 the bar says **Wireless paused**. Tap the bar (or the toggle) to resume.
 
-## Home map card (Google Maps)
+## Home map card (Google Maps widget)
 
-The home's middle row splits into now playing + a live map only when all of these are true:
-Google Maps is installed, Google Play services works, and the APK was built with a Maps API
-key. Otherwise the song card takes the full row. Without internet the map keeps its cached
-view; if it has never drawn, the song card says "Map needs internet".
+The home's middle row splits into now playing + a live map by hosting the Google Maps app's own
+widget ("Nearby Traffic"), the way a stock launcher does. No API key is needed.
 
-The key is read at build time from `local.properties` (never committed):
-```
-MAPS_API_KEY=AIza...
-```
-Build again after adding it. Tap the map: Google Maps opens, or Android Auto if it is connected.
+1. Make sure Google Maps is installed and signed in on the head unit.
+2. On the home screen tap **Add map** (top right of the song card). Only Google Maps' widgets
+   are offered; "Nearby Traffic" is first.
+3. Android asks "Create widget and allow access?" → **Create**. (Tick "Always allow" to skip
+   this next time.)
+4. If the map says "Maps needs your location": tap it → Settings → set Google Maps' location
+   to **Allow all the time**.
+
+Tap the map to open Google Maps. Long-press it to change or remove the widget. Without Google
+Maps or a bound widget, the song card takes the full row. The widget stays bound after a reboot.
+
+To see how another launcher shows Google Maps: Export Logs and look for `MapWidgetSnapshot:` -
+"bound in any host: N" above 0 for a Maps widget means that launcher hosts the same widget.
+With adb: `adb shell dumpsys appwidget` (look for `com.google.android.apps.maps` and the host
+package that owns it).
 
 ## Bringing back the other modes
 
