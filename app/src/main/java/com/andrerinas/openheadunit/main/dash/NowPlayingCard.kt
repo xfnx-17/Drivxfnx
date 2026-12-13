@@ -352,7 +352,27 @@ class NowPlayingCard(
             if (show && lp.width != size) { lp.width = size; lp.height = size; artBox.layoutParams = lp }
             (title.layoutParams as LinearLayout.LayoutParams).topMargin = if (show) dp(if (m === DashTokens.Regular) 24 else 16) else 0
         }
+        if (h > 0 && stacked == true) fitStacked(h)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /** Stacked (half width) on a short card: see [StackedFit]. */
+    private fun fitStacked(h: Int) {
+        val artMax = dp(if (m === DashTokens.Regular) 88 else 64)
+        val names = sp(15 * 1.4f) + dp(2) + sp(m.title * 1.2f) + sp(m.artist * 1.3f)
+        val plan = StackedFit.plan(
+            innerPx = h - 2 * dp(m.heroPad),
+            artMaxPx = artMax,
+            namesPx = names,
+            fixedPx = dp(16) + dp(m.play) + dp(8) + dp(16),
+            timesPx = sp(15 * 1.4f),
+            oneLinePx = sp(18 * 1.25f),
+            nextLinePx = sp(m.lyricCtxLineHeight.toFloat()) + dp(m.lyricGap),
+        )
+        val lp = artBox.layoutParams as LinearLayout.LayoutParams
+        artBox.visibility = if (plan.artPx > 0) VISIBLE else GONE
+        if (plan.artPx > 0 && lp.width != plan.artPx) { lp.width = plan.artPx; lp.height = plan.artPx; artBox.layoutParams = lp }
+        times.visibility = if (plan.showTimes) VISIBLE else GONE
     }
 
     // ---------------------------------------------------------------- helpers
@@ -387,6 +407,23 @@ class NowPlayingCard(
             override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, r)
         }
         v.clipToOutline = true
+    }
+
+    /**
+     * Pure fit for the stacked card on short screens. Gives way in this order: the album art
+     * shrinks to the title block's height, the next lyric line goes (fitMiddle hides it once the
+     * room is gone), then the time row. The current lyric line and the controls always stay.
+     */
+    object StackedFit {
+        data class Plan(val artPx: Int, val showTimes: Boolean)
+
+        fun plan(innerPx: Int, artMaxPx: Int, namesPx: Int, fixedPx: Int, timesPx: Int, oneLinePx: Int, nextLinePx: Int): Plan {
+            fun lyricRoom(art: Int, times: Boolean) = innerPx - maxOf(art, namesPx) - fixedPx - (if (times) timesPx else 0)
+            if (lyricRoom(artMaxPx, true) >= oneLinePx + nextLinePx) return Plan(artMaxPx, true)
+            val small = minOf(artMaxPx, namesPx)
+            if (lyricRoom(small, true) >= oneLinePx) return Plan(small, true)
+            return Plan(small, showTimes = false)
+        }
     }
 
     /** Progress bar: track, accent fill and a white knob. Display only. */
