@@ -54,4 +54,21 @@ class AppLogRingBufferTest {
         assertEquals(0L, buf.droppedCount())
         assertFalse(buf.snapshot().contains("c"))
     }
+
+    @Test
+    fun `lyrics and network lines are key lines, video noise is not`() {
+        assertTrue(AppLogRingBuffer.isKeyLine("Lyrics: Bluetooth PAN check: adapter on"))
+        assertTrue(AppLogRingBuffer.isKeyLine("[66] HotspotManager.restart | HotspotManager: Restarting"))
+        assertTrue(AppLogRingBuffer.isKeyLine("[73] 1.onLost | NetworkMonitor: Network lost: 101"))
+        assertFalse(AppLogRingBuffer.isKeyLine("[95] Companion.decrypt | RECV: VIDEO Media Data type: 0"))
+        assertFalse(AppLogRingBuffer.isKeyLine("AudioMixer: id=3 opened"))
+    }
+
+    @Test
+    fun `custom title is used in the snapshot`() {
+        val buf = AppLogRingBuffer(capacity = 2, title = "Key buffer")
+        assertEquals("=== Key buffer (0 lines) ===", buf.snapshot())
+        buf.record("I", "OPENHU", "x", timestampMs = 0L)
+        assertTrue(buf.snapshot().endsWith("=== End Key buffer ==="))
+    }
 }

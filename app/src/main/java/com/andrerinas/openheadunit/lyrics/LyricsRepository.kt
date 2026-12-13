@@ -243,7 +243,11 @@ object LyricsRepository {
         }
     } catch (e: Exception) {
         val kind = LyricsFailure.classify(e, System.currentTimeMillis())
-        appContext?.let { AppLog.i("$TAG: networks at failure: ${LyricsNetworks.describe(LyricsNetworks.snapshot(it))}") }
+        appContext?.let {
+            AppLog.i("$TAG: networks at failure: ${LyricsNetworks.describe(LyricsNetworks.snapshot(it))}")
+            // Re-checked on every failure: the startup line is long gone by the time a log is exported.
+            LyricsNetworks.logPanSupport(it)
+        }
         val detail = if (e is LrclibHttpException) e.code.toString() else e.javaClass.simpleName
         AppLog.w("$TAG: lookup failed for $track: $kind (${e.javaClass.name}: ${e.message})")
         LyricsState.Failed(track, kind, detail, willRetry)

@@ -14,7 +14,10 @@ import java.util.Locale
  *
  * Pure JVM (no Android dependencies) so it can be unit tested directly and runs on API 16+.
  */
-internal class AppLogRingBuffer(val capacity: Int = DEFAULT_CAPACITY) {
+internal class AppLogRingBuffer(
+    val capacity: Int = DEFAULT_CAPACITY,
+    private val title: String = "In-app OPENHU ring buffer",
+) {
 
     init {
         require(capacity > 0) { "capacity must be positive" }
@@ -42,13 +45,13 @@ internal class AppLogRingBuffer(val capacity: Int = DEFAULT_CAPACITY) {
 
     fun snapshot(): String = synchronized(this) {
         if (count == 0) {
-            return "=== In-app OPENHU ring buffer (0 lines) ==="
+            return "=== $title (0 lines) ==="
         }
         val dropped = (totalRecorded - count).coerceAtLeast(0L)
         val header = if (dropped > 0L) {
-            "=== In-app OPENHU ring buffer ($count lines, $dropped older dropped) ==="
+            "=== $title ($count lines, $dropped older dropped) ==="
         } else {
-            "=== In-app OPENHU ring buffer ($count lines) ==="
+            "=== $title ($count lines) ==="
         }
         val sb = StringBuilder(header.length + count * 96)
         sb.append(header).append('\n')
@@ -57,7 +60,7 @@ internal class AppLogRingBuffer(val capacity: Int = DEFAULT_CAPACITY) {
             val line = entries[(start + i) % capacity] ?: continue
             sb.append(line).append('\n')
         }
-        sb.append("=== End in-app OPENHU ring buffer ===")
+        sb.append("=== End $title ===")
         sb.toString()
     }
 
@@ -70,5 +73,10 @@ internal class AppLogRingBuffer(val capacity: Int = DEFAULT_CAPACITY) {
 
     companion object {
         const val DEFAULT_CAPACITY = 2000
+
+        /** Drivxfnx: lyrics and network lines, kept apart so video/audio debug noise can't push them out. */
+        private val KEY_LINE = Regex("""(^|\| )(Lyrics|Lrclib|NetworkMonitor|HotspotManager|SoftAp\w*|WifiSnapshot)\b""")
+
+        fun isKeyLine(message: String): Boolean = KEY_LINE.containsMatchIn(message)
     }
 }

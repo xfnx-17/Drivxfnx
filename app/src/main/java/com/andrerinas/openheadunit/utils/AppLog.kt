@@ -139,9 +139,10 @@ object AppLog {
     @Volatile private var lastAppLogFile: IoFile? = null
     @Volatile private var currentLogSource: Settings.LogSource = Settings.LogSource.LOGCAT
     private val ringBuffer = AppLogRingBuffer()
+    private val keyBuffer = AppLogRingBuffer(KEY_CAPACITY, "In-app lyrics/network buffer")
 
-    /** Snapshot of the in-memory OPENHU ring buffer, appended to exported logs. */
-    fun recentLogSnapshot(): String = ringBuffer.snapshot()
+    /** Snapshot of the in-memory OPENHU ring buffers (lyrics/network first), appended to exported logs. */
+    fun recentLogSnapshot(): String = keyBuffer.snapshot() + "\n" + ringBuffer.snapshot()
 
     fun init(settings: Settings?, context: Context? = null) {
         // Cache the level rather than resolving it per call: every call site below, and every
@@ -204,6 +205,7 @@ object AppLog {
     val isCapturing: Boolean get() = appLogFileLogger != null
 
     const val TAG = "OPENHU"
+    private const val KEY_CAPACITY = 500
     // LOG_LEVEL constants should not longer be needed because we check the setting directly.
     val LOG_VERBOSE get() = LOG_LEVEL <= Log.VERBOSE
     val LOG_DEBUG get() = LOG_LEVEL <= Log.DEBUG
@@ -272,6 +274,7 @@ object AppLog {
 
     private fun log(priority: Int, msg: String) {
         ringBuffer.record(priorityChar(priority), TAG, msg)
+        if (AppLogRingBuffer.isKeyLine(msg)) keyBuffer.record(priorityChar(priority), TAG, msg)
         LOGGER.println(priority, TAG, msg)
         if (priority >= Log.WARN) {
             lastProblem = msg
@@ -312,6 +315,7 @@ object AppLog {
         val trace = if (tr != null) Log.getStackTraceString(tr) else ""
         val full = if (trace.isEmpty()) message else "$message\n$trace"
         ringBuffer.record("E", TAG, full)
+        if (AppLogRingBuffer.isKeyLine(message)) keyBuffer.record("E", TAG, full)
         LOGGER.println(Log.ERROR, TAG, full)
     }
 
