@@ -10,7 +10,8 @@
 #include <linux/i2c.h>
 #include <linux/i2c-dev.h>
 
-static int g_last_errno = 0;
+// Per thread: two probes at once must not see each other's error.
+static __thread int g_last_errno = 0;
 
 JNIEXPORT jbyteArray JNICALL
 Java_com_andrerinas_openheadunit_connection_carplaynative_MfiI2cNative_read(

@@ -653,11 +653,12 @@ class SettingsFragment : Fragment() {
             val result = withContext(Dispatchers.IO) {
                 com.andrerinas.openheadunit.connection.carplaynative.MfiDeepProbe.run()
             }
-            if (!isAdded) return@launch
+            if (!isAdded || result == null) return@launch
             val head = getString(when (result.verdict) {
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.APPLE_CHIP -> R.string.mfi_probe_apple
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.UNKNOWN_DEVICE -> R.string.mfi_probe_unknown
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_ACCESS -> R.string.mfi_probe_no_access
+                com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.OWNED_BY_DRIVER -> R.string.mfi_probe_owned
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_CHIP -> R.string.mfi_probe_no_chip
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_BUSES -> R.string.mfi_probe_no_buses
                 com.andrerinas.openheadunit.connection.carplaynative.MfiProbePolicy.Verdict.NO_HELPER -> R.string.mfi_probe_no_helper

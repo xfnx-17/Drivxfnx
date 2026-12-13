@@ -11,6 +11,10 @@ class MfiProbePolicyTest {
 
     private fun bytes(vararg b: Int) = ByteArray(b.size) { b[it].toByte() }
 
+    /** EACCES 13, EPERM 1 (OsConstants is not available on the JVM). */
+    private val access: (Int) -> Boolean = { it == 13 || it == 1 }
+    private fun verdict(buses: Int, vararg a: Answer) = MfiProbePolicy.verdict(buses, a.toList(), access)
+
     @Test fun appleSignatureIsRecognised() {
         assertTrue(MfiProbePolicy.looksApple(bytes(0x05, 0x01, 0x02, 0x00)))
         assertTrue(MfiProbePolicy.looksApple(bytes(0x07, 0x01, 0x03, 0x00)))
@@ -19,19 +23,26 @@ class MfiProbePolicyTest {
     }
 
     @Test fun verdicts() {
-        assertEquals(Verdict.NO_BUSES, MfiProbePolicy.verdict(0, emptyList()))
-        assertEquals(Verdict.APPLE_CHIP, MfiProbePolicy.verdict(1, listOf(
-            Answer("/dev/i2c-0", 0x10, null, 6), Answer("/dev/i2c-0", 0x11, bytes(0x07, 1, 3, 0), 0))))
-        assertEquals(Verdict.UNKNOWN_DEVICE, MfiProbePolicy.verdict(1, listOf(
-            Answer("/dev/i2c-0", 0x10, bytes(0x12, 0x34, 0x56), 0))))
-        assertEquals(Verdict.NO_ACCESS, MfiProbePolicy.verdict(2, listOf(
-            Answer("/dev/i2c-0", 0x10, null, 13), Answer("/dev/i2c-1", 0x10, null, 1))))
-        assertEquals(Verdict.NO_CHIP, MfiProbePolicy.verdict(1, listOf(
-            Answer("/dev/i2c-0", 0x10, null, 6), Answer("/dev/i2c-0", 0x11, null, 121))))
+        assertEquals(Verdict.NO_BUSES, verdict(0))
+        assertEquals(Verdict.APPLE_CHIP, verdict(1,
+            Answer("/dev/i2c-0", 0x10, null, 6), Answer("/dev/i2c-0", 0x11, bytes(0x07, 1, 3, 0), 0)))
+        assertEquals(Verdict.UNKNOWN_DEVICE, verdict(1, Answer("/dev/i2c-0", 0x10, bytes(0x12, 0x34, 0x56), 0)))
+        assertEquals(Verdict.NO_CHIP, verdict(1, Answer("/dev/i2c-0", 0x10, null, 6), Answer("/dev/i2c-0", 0x11, null, 121)))
     }
 
-    @Test fun describeNamesTheError() {
-        assertTrue(MfiProbePolicy.describe(Answer("/dev/i2c-0", 0x10, null, 6)).contains("ENXIO"))
+    @Test fun anyBusThatCannotBeOpenedMeansNoAccessNotNoChip() {
+        assertEquals(Verdict.NO_ACCESS, verdict(2,
+            Answer("/dev/i2c-0", 0x10, null, 6), Answer("/dev/i2c-1", 0x10, null, 13)))
+    }
+
+    @Test fun aDriverOwnedAddressIsNotReadAndReportedAsOwned() {
+        val owned = Answer("/dev/i2c-1", 0x11, null, 0, owner = "mfi_cp")
+        assertEquals(Verdict.OWNED_BY_DRIVER, verdict(2, Answer("/dev/i2c-0", 0x10, null, 6), owned))
+        assertTrue(MfiProbePolicy.describe(owned).contains("owned by kernel driver 'mfi_cp'"))
+    }
+
+    @Test fun describeShowsTheBytes() {
         assertTrue(MfiProbePolicy.describe(Answer("/dev/i2c-0", 0x11, bytes(0x07, 1, 3), 0)).contains("Apple MFi"))
+        assertTrue(MfiProbePolicy.describe(Answer("/dev/i2c-0", 0x10, null, 6)).contains("errno 6"))
     }
 }
