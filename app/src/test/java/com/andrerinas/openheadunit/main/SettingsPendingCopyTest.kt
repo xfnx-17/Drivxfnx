@@ -208,4 +208,19 @@ class SettingsPendingCopyTest {
         assertEquals(settings.headunitServerNetwork, copy.headunitServerNetwork)
         assertFalse(copy.differsFrom(settings))
     }
+
+    @Test
+    fun `first switch to the basic path keeps the hotspot auto scan on through Save`() {
+        val settings = newSettings()
+        settings.advancedExperimental = true
+        settings.headunitServerAutoWifiScan = false
+        val copy = SettingsPendingCopy().apply { loadFrom(settings) }
+        copy.previewAdvanced(false, settings)
+        assertEquals(true, copy.headunitServerAutoWifiScan)
+        // Save order: the toggle is applied first, then the pending values are written.
+        settings.advancedExperimental = false
+        settings.applyBasicWireless()
+        copy.headunitServerAutoWifiScan?.let { settings.headunitServerAutoWifiScan = it }
+        assertTrue(settings.headunitServerAutoWifiScan)
+    }
 }

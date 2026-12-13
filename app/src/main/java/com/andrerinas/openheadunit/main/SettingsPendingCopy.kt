@@ -149,6 +149,12 @@ class SettingsPendingCopy {
         wifiConnectionMode = next.mode
         headunitServerNetwork = next.network
         autoEnableHotspot = next.autoEnableHotspot
+        // The first switch to the basic path turns the home's own hotspot scan on
+        // (Settings.applyBasicWireless does the same); pending carries it, or Save writes the
+        // value loaded at screen open back over it.
+        if (settings.stashedAdvancedWireless() == null) {
+            headunitServerAutoWifiScan = if (advanced) settings.headunitServerAutoWifiScan else true
+        }
     }
 
     fun loadFrom(settings: Settings) {
