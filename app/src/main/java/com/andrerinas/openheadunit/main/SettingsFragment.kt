@@ -1283,7 +1283,7 @@ class SettingsFragment : Fragment() {
             isChecked = pendingAdvancedExperimental ?: settings.advancedExperimental,
             onCheckedChanged = { isChecked ->
                 pendingAdvancedExperimental = isChecked
-                previewWirelessFor(isChecked)
+                pending.previewAdvanced(isChecked, settings)
                 checkChanges()
                 updateSettingsList()
             }
@@ -3625,23 +3625,6 @@ class SettingsFragment : Fragment() {
             hiddenIds = if (pendingAdvancedExperimental ?: settings.advancedExperimental) emptySet()
                 else com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy.HIDDEN_ROWS,
         )
-
-    /**
-     * Shows, before Save, the wireless choices the toggle leads to: the basic path when turned off,
-     * the ones kept aside when turned back on.
-     */
-    private fun previewWirelessFor(advanced: Boolean) {
-        val policy = com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy
-        val current = com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy.Wireless(
-            pendingWifiConnectionMode ?: settings.wifiConnectionMode,
-            pendingHeadunitServerNetwork ?: settings.headunitServerNetwork,
-            pendingAutoEnableHotspot ?: settings.autoEnableHotspot,
-        )
-        val next = if (advanced) settings.stashedAdvancedWireless() ?: current else policy.basic(current)
-        pendingWifiConnectionMode = next.mode
-        pendingHeadunitServerNetwork = next.network
-        pendingAutoEnableHotspot = next.autoEnableHotspot
-    }
 
     private fun projectionPlatformLabel(): String = when (settings.projectionPlatform) {
         Settings.ProjectionPlatform.ANDROID_AUTO -> getString(R.string.projection_platform_android_auto)

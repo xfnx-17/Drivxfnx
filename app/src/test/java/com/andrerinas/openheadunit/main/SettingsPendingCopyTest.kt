@@ -194,4 +194,18 @@ class SettingsPendingCopyTest {
         copy.loadFrom(settings)
         assertFalse(copy.differsFrom(settings))
     }
+
+    @Test
+    fun `advanced off then on before Save keeps the stored wireless setup`() {
+        val settings = newSettings()
+        settings.advancedExperimental = true
+        settings.wifiConnectionMode = com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode.NATIVE
+        val copy = SettingsPendingCopy().apply { loadFrom(settings) }
+        copy.previewAdvanced(false, settings)
+        assertEquals(com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode.AUTO, copy.wifiConnectionMode)
+        copy.previewAdvanced(true, settings)
+        assertEquals(com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode.NATIVE, copy.wifiConnectionMode)
+        assertEquals(settings.headunitServerNetwork, copy.headunitServerNetwork)
+        assertFalse(copy.differsFrom(settings))
+    }
 }

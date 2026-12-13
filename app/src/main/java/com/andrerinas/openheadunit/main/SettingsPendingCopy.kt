@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.main
 
 import com.andrerinas.openheadunit.aap.protocol.messages.BluetoothAnnouncePolicy
+import com.andrerinas.openheadunit.connection.wifi.BasicWirelessPolicy
 import com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.connection.wifi.direct.StoredP2pIdentity
@@ -129,6 +130,26 @@ class SettingsPendingCopy {
     var hidePhoneSignal: Boolean? = null
     var hideClock: Boolean? = null
     var hideExitButton: Boolean? = null
+
+    /**
+     * Drivxfnx: the wireless choices the "Advanced / experimental" toggle leads to, shown before
+     * Save. Off: the basic path. On: the choices kept aside, or, when none were kept (the toggle
+     * was on when the screen opened), the stored ones, so off-then-on before Save changes nothing.
+     */
+    fun previewAdvanced(advanced: Boolean, settings: Settings) {
+        val next = if (advanced) {
+            settings.stashedAdvancedWireless() ?: BasicWirelessPolicy.Wireless(
+                settings.wifiConnectionMode, settings.headunitServerNetwork, settings.autoEnableHotspot)
+        } else {
+            BasicWirelessPolicy.basic(BasicWirelessPolicy.Wireless(
+                wifiConnectionMode ?: settings.wifiConnectionMode,
+                headunitServerNetwork ?: settings.headunitServerNetwork,
+                autoEnableHotspot ?: settings.autoEnableHotspot))
+        }
+        wifiConnectionMode = next.mode
+        headunitServerNetwork = next.network
+        autoEnableHotspot = next.autoEnableHotspot
+    }
 
     fun loadFrom(settings: Settings) {
         useGps = settings.useGpsForNavigation
