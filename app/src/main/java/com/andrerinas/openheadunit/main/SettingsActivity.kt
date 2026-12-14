@@ -188,14 +188,7 @@ class SettingsActivity : BaseActivity() {
             isForeground = false
             // After the flag: launchAapProjectionActivity() reads it before raising projection.
             AapService.instance?.onSettingsScreenChanged(inForeground = false)
-            val audioMode = (getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager)?.mode
-            val callActive = audioMode == android.media.AudioManager.MODE_IN_CALL ||
-                audioMode == android.media.AudioManager.MODE_IN_COMMUNICATION ||
-                audioMode == android.media.AudioManager.MODE_RINGTONE
-            if (SettingsLeavePolicy.raisesProjection(
-                    App.provide(this).commManager.isConnected, isFinishing, userLeft,
-                    callActive, App.provide(this).settings.raiseProjectionDuringCall,
-                )) {
+            if (SettingsLeavePolicy.raisesProjection(App.provide(this).commManager.isConnected, isFinishing, userLeft)) {
                 sendBroadcast(Intent(AapService.ACTION_RAISE_PROJECTION).apply { setPackage(packageName) })
             }
         }

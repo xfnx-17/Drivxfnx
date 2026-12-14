@@ -73,6 +73,14 @@ main feature) are never parked here; they block the release.
 - **AudioStallLog vs PCM timing monitor** - two per-channel arrival trackers; fold the stall check into
   the existing monitor. (v0.2.10 audit)
 
+- **Call over Settings** - a call screen covering Settings does not raise Android Auto. Reuse the
+  projection's call-raise episode (mode watch, own-mic exclusion) for any covered app screen, not an
+  inline audio-mode read in onPause. (v0.2.10 re-review)
+- **Keyboard padding in other windows** - only adjustPan windows skip the keyboard inset; adjustResize
+  windows (onboarding) could still keep a stale padding on Android 10 (as before v0.2.10). (v0.2.10 re-review)
+- **Audio choice cleanups** - fully qualified AudioJitterBufferPolicy names; AudioStallLog range check
+  reads twice. (v0.2.10 re-review)
+
 ## Done
 
 (moved here with the release that fixed them)
