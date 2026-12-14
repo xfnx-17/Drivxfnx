@@ -16,9 +16,12 @@ object KeyLearnPolicy {
         return repeatCount == 0 && (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
     }
 
-    /** A key pressed to learn it must not also drive the phone. Auto-resume is no press. */
+    /** Keys the app sends by itself, not a button press: auto-resume, and the YouTube handoff (Drivxfnx). */
+    val APP_SOURCES = setOf("auto-resume", "youtube-handoff")
+
+    /** A key pressed to learn it must not also drive the phone. An app-sent key is no press. */
     fun holdsFromWire(learning: Boolean, source: String): Boolean {
-        return learning && source != "auto-resume"
+        return learning && source !in APP_SOURCES
     }
 
     /** The same code and action seen again inside the window is one press arriving twice. */

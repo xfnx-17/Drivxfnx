@@ -1479,7 +1479,8 @@ class CommManager(
         if (isMedia) {
             val routing = settings.mediaKeyRouting
             val loopback = isLoopbackSession
-            if (source != "auto-resume" &&
+            // Keys the app sends on its own (not a button) go to the phone, whatever the routing.
+            if (source !in com.andrerinas.openheadunit.input.KeyLearnPolicy.APP_SOURCES &&
                 !MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLinkForKeys(), loopback)) {
                 AppLog.i("CommManager: Not sending media key $logicalCode to Android Auto " +
                         "(routing=$routing, selfMode=$loopback, src=$source)")

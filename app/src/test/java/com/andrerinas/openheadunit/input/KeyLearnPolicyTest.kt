@@ -47,4 +47,10 @@ class KeyLearnPolicyTest {
         val seen = mapOf((next to down) to 1000L)
         assertFalse(KeyLearnPolicy.isCopy(seen, KeyEvent.KEYCODE_MEDIA_PREVIOUS, down, 1010L))
     }
+
+    @Test
+    fun `the YouTube handoff's keys are app-sent, never held while learning`() {
+        org.junit.Assert.assertFalse(KeyLearnPolicy.holdsFromWire(learning = true, source = "youtube-handoff"))
+        org.junit.Assert.assertTrue("youtube-handoff" in KeyLearnPolicy.APP_SOURCES)
+    }
 }

@@ -85,6 +85,10 @@ main feature) are never parked here; they block the release.
   be told apart from the user starting it); turning the setting on or granting notification access
   mid-drive takes effect at the next connection. (v0.2.11 review)
 
+- **YouTube handoff details** - a resume that hits a transport restart is not retried; onPauseFailed
+  marks YouTube as not playing until the next look; stop() and start() order on teardown is only
+  guarded by call order; the strings are English in every locale until translated. (v0.2.11 re-review)
+
 ## Done
 
 (moved here with the release that fixed them)

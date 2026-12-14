@@ -150,15 +150,21 @@ object YouTubeHandoff {
             }
             YouTubeHandoffPolicy.Action.PAUSE_PHONE -> if (!sendKey(KeyEvent.KEYCODE_MEDIA_PAUSE)) {
                 policy.onPauseFailed()
+                // One retry queued at a time; the budget starts over once it is spent.
+                main.removeCallbacks(retryLook)
                 if (pauseRetries++ < MAX_PAUSE_RETRIES) {
-                    AppLog.i("$TAG: Android Auto not ready for keys yet; trying the pause again in 1s")
+                    AppLog.i("$TAG: Android Auto not taking keys yet; trying the pause again in 1s")
                     main.postDelayed(retryLook, 1_000)
                 } else {
-                    AppLog.w("$TAG: gave up pausing the phone's music: Android Auto never took keys")
+                    pauseRetries = 0
+                    AppLog.w("$TAG: gave up pausing the phone's music: Android Auto never took the key")
                 }
                 return
             } else pauseRetries = 0
-            YouTubeHandoffPolicy.Action.RESUME_PHONE -> sendKey(KeyEvent.KEYCODE_MEDIA_PLAY)
+            YouTubeHandoffPolicy.Action.RESUME_PHONE -> if (!sendKey(KeyEvent.KEYCODE_MEDIA_PLAY)) {
+                AppLog.w("$TAG: Android Auto not taking keys; the music Drivxfnx paused stays paused")
+                return
+            }
             YouTubeHandoffPolicy.Action.SCHEDULE_RESUME -> {
                 main.removeCallbacks(resumeDue)
                 main.postDelayed(resumeDue, YouTubeHandoffPolicy.RESUME_DELAY_MS)
@@ -175,14 +181,17 @@ object YouTubeHandoff {
     private fun sendKey(code: Int): Boolean {
         val comm = context?.let { App.provide(it).commManager } ?: return false
         if (comm.connectionState.value !is com.andrerinas.openheadunit.connection.CommManager.ConnectionState.TransportStarted) return false
-        comm.sendLogicalKey(code, true, null, "youtube-handoff")
+        val down = comm.sendLogicalKey(code, true, null, "youtube-handoff")
         comm.sendLogicalKey(code, false, null, "youtube-handoff")
-        return true
+        return down
     }
 
     private const val MAX_PAUSE_RETRIES = 10
 
-    private fun connected(): Boolean = context?.let { App.provide(it).commManager.isConnected } ?: false
+    /** Able to take keys: the transport is up, not just the socket. */
+    private fun connected(): Boolean = context?.let {
+        App.provide(it).commManager.connectionState.value is com.andrerinas.openheadunit.connection.CommManager.ConnectionState.TransportStarted
+    } ?: false
 
     private fun phonePlaying(): Boolean = NowPlayingRepository.song.value?.playing == true
 }
