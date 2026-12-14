@@ -369,8 +369,10 @@ object SystemUI {
                 Settings.FullscreenMode.STATUS_ONLY -> WindowInsetsCompat.Type.navigationBars() or cutout
                 Settings.FullscreenMode.NONE -> WindowInsetsCompat.Type.systemBars() or cutout
             }
+            // Drivxfnx: the keyboard inset only where Android reports it reliably (see KeyboardInsetPolicy).
+            val imeType = if (KeyboardInsetPolicy.padsForKeyboard(Build.VERSION.SDK_INT)) WindowInsetsCompat.Type.ime() else 0
             val bars = if (policy.automatic) Insets.NONE
-                else insets.getInsets(mask or WindowInsetsCompat.Type.ime())
+                else insets.getInsets(mask or imeType)
             val manual = policy.manual
             val padding = Insets.of(
                 bars.left + manual.left, bars.top + manual.top,
