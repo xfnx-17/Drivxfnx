@@ -79,7 +79,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `KaraokeTiming.fraction()` / `sungChars()` / `fillSpan()` | main/dash/KaraokeLine.kt | Pure: how much of a line is sung; bright span (right-to-left lines fill from the right) | — |
 | `NowPlayingCard.StackedFit.plan()` | main/dash/NowPlayingCard.kt | Pure: short stacked card keeps a lyric line + controls (art, next line, times give way) | — |
 | `DashboardView.reloadMap()` | main/dash/DashboardView.kt:499 | Rebuild the middle row after the map widget changes | `()` |
-| `DashboardView.greetingFor()` | main/dash/DashboardView.kt:73 | Pure: greeting from the local hour | `(hour)` |
+| `DashboardView.greetingFor()` | main/dash/DashboardView.kt:73 | Pure: greeting index from the local hour (0 morning 05-11, 1 afternoon 12-17, 2 evening 18-21, 3 night 22-04) | `(hour)` |
 | `DashStatusPolicy.wifi()` / `onOff()` / `touchTargetPx()` | main/dash/DashStatusPolicy.kt:11,18,21 | Pure: status pill icon look, touch target size | — |
 | `QuickSheet.open()` / `close()` / `isOpen` | main/dash/QuickSheet.kt:117,127,133 | Quick settings: night, Wi-Fi, BT, pause, brightness | — |
 | `DashStyle.text()` / `typeface()` / `glass()` / `card()` / `pill()` / `dp()` / `sp()` | main/dash/DashStyle.kt:44,36,65,86,92,98,108 | Shared text styling and drawables | — |
@@ -138,10 +138,15 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | Settings → Debug → chip check (`runMfiChipCheck()`) | main/SettingsFragment.kt | Runs the chip check, shows the steps | — |
 | Settings → Debug → probe (`runMfiProbe()`) | main/SettingsFragment.kt:649 | Runs the probe, shows the verdict | — |
 
-## Map experiment
+## Home and app drawer
 
-| Function | Location | Does what | Params |
-|----------|----------|-----------|--------|
+| Function | Location | What it does | Signature |
+|---|---|---|---|
+| `DashboardHealthPolicy.onHomePressed()` / `onResume()` / `broken()` | main/dash/DashboardHealthPolicy.kt | Pure: build, rebuild (Home always; resume when detached, collapsed or under classic) or remove the dashboard | `(Seen)` |
+| `AppDrawerListPolicy.rows()` | main/AppDrawerListPolicy.kt | Pure: drawer grid rows - search, hidden apps, shortcuts grouped by app, hidden-apps toggle | `(tab, items, query, hidden, showHidden)` |
+| `AppDrawerListPolicy.letterIndex()` / `letterOf()` / `showsLetterStrip()` | main/AppDrawerListPolicy.kt | Pure: A-Z jump strip | `(rows)` |
+| `AppDrawerListPolicy.columns()` / `canUninstall()` / `hideKey()` | main/AppDrawerListPolicy.kt | Pure: grid columns (128 dp tiles), uninstall rule, hidden-app key | |
+| `Settings.drawerHiddenApps` | utils/Settings.kt | Apps hidden from the drawer (`drivxfnx-drawer-hidden`) | `Set<String>` |
 
 ## Logging and diagnostics
 
