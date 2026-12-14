@@ -311,6 +311,7 @@ class SettingsFragment : Fragment() {
     private var pendingKillOnDisconnect by pending::killOnDisconnect
     private var pendingAutoKillOemApps by pending::autoKillOemApps
     private var pendingRaiseProjectionDuringCall by pending::raiseProjectionDuringCall
+    private var pendingPauseMusicForYouTube by pending::pauseMusicForYouTube
     private var pendingKeepCallsOnPhone by pending::keepCallsOnPhone
     private var pendingShowOverLockScreen by pending::showOverLockScreen
     private var pendingNightOverlayWhileLocked by pending::nightOverlayWhileLocked
@@ -822,6 +823,7 @@ class SettingsFragment : Fragment() {
         pendingKillOnDisconnect?.let { if (it != settings.rawKillOnDisconnect) settings.rawKillOnDisconnect = it }
         pendingAutoKillOemApps?.let { if (it != settings.autoKillOemApps) settings.autoKillOemApps = it }
         pendingRaiseProjectionDuringCall?.let { if (it != settings.raiseProjectionDuringCall) settings.raiseProjectionDuringCall = it }
+        pendingPauseMusicForYouTube?.let { if (it != settings.pauseMusicForYouTube) settings.pauseMusicForYouTube = it }
         pendingKeepCallsOnPhone?.let { if (it != settings.keepCallsOnPhone) settings.keepCallsOnPhone = it }
         pendingShowOverLockScreen?.let { if (it != settings.showOverLockScreen) settings.showOverLockScreen = it }
         pendingNightOverlayWhileLocked?.let {
@@ -2530,6 +2532,34 @@ class SettingsFragment : Fragment() {
                 pendingRaiseProjectionDuringCall = isChecked
                 checkChanges()
                 updateSettingsList()
+            }
+        ))
+
+        // Drivxfnx: YouTube on the head unit pauses the phone's music, and resumes what it paused.
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "pauseMusicForYouTube",
+            nameResId = R.string.pause_music_for_youtube,
+            descriptionResId = R.string.pause_music_for_youtube_summary,
+            isChecked = pendingPauseMusicForYouTube ?: settings.pauseMusicForYouTube,
+            onCheckedChanged = { isChecked ->
+                pendingPauseMusicForYouTube = isChecked
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
+        items.add(SettingItem.SettingEntry(
+            stableId = "youtubeNotificationAccess",
+            nameResId = R.string.youtube_notification_access,
+            value = getString(
+                if (com.andrerinas.openheadunit.media.YouTubeHandoff.hasAccess(requireContext())) R.string.youtube_notification_access_on
+                else R.string.youtube_notification_access_off
+            ),
+            onClick = { _ ->
+                try {
+                    startActivity(android.content.Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+                } catch (e: Exception) {
+                    ToastUtils.showToast(requireContext(), getString(R.string.youtube_notification_access_missing), Toast.LENGTH_LONG, force = true)
+                }
             }
         ))
 

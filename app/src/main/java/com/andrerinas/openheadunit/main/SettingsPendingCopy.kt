@@ -114,6 +114,7 @@ class SettingsPendingCopy {
     var killOnDisconnect: Boolean? = null
     var autoKillOemApps: Boolean? = null
     var raiseProjectionDuringCall: Boolean? = null
+    var pauseMusicForYouTube: Boolean? = null
     var keepCallsOnPhone: Boolean? = null
     var showOverLockScreen: Boolean? = null
     var nightOverlayWhileLocked: Boolean? = null
@@ -254,6 +255,7 @@ class SettingsPendingCopy {
         killOnDisconnect = settings.rawKillOnDisconnect
         autoKillOemApps = settings.autoKillOemApps
         raiseProjectionDuringCall = settings.raiseProjectionDuringCall
+        pauseMusicForYouTube = settings.pauseMusicForYouTube
         keepCallsOnPhone = settings.keepCallsOnPhone
         showOverLockScreen = settings.showOverLockScreen
         nightOverlayWhileLocked = settings.nightOverlayWhileLocked
@@ -374,6 +376,7 @@ class SettingsPendingCopy {
         killOnDisconnect != settings.rawKillOnDisconnect ||
         autoKillOemApps != settings.autoKillOemApps ||
         raiseProjectionDuringCall != settings.raiseProjectionDuringCall ||
+        pauseMusicForYouTube != settings.pauseMusicForYouTube ||
         keepCallsOnPhone != settings.keepCallsOnPhone ||
         showOverLockScreen != settings.showOverLockScreen ||
         nightOverlayWhileLocked != settings.nightOverlayWhileLocked ||

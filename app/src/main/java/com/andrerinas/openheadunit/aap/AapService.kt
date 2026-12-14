@@ -1856,6 +1856,8 @@ class AapService : Service() {
 
     private fun onConnected() {
         usbLauncherManager.setSwitchingToProjection(false)
+        // Drivxfnx: YouTube on the head unit pauses the phone's music while it plays.
+        com.andrerinas.openheadunit.media.YouTubeHandoff.start(this)
         updateNotification()
         // apply_hfp: projection TCP is up — ESP32 relay must release HFP and stop wake retries.
         // Only when AA came up over the board (not USB / Headunit Server with a saved board).
@@ -2165,6 +2167,7 @@ class AapService : Service() {
      * 4. Scheduling a reconnect attempt if applicable (see [scheduleReconnectIfNeeded])
      */
     private fun onDisconnected(state: CommManager.ConnectionState.Disconnected) {
+        com.andrerinas.openheadunit.media.YouTubeHandoff.stop()
         // A failed USB open has no live AAP resources to retire. Its Save loop and fallback
         // still own recovery; an end after the open has run onConnected and needs the full cleanup.
         if (!state.hadPhysicalConnection && state.settingsRetryOwner?.acceptsSettingsRestart(state) == true) return

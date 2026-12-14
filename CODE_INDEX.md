@@ -157,6 +157,15 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `AudioStallLog.onPacket()` / `shouldLog()` / `band()` | aap/AudioStallLog.kt | Logs audio packet gaps of 250 ms to 10 s with WiFi RSSI, link speed and band, at most every 5 s | `(context, channelName, channel, nowMs)` |
 | `AudioJitterBufferPolicy.EXTRA_DEEP_MULTIPLIER` | decoder/audio/AudioJitterBufferPolicy.kt | 32x latency choice = 800 ms reserve (only this value exceeds 400 ms) | |
 
+## YouTube audio handoff
+
+| Function | Location | What it does | Signature |
+|---|---|---|---|
+| `YouTubeHandoffPolicy.onYouTube()` / `onResumeDue()` / `onPhonePlaying()` | media/YouTubeHandoffPolicy.kt | Pure: pause the phone's music when YouTube plays; resume 2 s after it stops only if Drivxfnx paused it | `(playing, enabled, connected, phonePlaying, nowMs)` |
+| `YouTubeHandoff.start()` / `stop()` / `hasAccess()` | media/YouTubeHandoff.kt | Watches YouTube's media session while Android Auto is connected; sends PAUSE/PLAY keys to the phone | `(context)` |
+| `MediaSessionAccessService` | media/MediaSessionAccessService.kt | Empty notification listener; its access grant lets the app read media sessions | |
+| `Settings.pauseMusicForYouTube` | utils/Settings.kt | Toggle, default on (`drivxfnx-pause-music-for-youtube`) | `Boolean` |
+
 ## Logging and diagnostics
 
 | Function | Location | Does what | Params |
