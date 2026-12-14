@@ -59,6 +59,13 @@ main feature) are never parked here; they block the release.
 - **Drawer search cost** - each keystroke rebuilds the letter strip and re-reads the hidden set. (v0.2.9 review)
 - **DashboardHealthPolicy** - `onHomePressed`/`onResume` share the REMOVE/BUILD branches; fold into one. (v0.2.9 audit)
 
+- **Home press as a consumed event** - `homePressHandled` dedups in one observer; make it
+  `consumeHomePress()` on the view model, and skip `showFirstPage` on replay too. When Home recreates the
+  home view, the dashboard is built twice. (v0.2.9 re-review)
+- **Drawer small items** - `onlyToggle` means "has toggle"; empty text hidden while the spinner shows over a
+  filtered cached list; A-Z strip scrolls on ACTION_CANCEL; skip render when the query is unchanged;
+  delete the unused `tabsInToolbar`. (v0.2.9 re-review)
+
 ## Done
 
 (moved here with the release that fixed them)
