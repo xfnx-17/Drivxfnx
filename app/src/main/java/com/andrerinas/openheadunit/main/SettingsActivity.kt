@@ -164,8 +164,17 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    /** Drivxfnx: set when the user leaves (Home, or this screen opened another app); see SettingsLeavePolicy. */
+    private var userLeft = false
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        userLeft = true
+    }
+
     override fun onResume() {
         super.onResume()
+        userLeft = false
         externalSetupPending = false
         if (externalSetupOwner?.get() === this) externalSetupOwner = null
         isForeground = true
@@ -179,7 +188,7 @@ class SettingsActivity : BaseActivity() {
             isForeground = false
             // After the flag: launchAapProjectionActivity() reads it before raising projection.
             AapService.instance?.onSettingsScreenChanged(inForeground = false)
-            if (App.provide(this).commManager.isConnected) {
+            if (SettingsLeavePolicy.raisesProjection(App.provide(this).commManager.isConnected, isFinishing, userLeft)) {
                 sendBroadcast(Intent(AapService.ACTION_RAISE_PROJECTION).apply { setPackage(packageName) })
             }
         }
