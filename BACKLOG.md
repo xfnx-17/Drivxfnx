@@ -51,6 +51,14 @@ main feature) are never parked here; they block the release.
   ADB the vendor PipLauncher could not be inspected. Revisit only if a future ROM enables freeform
   windows (`android.software.freeform_window_management`) or exposes the vendor PiP. No OSM.
 
+- **Drawer header on narrow screens** - back, title, search and the Apps/Shortcuts control share one row;
+  below ~600 dp the search field gets squeezed. `AppDrawerTabsPolicy.tabsInToolbar` is now unused. (v0.2.9 review)
+- **Home rebuilds a healthy dashboard** - every Home press rebuilds it (weather loop and receiver restart).
+  Deliberate until the car log shows the cause; then rebuild only when `broken()`. (v0.2.9 review)
+- **A-Z strip and accented names** - labels starting with an accent sort after Z but are filed under #. (v0.2.9 review)
+- **Drawer search cost** - each keystroke rebuilds the letter strip and re-reads the hidden set. (v0.2.9 review)
+- **DashboardHealthPolicy** - `onHomePressed`/`onResume` share the REMOVE/BUILD branches; fold into one. (v0.2.9 audit)
+
 ## Done
 
 (moved here with the release that fixed them)

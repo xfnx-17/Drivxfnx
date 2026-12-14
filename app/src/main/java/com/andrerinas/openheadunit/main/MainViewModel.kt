@@ -24,6 +24,9 @@ class MainViewModel(application: Application): AndroidViewModel(application), Us
      */
     val homePressed = MutableLiveData<Long>()
 
+    /** Drivxfnx: the last [homePressed] value the home acted on, so a recreated view does not replay it. */
+    var homePressHandled = 0L
+
     /**
      * True while the home is on screen. Its main button and its connection tiles tell the
      * bring-up there, so the status pill would only cover the favorites row with the same words.

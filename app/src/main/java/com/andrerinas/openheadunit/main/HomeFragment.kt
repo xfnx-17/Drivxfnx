@@ -320,8 +320,12 @@ class HomeFragment : Fragment() {
         }
 
         mainViewModel.usbDevices.observe(viewLifecycleOwner) { renderHome() }
-        mainViewModel.homePressed.observe(viewLifecycleOwner) {
-            syncDashboard(homePressed = true)
+        mainViewModel.homePressed.observe(viewLifecycleOwner) { at ->
+            // LiveData replays the last value to a new view: only a press not yet handled rebuilds.
+            if (at != null && at > mainViewModel.homePressHandled) {
+                mainViewModel.homePressHandled = at
+                syncDashboard(homePressed = true)
+            }
             showFirstPage(animate = isResumed)
         }
 

@@ -342,6 +342,7 @@ class AppDrawerFragment : DialogFragment() {
                     override fun afterTextChanged(e: Editable?) {
                         query = e?.toString().orEmpty()
                         render()
+                        grid?.scrollToPosition(0)
                     }
                 })
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(12) })
@@ -482,7 +483,9 @@ class AppDrawerFragment : DialogFragment() {
         adapter?.submit(rows)
         val tiles = rows.count { it is AppDrawerListPolicy.Row.Tile }
         emptyView?.apply {
-            visibility = if (tiles == 0 && allItems.isNotEmpty() || tiles == 0 && progress?.visibility != View.VISIBLE) View.VISIBLE else View.GONE
+            // Not while the hidden-apps toggle is the only row: that row is the way back.
+            val onlyToggle = rows.any { it is AppDrawerListPolicy.Row.HiddenToggle }
+            visibility = if (tiles == 0 && !onlyToggle && progress?.visibility != View.VISIBLE) View.VISIBLE else View.GONE
             setText(if (query.isBlank()) R.string.no_apps_found else R.string.drawer_no_match)
         }
         renderLetters(AppDrawerListPolicy.showsLetterStrip(tab, query, tiles, columns))
@@ -515,7 +518,7 @@ class AppDrawerFragment : DialogFragment() {
             val i = (ev.y / v.height * letters.size).toInt().coerceIn(0, letters.size - 1)
             index[letters[i]]?.let { (grid?.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(it, 0) }
             for (k in 0 until strip.childCount) {
-                (strip.getChildAt(k) as TextView).setTextColor(if (k == i && ev.actionMasked != MotionEvent.ACTION_UP) DRAWER_ACCENT else DRAWER_TEXT2)
+                (strip.getChildAt(k) as TextView).setTextColor(if (k == i && ev.actionMasked != MotionEvent.ACTION_UP && ev.actionMasked != MotionEvent.ACTION_CANCEL) DRAWER_ACCENT else DRAWER_TEXT2)
             }
             true
         }
