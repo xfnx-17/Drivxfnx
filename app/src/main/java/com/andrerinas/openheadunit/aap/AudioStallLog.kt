@@ -41,8 +41,10 @@ object AudioStallLog {
     fun onPacket(context: Context, channelName: String, channel: Int, nowMs: Long) {
         val previous = lastArrivalMs.put(channel, nowMs) ?: return
         val gap = nowMs - previous
-        if (gap < GAP_MS || gap >= PAUSE_MS) return
-        if (!shouldLog(gap, nowMs, lastLoggedMs)) { suppressed++; return }
+        if (!shouldLog(gap, nowMs, lastLoggedMs)) {
+            if (gap in GAP_MS until PAUSE_MS) suppressed++
+            return
+        }
         val alsoSkipped = suppressed
         lastLoggedMs = nowMs
         suppressed = 0
@@ -57,6 +59,8 @@ object AudioStallLog {
     @Synchronized
     fun reset() {
         lastArrivalMs.clear()
+        suppressed = 0
+        lastLoggedMs = Long.MIN_VALUE / 2
     }
 
     /** A stopped stream starts again with no previous packet. */

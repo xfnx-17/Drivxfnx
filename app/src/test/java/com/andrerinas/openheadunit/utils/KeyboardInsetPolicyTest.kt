@@ -6,14 +6,12 @@ import org.junit.Test
 
 class KeyboardInsetPolicyTest {
     @Test
-    fun `Android 10 head units never pad for the keyboard, so a closed keyboard cannot leave the list squeezed`() {
-        assertFalse(KeyboardInsetPolicy.padsForKeyboard(29))
-        assertFalse(KeyboardInsetPolicy.padsForKeyboard(21))
+    fun `an adjustPan window (Settings) never pads, so a closed keyboard cannot leave the list squeezed`() {
+        assertFalse(KeyboardInsetPolicy.padsForKeyboard(adjustPan = true))
     }
 
     @Test
-    fun `Android 11 and later use the real keyboard inset`() {
-        assertTrue(KeyboardInsetPolicy.padsForKeyboard(30))
-        assertTrue(KeyboardInsetPolicy.padsForKeyboard(34))
+    fun `an adjustResize window (setup wizard) keeps the keyboard padding`() {
+        assertTrue(KeyboardInsetPolicy.padsForKeyboard(adjustPan = false))
     }
 }

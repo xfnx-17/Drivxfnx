@@ -14,6 +14,11 @@ object SettingsLeavePolicy {
      * @param finishing Settings is closing, not just covered.
      * @param userLeft Android said the user chose to leave (Home, or Settings started another app or the share sheet).
      */
-    fun raisesProjection(connected: Boolean, finishing: Boolean, userLeft: Boolean): Boolean =
-        connected && finishing && !userLeft
+    fun raisesProjection(
+        connected: Boolean,
+        finishing: Boolean,
+        userLeft: Boolean,
+        callActive: Boolean = false,
+        raiseDuringCall: Boolean = true,
+    ): Boolean = connected && ((finishing && !userLeft) || (callActive && raiseDuringCall))
 }

@@ -2414,12 +2414,9 @@ class SettingsFragment : Fragment() {
             helpResId = R.string.audio_latency_multiplier_help,
             value = "${pendingAudioLatencyMultiplier}x",
             onClick = { _ ->
-                val options = arrayOf(
-                    "1x (lowest latency)", "2x (low latency)", "4x (medium)",
-                    "8x (deep)", "16x (deepest, default)",
-                    "32x (extra deep, about 800 ms, for a wireless link that stalls)"
-                )
-                val values = intArrayOf(1, 2, 4, 8, 16, com.andrerinas.openheadunit.decoder.audio.AudioJitterBufferPolicy.EXTRA_DEEP_MULTIPLIER)
+                val choices = com.andrerinas.openheadunit.decoder.audio.AudioJitterBufferPolicy.CHOICES
+                val options = choices.map { it.second }.toTypedArray()
+                val values = choices.map { it.first }.toIntArray()
                 val currentIndex = values.indexOf(pendingAudioLatencyMultiplier ?: com.andrerinas.openheadunit.decoder.audio.AudioJitterBufferPolicy.DEFAULT_MULTIPLIER).coerceAtLeast(0)
                 AlertDialog.Builder(requireContext())
                     .setTitle(R.string.audio_latency_multiplier)

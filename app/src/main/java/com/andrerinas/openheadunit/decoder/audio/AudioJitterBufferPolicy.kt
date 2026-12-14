@@ -25,6 +25,13 @@ object AudioJitterBufferPolicy {
     const val EXTRA_DEEP_MULTIPLIER = 32
     const val EXTRA_DEEP_TARGET_MS = 800L
 
+    /** The latency dial's choices, shared by Settings and Quick Settings so neither can miss one. */
+    val CHOICES: List<Pair<Int, String>> = listOf(
+        1 to "1x (lowest latency)", 2 to "2x (low latency)", 4 to "4x (medium)",
+        8 to "8x (deep)", 16 to "16x (deepest, default)",
+        EXTRA_DEEP_MULTIPLIER to "32x (extra deep, about 800 ms, for a wireless link that stalls)",
+    )
+
     fun targetMsFor(latencyMultiplier: Int): Long {
         if (latencyMultiplier == EXTRA_DEEP_MULTIPLIER) return EXTRA_DEEP_TARGET_MS
         val m = latencyMultiplier.coerceAtLeast(1)

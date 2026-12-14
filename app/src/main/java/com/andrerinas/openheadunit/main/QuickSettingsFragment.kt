@@ -415,11 +415,9 @@ class QuickSettingsFragment : DialogFragment() {
     }
 
     private fun showAudioLatencyDialog() {
-        val options = arrayOf(
-            "1x (lowest latency)", "2x (low latency)", "4x (medium)",
-            "8x (deep)", "16x (deepest, default)"
-        )
-        val values = intArrayOf(1, 2, 4, 8, 16)
+        val choices = com.andrerinas.openheadunit.decoder.audio.AudioJitterBufferPolicy.CHOICES
+        val options = choices.map { it.second }.toTypedArray()
+        val values = choices.map { it.first }.toIntArray()
         val currentIndex = values.indexOf(settings.audioLatencyMultiplier).coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
             .setTitle(R.string.audio_latency_multiplier)

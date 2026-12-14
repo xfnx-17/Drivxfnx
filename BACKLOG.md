@@ -66,6 +66,13 @@ main feature) are never parked here; they block the release.
   filtered cached list; A-Z strip scrolls on ACTION_CANCEL; skip render when the query is unchanged;
   delete the unused `tabsInToolbar`. (v0.2.9 re-review)
 
+- **Settings start-then-finish** - a Settings action that starts another activity and then finishes
+  sets userLeft, so the Back-style raise is skipped. (v0.2.10 review)
+- **AudioStallLog shared state** - one process-wide map; two overlapping sessions would share it, and the
+  per-packet path takes a lock and boxes a Long (a LongArray by channel would avoid both). (v0.2.10 review)
+- **AudioStallLog vs PCM timing monitor** - two per-channel arrival trackers; fold the stall check into
+  the existing monitor. (v0.2.10 audit)
+
 ## Done
 
 (moved here with the release that fixed them)

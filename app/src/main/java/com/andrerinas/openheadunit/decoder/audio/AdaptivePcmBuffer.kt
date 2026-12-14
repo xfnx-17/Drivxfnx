@@ -13,9 +13,12 @@ internal class AdaptivePcmBuffer(
     private val cycleFrames = sampleRate / 100
     private val cycleSamples = cycleFrames * channels
     // Guidance can receive catch-up bursts too, even while its consumer is running.
-    // Every sink needs room for a 1s burst plus its <=400ms reserve. Capacity is not
-    // preroll: the playback target/deadline stay independent of this storage bound.
-    private val capacityFrames = sampleRate * 3 / 2
+    // Every sink needs room for a 1s burst plus its reserve (<=400ms, or 800ms for the extra-deep
+    // choice). Capacity is not preroll: the playback target/deadline stay independent of this bound.
+    private val capacityFrames = maxOf(
+        sampleRate * 3 / 2,
+        (sampleRate * (1000L + AudioJitterBufferPolicy.targetMsFor(latencyMultiplier) + 100L) / 1000L).toInt(),
+    )
     private val ring = ShortArray(capacityFrames * channels)
     private val lastGood = ShortArray(cycleSamples)
     private val previousOutput = ShortArray(cycleSamples)

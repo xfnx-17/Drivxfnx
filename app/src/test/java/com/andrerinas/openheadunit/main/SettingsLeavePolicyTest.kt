@@ -23,6 +23,12 @@ class SettingsLeavePolicyTest {
     }
 
     @Test
+    fun `a real call covering Settings brings Android Auto back, unless the call setting is off`() {
+        assertTrue(SettingsLeavePolicy.raisesProjection(connected = true, finishing = false, userLeft = false, callActive = true))
+        assertFalse(SettingsLeavePolicy.raisesProjection(connected = true, finishing = false, userLeft = false, callActive = true, raiseDuringCall = false))
+    }
+
+    @Test
     fun `nothing to raise without a connection`() {
         assertFalse(SettingsLeavePolicy.raisesProjection(connected = false, finishing = true, userLeft = false))
     }
