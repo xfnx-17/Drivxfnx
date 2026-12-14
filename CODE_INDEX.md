@@ -148,6 +148,15 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `AppDrawerListPolicy.columns()` / `canUninstall()` / `hideKey()` | main/AppDrawerListPolicy.kt | Pure: grid columns (128 dp tiles), uninstall rule, hidden-app key | |
 | `Settings.drawerHiddenApps` | utils/Settings.kt | Apps hidden from the drawer (`drivxfnx-drawer-hidden`) | `Set<String>` |
 
+## Projection raise, keyboard, audio stalls
+
+| Function | Location | What it does | Signature |
+|---|---|---|---|
+| `SettingsLeavePolicy.raisesProjection()` | main/SettingsLeavePolicy.kt | Pure: leaving Settings raises Android Auto only on Back (not Home, share sheet, other apps) | `(connected, finishing, userLeft)` |
+| `KeyboardInsetPolicy.padsForKeyboard()` | utils/KeyboardInsetPolicy.kt | Pure: keyboard inset padding only from API 30 (Android 10 left a stale padding) | `(sdk)` |
+| `AudioStallLog.onPacket()` / `shouldLog()` / `band()` | aap/AudioStallLog.kt | Logs audio packet gaps of 250 ms to 10 s with WiFi RSSI, link speed and band, at most every 5 s | `(context, channelName, channel, nowMs)` |
+| `AudioJitterBufferPolicy.EXTRA_DEEP_MULTIPLIER` | decoder/audio/AudioJitterBufferPolicy.kt | 32x latency choice = 800 ms reserve (only this value exceeds 400 ms) | |
+
 ## Logging and diagnostics
 
 | Function | Location | Does what | Params |
