@@ -13,6 +13,9 @@ class AudioJitterBufferPolicyTest {
         assertEquals(25L, AudioJitterBufferPolicy.targetMsFor(0))
         assertEquals(25L, AudioJitterBufferPolicy.targetMsFor(-4))
         assertEquals(400L, AudioJitterBufferPolicy.targetMsFor(Int.MAX_VALUE))
+        // Drivxfnx: only the explicit extra-deep choice goes past 400 ms.
+        assertEquals(800L, AudioJitterBufferPolicy.targetMsFor(AudioJitterBufferPolicy.EXTRA_DEEP_MULTIPLIER))
+        assertEquals(400L, AudioJitterBufferPolicy.targetMsFor(64))
     }
 
     @Test fun `active policy still covers an arrival plus one drain at every setting`() {

@@ -18,7 +18,15 @@ object AudioJitterBufferPolicy {
     const val MIN_TARGET_MS = 25L
     const val MAX_TARGET_MS = 400L
 
+    /**
+     * Drivxfnx: an explicit extra-deep choice for wireless links that stall now and then (phone
+     * hotspot). Only this exact value goes past [MAX_TARGET_MS]; nothing saved before changes.
+     */
+    const val EXTRA_DEEP_MULTIPLIER = 32
+    const val EXTRA_DEEP_TARGET_MS = 800L
+
     fun targetMsFor(latencyMultiplier: Int): Long {
+        if (latencyMultiplier == EXTRA_DEEP_MULTIPLIER) return EXTRA_DEEP_TARGET_MS
         val m = latencyMultiplier.coerceAtLeast(1)
         return (TARGET_MS * m / ANCHOR_MULTIPLIER).coerceIn(MIN_TARGET_MS, MAX_TARGET_MS)
     }

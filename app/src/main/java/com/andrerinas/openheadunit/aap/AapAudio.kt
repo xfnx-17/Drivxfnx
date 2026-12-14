@@ -32,6 +32,10 @@ internal class AapAudio(
         private val isLoopbackSession: () -> Boolean = { false }) {
 
     internal val sessionConfig = AudioSessionConfig.from(settings)
+
+    init {
+        AudioStallLog.reset()
+    }
     private val staticAudioFocus = sessionConfig.staticFocus
     private val separateAudioStreams = sessionConfig.separateStreams
     // Checked against what this device actually reports, not taken on trust: settings travel
@@ -480,6 +484,10 @@ internal class AapAudio(
     }
 
     private fun notePcmTiming(message: AapMessage, size: Int) {
+        // Drivxfnx: every codec, before the AAC return below; a stall logs the WiFi link with it.
+        com.andrerinas.openheadunit.App.instance?.let {
+            AudioStallLog.onPacket(it, Channel.name(message.channel), message.channel, SystemClock.elapsedRealtime())
+        }
         val monitor = pcmTiming[message.channel] ?: return
         // AAC timestamps can be repeated for several access units from the same capture batch.
         if ((audioDecoder.sinkCodecFor(message.channel, decoderSession) ?: sinkCodecs[message.channel] ?: defaultCodec).isAac) return
@@ -746,6 +754,7 @@ internal class AapAudio(
     }
 
     fun stopAudio(channel: Int) {
+        AudioStallLog.forget(channel)
         finishPcmTiming(channel, "Stop")
         setPresentationGeneration(channel, null)
         AppLog.i("Audio Stop: " + Channel.name(channel))
