@@ -2048,4 +2048,5 @@
     <string name="lyrics_position_help">가사 띠의 위치입니다. 미디어 카드는 분할 화면 왼쪽 음악 카드의 빈 위쪽 부분에 놓습니다. 위치는 화면 크기에 맞게 조정됩니다.</string>
     <string name="lyrics_offset_help">가사가 노래보다 먼저 또는 늦게 나오면 각 줄을 늦게(+) 또는 빠르게(−) 조정합니다. 0.1초 단위입니다.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

@@ -81,6 +81,10 @@ main feature) are never parked here; they block the release.
 - **Audio choice cleanups** - fully qualified AudioJitterBufferPolicy names; AudioStallLog range check
   reads twice. (v0.2.10 re-review)
 
+- **YouTube handoff edges** - music the phone starts while YouTube already plays is not paused (it cannot
+  be told apart from the user starting it); turning the setting on or granting notification access
+  mid-drive takes effect at the next connection. (v0.2.11 review)
+
 ## Done
 
 (moved here with the release that fixed them)

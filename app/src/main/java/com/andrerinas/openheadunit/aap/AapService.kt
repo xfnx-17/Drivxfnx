@@ -3883,6 +3883,7 @@ class AapService : Service() {
         commManager.onAaPlaybackStatus = null
         LyricsRepository.reset() // Drivxfnx lyrics
         NowPlayingRepository.onDisconnected() // Drivxfnx dashboard
+        com.andrerinas.openheadunit.media.YouTubeHandoff.stop() // Drivxfnx
         commManager.onAaPresentationClosed = null
         Esp32RelaySession.onProjectionRecordFailed = null
         settingsPrefs?.unregisterOnSharedPreferenceChangeListener(settingsPreferenceListener)

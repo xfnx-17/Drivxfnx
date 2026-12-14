@@ -64,10 +64,17 @@ class YouTubeHandoffPolicy {
         return Decision(Action.NONE, "")
     }
 
+    /** The pause could not be sent (Android Auto not ready yet): undo, so the next look decides again. */
+    fun onPauseFailed() {
+        pausedByUs = false
+        youtubePlaying = false
+    }
+
     /** The session ended: forget everything. */
     fun reset() {
         pausedByUs = false
         youtubePlaying = false
+        pausedAtMs = 0L
     }
 
     companion object {

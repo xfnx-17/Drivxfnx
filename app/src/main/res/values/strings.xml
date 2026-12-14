@@ -1410,7 +1410,7 @@
     <string name="kill_on_disconnect_description">Automatically close the app when Android Auto disconnects.</string>
     <string name="kill_on_disconnect_help">Closes the app when Android Auto disconnects, so the unit goes back to its own screens. Turn it on if the unit must show its own launcher after each drive. It does nothing while this app is the car launcher. If Reopen on reconnection, Start on boot or Start on screen on is on, the app warns you first, because those want the app open.</string>
     <string name="pause_music_for_youtube">Pause phone music while YouTube plays</string>
-    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, but only if Drivxfnx paused it. Needs notification access.</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
     <string name="youtube_notification_access">Notification access (for YouTube)</string>
     <string name="youtube_notification_access_on">Granted</string>
     <string name="youtube_notification_access_off">Not granted - tap to allow Drivxfnx</string>

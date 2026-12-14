@@ -2064,4 +2064,5 @@
     <string name="lyrics_position_help">Dónde se coloca la franja de letras. Tarjeta multimedia la sitúa en la parte superior vacía de la tarjeta de música, a la izquierda de la pantalla dividida. Las posiciones se adaptan al tamaño de la pantalla.</string>
     <string name="lyrics_offset_help">Mueve cada línea más tarde (+) o antes (−) si la letra aparece antes o después de cantarse. En pasos de 0,1 segundos.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

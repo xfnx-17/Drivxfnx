@@ -2103,4 +2103,5 @@
     <string name="lyrics_position_help">ตำแหน่งของแถบเนื้อเพลง การ์ดสื่อจะวางไว้ในส่วนบนที่ว่างของการ์ดเพลงทางซ้ายของหน้าจอแบ่ง ตำแหน่งจะปรับตามขนาดหน้าจอ</string>
     <string name="lyrics_offset_help">เลื่อนทุกบรรทัดให้ช้าลง (+) หรือเร็วขึ้น (−) หากเนื้อเพลงขึ้นก่อนหรือหลังการร้อง ปรับครั้งละ 0.1 วินาที</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

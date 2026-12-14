@@ -2056,4 +2056,5 @@
     <string name="lyrics_position_help">Dove si trova la striscia del testo. Scheda multimediale la mette nella parte superiore vuota della scheda musica, a sinistra dello schermo diviso. Le posizioni si adattano alle dimensioni dello schermo.</string>
     <string name="lyrics_offset_help">Sposta ogni riga più tardi (+) o prima (−) se il testo appare prima o dopo il canto. A passi di 0,1 secondi.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

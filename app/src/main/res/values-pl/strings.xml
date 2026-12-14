@@ -2055,4 +2055,5 @@
     <string name="lyrics_position_help">Gdzie znajduje się pasek tekstu. Karta multimediów umieszcza go w pustej górnej części karty muzyki po lewej stronie podzielonego ekranu. Pozycje skalują się z rozmiarem ekranu.</string>
     <string name="lyrics_offset_help">Przesuń każdą linię później (+) lub wcześniej (−), jeśli tekst pojawia się przed lub po zaśpiewaniu. Co 0,1 sekundy.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

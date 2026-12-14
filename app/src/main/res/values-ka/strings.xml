@@ -2035,4 +2035,5 @@
     <string name="lyrics_position_help">სად არის ტექსტის ზოლი. მედია ბარათი მას ათავსებს გაყოფილი ეკრანის მარცხენა მუსიკის ბარათის ცარიელ ზედა ნაწილში. პოზიციები ეკრანის ზომას ერგება.</string>
     <string name="lyrics_offset_help">გადაწიეთ ყოველი ხაზი გვიან (+) ან ადრე (−), თუ ტექსტი სიმღერამდე ან მის შემდეგ ჩნდება. 0,1 წამის ბიჯით.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

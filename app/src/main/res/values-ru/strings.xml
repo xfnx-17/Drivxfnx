@@ -2094,4 +2094,5 @@ Drivxfnx предоставляется «как есть» без каких-л
     <string name="lyrics_position_help">Где находится полоса с текстом. «Карточка медиа» помещает её в пустую верхнюю часть музыкальной карточки слева на разделённом экране. Позиции масштабируются под размер экрана.</string>
     <string name="lyrics_offset_help">Сдвиньте каждую строку позже (+) или раньше (−), если текст появляется до или после пения. Шаг 0,1 секунды.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

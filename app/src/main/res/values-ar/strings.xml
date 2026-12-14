@@ -2055,4 +2055,5 @@
     <string name="lyrics_position_help">مكان شريط الكلمات. بطاقة الوسائط تضعه في الجزء العلوي الفارغ من بطاقة الموسيقى على يسار الشاشة المقسومة. تتناسب المواضع مع حجم الشاشة.</string>
     <string name="lyrics_offset_help">حرّك كل سطر لاحقًا (+) أو مبكرًا (−) إذا ظهرت الكلمات قبل غنائها أو بعده. بخطوات 0.1 ثانية.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

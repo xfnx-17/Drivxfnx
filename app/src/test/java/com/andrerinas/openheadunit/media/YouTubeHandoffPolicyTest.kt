@@ -52,6 +52,14 @@ class YouTubeHandoffPolicyTest {
     }
 
     @Test
+    fun `a pause that could not be sent is decided again on the next look`() {
+        val p = YouTubeHandoffPolicy()
+        assertEquals(Action.PAUSE_PHONE, play(p))
+        p.onPauseFailed()
+        assertEquals(Action.PAUSE_PHONE, play(p))
+    }
+
+    @Test
     fun `setting off or no phone - nothing happens`() {
         assertEquals(Action.NONE, play(YouTubeHandoffPolicy(), enabled = false))
         assertEquals(Action.NONE, play(YouTubeHandoffPolicy(), connected = false))

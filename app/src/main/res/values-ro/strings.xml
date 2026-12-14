@@ -2052,4 +2052,5 @@
     <string name="lyrics_position_help">Unde stă banda cu versuri. Cardul media o plasează în partea de sus goală a cardului de muzică din stânga ecranului împărțit. Pozițiile se adaptează la dimensiunea ecranului.</string>
     <string name="lyrics_offset_help">Mută fiecare rând mai târziu (+) sau mai devreme (−) dacă versurile apar înainte sau după ce sunt cântate. În pași de 0,1 secunde.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

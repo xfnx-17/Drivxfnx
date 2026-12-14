@@ -2057,4 +2057,5 @@
     <string name="lyrics_position_help">Wo die Liedtext-Leiste sitzt. Medienkarte legt sie in den leeren oberen Teil der Musikkarte links im geteilten Bildschirm. Die Positionen passen sich der Bildschirmgröße an.</string>
     <string name="lyrics_offset_help">Verschiebt jede Zeile später (+) oder früher (−), wenn der Text vor oder nach dem Gesang erscheint. In Schritten von 0,1 Sekunden.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

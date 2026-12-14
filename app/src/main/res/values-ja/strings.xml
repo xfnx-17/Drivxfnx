@@ -2056,4 +2056,5 @@
     <string name="lyrics_position_help">歌詞の帯を表示する位置です。「メディアカード」は分割画面の左側にある音楽カードの空いた上部に表示します。位置は画面サイズに合わせて調整されます。</string>
     <string name="lyrics_offset_help">歌詞が歌より早い・遅い場合に、各行を遅く (+) または早く (−) します。0.1 秒単位です。</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

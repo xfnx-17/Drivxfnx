@@ -2054,4 +2054,5 @@
     <string name="lyrics_position_help">Kde je pruh s textem. Karta médií jej umístí do prázdné horní části hudební karty vlevo na rozdělené obrazovce. Polohy se přizpůsobí velikosti obrazovky.</string>
     <string name="lyrics_offset_help">Posuňte každý řádek později (+) nebo dříve (−), pokud se text objevuje před nebo po zpěvu. Kroky po 0,1 sekundy.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

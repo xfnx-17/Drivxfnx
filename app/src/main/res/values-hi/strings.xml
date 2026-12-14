@@ -2100,4 +2100,5 @@
     <string name="lyrics_position_help">बोल की पट्टी कहाँ दिखे। मीडिया कार्ड इसे स्प्लिट स्क्रीन में बाईं ओर के संगीत कार्ड के खाली ऊपरी भाग में रखता है। स्थिति स्क्रीन के आकार के अनुसार बदलती है।</string>
     <string name="lyrics_offset_help">अगर बोल गाए जाने से पहले या बाद में दिखें, तो हर पंक्ति को बाद में (+) या पहले (−) करें। 0.1 सेकंड के चरणों में।</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

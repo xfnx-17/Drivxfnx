@@ -2052,4 +2052,5 @@
     <string name="lyrics_position_help">歌词条的位置。“媒体卡片”会把它放在分屏左侧音乐卡片上方的空白处。位置会随屏幕尺寸缩放。</string>
     <string name="lyrics_offset_help">如果歌词早于或晚于演唱出现，可将每一行推迟 (+) 或提前 (−)。每次调整 0.1 秒。</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

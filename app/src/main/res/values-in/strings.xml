@@ -2101,4 +2101,5 @@
     <string name="lyrics_position_help">Letak strip lirik. Kartu media menempatkannya di bagian atas kartu musik yang kosong di sisi kiri layar terbagi. Posisi menyesuaikan ukuran layar.</string>
     <string name="lyrics_offset_help">Geser setiap baris lebih lambat (+) atau lebih cepat (−) jika lirik muncul sebelum atau sesudah dinyanyikan. Langkah 0,1 detik.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

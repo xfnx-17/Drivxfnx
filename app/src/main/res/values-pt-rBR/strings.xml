@@ -2054,4 +2054,5 @@
     <string name="lyrics_position_help">Onde a faixa de letras fica. Cartão de mídia a coloca na parte superior vazia do cartão de música, à esquerda da tela dividida. As posições acompanham o tamanho da tela.</string>
     <string name="lyrics_offset_help">Mova cada linha para mais tarde (+) ou mais cedo (−) se a letra aparecer antes ou depois de ser cantada. Em passos de 0,1 segundo.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

@@ -6,6 +6,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -38,14 +39,23 @@ object YouTubeHandoff {
 
     private data class SessionKey(val token: Any)
 
-    private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list -> attach(list.orEmpty()) }
+    // Lazy: the listener type only exists from API 21, and this object is touched on every unit.
+    private val sessionsListener by lazy {
+        MediaSessionManager.OnActiveSessionsChangedListener { list -> attach(list.orEmpty()) }
+    }
     private val resumeDue = Runnable { decide(policy.onResumeDue(connected(), phonePlaying())) }
+    private var pauseRetries = 0
+    private val retryLook = Runnable { youtubeState() }
+
+    /** Media sessions of other apps can be read from Android 5 (API 21). */
+    private val supported get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
 
     fun hasAccess(context: Context): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
     /** Called when an Android Auto session connects. */
     fun start(context: Context) {
+        if (!supported) return
         stop()
         val app = context.applicationContext
         if (!App.provide(app).settings.pauseMusicForYouTube) {
@@ -80,7 +90,10 @@ object YouTubeHandoff {
 
     /** Called when the Android Auto session ends. */
     fun stop() {
+        if (!supported) return
         main.removeCallbacks(resumeDue)
+        main.removeCallbacks(retryLook)
+        pauseRetries = 0
         sessions?.let { try { it.removeOnActiveSessionsChangedListener(sessionsListener) } catch (_: Exception) {} }
         sessions = null
         for ((key, controller) in watched) callbacks[key]?.let { controller.unregisterCallback(it) }
@@ -106,7 +119,12 @@ object YouTubeHandoff {
             val cb = object : MediaController.Callback() {
                 override fun onPlaybackStateChanged(state: PlaybackState?) = youtubeState()
                 override fun onMetadataChanged(metadata: MediaMetadata?) = Unit
-                override fun onSessionDestroyed() = youtubeState()
+                override fun onSessionDestroyed() {
+                    // A destroyed controller keeps its last state; it must not count as playing.
+                    callbacks.remove(key)?.let { controller.unregisterCallback(it) }
+                    watched.remove(key)
+                    youtubeState()
+                }
             }
             controller.registerCallback(cb, main)
             watched[key] = controller
@@ -130,7 +148,16 @@ object YouTubeHandoff {
                 }
                 return
             }
-            YouTubeHandoffPolicy.Action.PAUSE_PHONE -> sendKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+            YouTubeHandoffPolicy.Action.PAUSE_PHONE -> if (!sendKey(KeyEvent.KEYCODE_MEDIA_PAUSE)) {
+                policy.onPauseFailed()
+                if (pauseRetries++ < MAX_PAUSE_RETRIES) {
+                    AppLog.i("$TAG: Android Auto not ready for keys yet; trying the pause again in 1s")
+                    main.postDelayed(retryLook, 1_000)
+                } else {
+                    AppLog.w("$TAG: gave up pausing the phone's music: Android Auto never took keys")
+                }
+                return
+            } else pauseRetries = 0
             YouTubeHandoffPolicy.Action.RESUME_PHONE -> sendKey(KeyEvent.KEYCODE_MEDIA_PLAY)
             YouTubeHandoffPolicy.Action.SCHEDULE_RESUME -> {
                 main.removeCallbacks(resumeDue)
@@ -141,11 +168,19 @@ object YouTubeHandoff {
         AppLog.i("$TAG: ${d.reason}")
     }
 
-    private fun sendKey(code: Int) {
-        val comm = context?.let { App.provide(it).commManager } ?: return
-        comm.sendKey(code, true, null, "youtube-handoff")
-        comm.sendKey(code, false, null, "youtube-handoff")
+    /**
+     * A logical key, past the user's key bindings. False when Android Auto cannot take keys yet:
+     * CommManager drops them silently before the transport starts.
+     */
+    private fun sendKey(code: Int): Boolean {
+        val comm = context?.let { App.provide(it).commManager } ?: return false
+        if (comm.connectionState.value !is com.andrerinas.openheadunit.connection.CommManager.ConnectionState.TransportStarted) return false
+        comm.sendLogicalKey(code, true, null, "youtube-handoff")
+        comm.sendLogicalKey(code, false, null, "youtube-handoff")
+        return true
     }
+
+    private const val MAX_PAUSE_RETRIES = 10
 
     private fun connected(): Boolean = context?.let { App.provide(it).commManager.isConnected } ?: false
 

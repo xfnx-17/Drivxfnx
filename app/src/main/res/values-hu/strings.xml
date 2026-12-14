@@ -2050,4 +2050,5 @@
     <string name="lyrics_position_help">Hol jelenik meg a dalszöveg-sáv. A Médiakártya a megosztott képernyő bal oldali zenekártyájának üres felső részére teszi. A pozíciók a képernyőmérethez igazodnak.</string>
     <string name="lyrics_offset_help">Tolja minden sort későbbre (+) vagy korábbra (−), ha a szöveg az éneklés előtt vagy után jelenik meg. 0,1 másodperces lépésekben.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

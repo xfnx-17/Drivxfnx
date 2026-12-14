@@ -350,17 +350,17 @@ class Settings(private val context: Context) {
             prefs.edit().putBoolean(KEY_AUTO_RESUME_PLAYBACK_ON_RECONNECT, value).apply()
         }
 
+    /** Drivxfnx: pause the phone's music through Android Auto while the YouTube app plays. */
+    var pauseMusicForYouTube: Boolean
+        get() = prefs.getBoolean("drivxfnx-pause-music-for-youtube", true)
+        set(value) { prefs.edit().putBoolean("drivxfnx-pause-music-for-youtube", value).apply() }
+
     /**
      * Keep a call screen off the projection: Android Auto's own call UI is already on it.
      *
      * In Self Mode the projection comes back over the phone's call screen. On an FYT unit, in
      * every mode, the unit is asked not to draw its own call bar or page.
      */
-    /** Drivxfnx: pause the phone's music through Android Auto while the YouTube app plays. */
-    var pauseMusicForYouTube: Boolean
-        get() = prefs.getBoolean("drivxfnx-pause-music-for-youtube", true)
-        set(value) { prefs.edit().putBoolean("drivxfnx-pause-music-for-youtube", value).apply() }
-
     var raiseProjectionDuringCall: Boolean
         get() = prefs.getBoolean("raise-projection-during-call", true)
         set(value) {

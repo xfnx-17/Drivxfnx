@@ -2049,4 +2049,5 @@
     <string name="lyrics_position_help">Söz şeridinin konumu. Medya kartı, onu bölünmüş ekranın solundaki müzik kartının boş üst kısmına yerleştirir. Konumlar ekran boyutuna göre ölçeklenir.</string>
     <string name="lyrics_offset_help">Sözler söylenmeden önce veya sonra görünüyorsa her satırı daha geç (+) veya daha erken (−) kaydırın. 0,1 saniyelik adımlarla.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>

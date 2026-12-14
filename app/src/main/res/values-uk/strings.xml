@@ -2084,4 +2084,5 @@
     <string name="lyrics_position_help">Де розташована смуга з текстом. «Картка медіа» розміщує її в порожній верхній частині музичної картки ліворуч на розділеному екрані. Позиції масштабуються під розмір екрана.</string>
     <string name="lyrics_offset_help">Зсуньте кожен рядок пізніше (+) або раніше (−), якщо текст з’являється до або після співу. Крок 0,1 секунди.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
 </resources>
