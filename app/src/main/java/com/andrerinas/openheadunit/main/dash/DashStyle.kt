@@ -108,7 +108,6 @@ object DashStyle {
                 setColor(0)
                 setStroke(dp(view.context, 3f).toInt(), p.label)
             })
-            addState(intArrayOf(), GradientDrawable().apply { setColor(0) })
         }
         view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, ring)) } ?: ring
     }

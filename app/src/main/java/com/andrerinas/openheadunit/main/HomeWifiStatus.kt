@@ -205,7 +205,7 @@ class HomeWifiStatus(context: Context, private val onChanged: () -> Unit) {
     @SuppressLint("MissingPermission")
     fun facts(): HomeWifiStatusPolicy.Facts {
         val enabled = try { wifi?.isWifiEnabled == true } catch (_: Exception) { false }
-        val connected = isWifiConnected()
+        val connected = DeviceStatus.wifiJoined(context)
         @Suppress("DEPRECATION")
         val info = if (connected) try { wifi?.connectionInfo } catch (_: Exception) { null } else null
         return HomeWifiStatusPolicy.Facts(
@@ -217,7 +217,6 @@ class HomeWifiStatus(context: Context, private val onChanged: () -> Unit) {
         )
     }
 
-    private fun isWifiConnected(): Boolean = cm != null && DeviceStatus.wifiJoined(context)
 
     /**
      * One scan. Android picks and joins the network itself; this only gets it the results sooner.
