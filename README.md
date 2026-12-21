@@ -23,12 +23,6 @@ into an Android Auto display for your phone.
 
 Android Auto only. CarPlay needs Apple's MFi hardware and isn't a goal of this fork.
 
-## Build and test
-
-See [TESTING.md](TESTING.md) for building the debug APK, installing it, and testing a
-full Android Auto session (including lyrics) in the Android Studio emulator with your
-phone.
-
 ## Credits & license
 
 Drivxfnx is based on [Open Headunit](https://github.com/andreknieriem/headunit-revived)
