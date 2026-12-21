@@ -2233,7 +2233,7 @@
     <string name="lyrics_net_wifi">Wi-Fi</string>
     <string name="lyrics_net_vpn">VPN</string>
     <string name="lyrics_net_other">a network</string>
-    <string name="lyrics_net_none">No internet — is the head unit on your phone\'s hotspot? Tap to open Wi-Fi settings.</string>
+    <string name="lyrics_net_none">No internet. Is the head unit on your phone\'s hotspot? Tap to open Wi-Fi settings.</string>
     <!-- Drivxfnx dashboard home -->
     <string name="dash_good_morning">Good morning</string>
     <string name="dash_good_afternoon">Good afternoon</string>
@@ -2255,7 +2255,7 @@
     <string name="dash_aa_waiting_sub">Android Auto · Plug in by USB or turn on wireless on your phone</string>
     <string name="dash_aa_connecting">Connecting…</string>
     <string name="dash_aa_connecting_sub">Android Auto · keep your phone unlocked</string>
-    <string name="dash_aa_connected">Connected — tap to open</string>
+    <string name="dash_aa_connected">Connected. Tap to open</string>
     <string name="dash_aa_connected_sub">Android Auto</string>
     <string name="dash_usb">USB</string>
     <string name="dash_wireless">Wireless</string>

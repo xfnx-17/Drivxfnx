@@ -22,7 +22,7 @@ object DashTokens {
     class Palette(
         val bg: Int, val card: Int, val heroBase: Int, val grouped: Int, val separator: Int,
         val label: Int, val label2: Int, val label3: Int, val track: Int,
-        val accent: Int, val accentGlow: Int, val blue: Int, val green: Int, val indigo: Int, val gray: Int,
+        val accent: Int, val blue: Int, val green: Int, val indigo: Int, val gray: Int,
         /** Album art behind the whole screen: opacity, and the veil over it. */
         val bgArtAlpha: Float, val bgVeil: Int,
         /** Album colour wash in the now-playing card: opacity, and the scrim over it. */
@@ -37,7 +37,7 @@ object DashTokens {
         bg = hex(0x0B0C0E), card = rgba(22, 24, 27, 0.84), heroBase = rgba(20, 22, 25, 0.6),
         grouped = rgba(255, 255, 255, 0.10), separator = rgba(255, 255, 255, 0.12),
         label = hex(0xFFFFFF), label2 = rgba(235, 235, 245, 0.78), label3 = rgba(235, 235, 245, 0.55), track = rgba(235, 235, 245, 0.2),
-        accent = hex(0xFF9F0A), accentGlow = rgba(255, 159, 10, 0.3), blue = hex(0x0A84FF), green = hex(0x30D158),
+        accent = hex(0xFF9F0A), blue = hex(0x0A84FF), green = hex(0x30D158),
         indigo = hex(0x5E5CE6), gray = hex(0x8E8E93),
         bgArtAlpha = 0.9f, bgVeil = rgba(11, 12, 14, 0.5),
         washAlpha = 0.7f, washScrim = rgba(20, 22, 25, 0.5), warmSepia = 0f,
@@ -51,7 +51,7 @@ object DashTokens {
         bg = hex(0x000000), card = hex(0x111214), heroBase = hex(0x111214),
         grouped = hex(0x1E1F22), separator = rgba(255, 255, 255, 0.07),
         label = hex(0xD8DADF), label2 = rgba(216, 218, 223, 0.62), label3 = rgba(216, 218, 223, 0.55), track = rgba(216, 218, 223, 0.16),
-        accent = rgba(255, 159, 10, 0.85), accentGlow = rgba(255, 159, 10, 0.14), blue = rgba(10, 132, 255, 0.85),
+        accent = rgba(255, 159, 10, 0.85), blue = rgba(10, 132, 255, 0.85),
         green = rgba(48, 209, 88, 0.85), indigo = rgba(94, 92, 230, 0.85), gray = rgba(142, 142, 147, 0.85),
         bgArtAlpha = 0.2f, bgVeil = rgba(0, 0, 0, 0.62),
         washAlpha = 0.42f, washScrim = rgba(17, 18, 20, 0.66), warmSepia = 0.35f,
