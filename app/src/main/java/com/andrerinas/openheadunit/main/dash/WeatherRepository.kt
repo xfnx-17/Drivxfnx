@@ -86,7 +86,7 @@ object WeatherRepository {
     private fun get(context: Context, address: String): String {
         val url = URL(address)
         val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) LyricsNetworks.pick(context)?.first else null
-        val conn = (network?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
+        val conn = LyricsNetworks.open(url, network)
         try {
             if (conn is HttpsURLConnection) ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
             conn.connectTimeout = 8_000

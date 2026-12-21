@@ -293,17 +293,7 @@ class HomePager @JvmOverloads constructor(
      * The unit's animator scale: switched off in the developer options, or by a reduced motion
      * setting on the units that have one. Then the page changes without sliding.
      */
-    @Suppress("DEPRECATION")
-    private fun animationsEnabled(): Boolean = try {
-        val scale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
-            android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        } else {
-            android.provider.Settings.System.getFloat(context.contentResolver, android.provider.Settings.System.ANIMATOR_DURATION_SCALE, 1f)
-        }
-        scale > 0f
-    } catch (e: Exception) {
-        true
-    }
+    private fun animationsEnabled(): Boolean = com.andrerinas.openheadunit.main.dash.DashStyle.animationsEnabled(context)
 
     private companion object {
         const val TOUCH_SLOP_DP = 10f

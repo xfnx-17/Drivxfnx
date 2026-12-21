@@ -251,6 +251,7 @@ class QuickSheet(
             view.background = rowBg()
             view.setPadding(dp(16), 0, dp(16), 0)
             view.isClickable = true
+            DashStyle.focusable(view, p, m.radiusWidget)
             view.minimumHeight = dp(m.quickRow)
             view.addView(chip(iconRes, chipColor), LinearLayout.LayoutParams(dp(36), dp(36)))
             val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }

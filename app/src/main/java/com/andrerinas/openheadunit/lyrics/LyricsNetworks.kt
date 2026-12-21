@@ -71,6 +71,10 @@ object LyricsNetworks {
         else -> Transport.OTHER
     }
 
+    /** Opens [url] over [network] when given, else over the system default. */
+    fun open(url: java.net.URL, network: Network?): java.net.HttpURLConnection =
+        (network?.openConnection(url) ?: url.openConnection()) as java.net.HttpURLConnection
+
     /** Opens this unit's Wi-Fi settings, to join the phone's hotspot. False if the unit has no such screen. */
     fun openWifiSettings(context: Context): Boolean =
         DeviceStatus.openSettings(context, android.provider.Settings.ACTION_WIFI_SETTINGS)

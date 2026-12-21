@@ -563,6 +563,20 @@ class AapService : Service() {
 
     fun isSelfModeActive() = selfLauncherManager.isActive
 
+    /**
+     * Drivxfnx: changes the session's active state only when it really changes, and logs it. The
+     * unit's Bluetooth AVRCP service (Android 10) crashed in MediaPlayerList.setActivePlayer; every
+     * flip of an active session makes it switch players, so repeated writes are avoided and each
+     * real change can be lined up with such a crash in the log.
+     */
+    private fun MediaSessionCompat.setActiveGently(active: Boolean, why: String, reassert: Boolean = false) {
+        synchronized(this) {
+            if (isActive == active && !reassert) return
+            AppLog.i("AapService: media session ${if (active) "active" else "inactive"} ($why)")
+            isActive = active
+        }
+    }
+
     private fun shouldActivateMediaSession(): Boolean {
         return MediaSessionActivationPolicy.shouldActivate(
             isLoopbackSession = commManager.isLoopbackSession
@@ -584,10 +598,10 @@ class AapService : Service() {
             phoneConnected = commManager.isConnected,
         )
         keyLearnWasLearning = learning
-        if (plan.activate) safeMediaSessionCall { it.isActive = true }
+        if (plan.activate) safeMediaSessionCall { it.setActiveGently(true, "keyLearnActivate") }
         if (plan.deactivate) {
             AppLog.i("AapService: key learning: session inactive, no phone connected")
-            safeMediaSessionCall { it.isActive = false }
+            safeMediaSessionCall { it.setActiveGently(false, "keyLearnDeactivate") }
         }
         if (Build.VERSION.SDK_INT < 26) return
         if (plan.silentTrack && keyLearnTrack == null) {
@@ -621,7 +635,7 @@ class AapService : Service() {
         if (!shouldActivateMediaSession()) {
             mediaSessionIsPlaying = false
             safeMediaSessionCall {
-                it.isActive = false
+                it.setActiveGently(false, "updateMediaSessionState")
                 it.setPlaybackState(
                     PlaybackStateCompat.Builder()
                         .setState(PlaybackStateCompat.STATE_NONE, 0L, 0.0f)
@@ -1443,7 +1457,7 @@ class AapService : Service() {
             setupMediaSession()
         }
         val shouldActivate = shouldActivateMediaSession()
-        safeMediaSessionCall { it.isActive = shouldActivate }
+        safeMediaSessionCall { it.setActiveGently(shouldActivate, "setupSession") }
         if (shouldActivate) {
             updateMediaSessionState(false) // Set initial PlaybackState so system knows our actions
         }
@@ -1883,7 +1897,7 @@ class AapService : Service() {
 
         // Reactivate the existing MediaSession (created in onCreate, kept alive across disconnects)
         val shouldActivate = shouldActivateMediaSession()
-        safeMediaSessionCall { it.isActive = shouldActivate }
+        safeMediaSessionCall { it.setActiveGently(shouldActivate, "onConnected", reassert = true) }
         if (shouldActivate) {
             updateMediaSessionState(true)
             applyPlaceholderMediaMetadata()
@@ -2320,7 +2334,7 @@ class AapService : Service() {
         // Only deactivate it — do NOT release it. A released session can no longer
         // receive media button events, which means the keymap stops working until
         // the next connection. OpenHU keeps its session alive the entire service lifetime.
-        safeMediaSessionCall { it.isActive = false }
+        safeMediaSessionCall { it.setActiveGently(false, "settleStandDown") }
         updateMediaSessionState(false)
         applyKeyLearnState()
         if (superseded) {
@@ -3925,7 +3939,7 @@ class AapService : Service() {
         stopDummyVpn(DummyVpnPolicy.Reason.SERVICE_DESTROYED)
         try {
             mediaSession?.let {
-                it.isActive = false
+                it.setActiveGently(false, "onDestroy")
                 it.release()
             }
         } catch (e: Exception) {
@@ -4169,7 +4183,7 @@ class AapService : Service() {
             ACTION_START_SELF_MODE       -> {
                 selfLauncherManager.start(needsDummyVpn = intent.getBooleanExtra(EXTRA_SELF_MODE_VPN, false))
                 safeMediaSessionCall {
-                    it.isActive = false
+                    it.setActiveGently(false, "startSelfMode")
                     it.setMetadata(null)
                 }
                 updateMediaSessionState(false)
@@ -4178,7 +4192,7 @@ class AapService : Service() {
             ACTION_STOP_SELF_MODE        -> {
                 selfLauncherManager.stop(wasConnected = commManager.isConnected)
                 val shouldActivate = shouldActivateMediaSession()
-                safeMediaSessionCall { it.isActive = shouldActivate }
+                safeMediaSessionCall { it.setActiveGently(shouldActivate, "stopSelfMode", reassert = true) }
                 if (shouldActivate) {
                     updateMediaSessionState(false)
                 }

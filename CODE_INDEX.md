@@ -1,6 +1,6 @@
 # Code Index (Drivxfnx's own code)
 
-*Last updated: 2026-12-14 (v0.2.8-test)*
+*Last updated: 2026-12-21 (v0.2.11-test)*
 *Scope: see `.claude/skills/code-deduplication/SKILL.md`. Upstream Open Headunit code is not indexed.*
 
 Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
@@ -10,7 +10,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | Category | Count | Location |
 |----------|-------|----------|
 | Lyrics lookup and timing | 13 | lyrics/LrclibClient.kt, LyricsRepository.kt, LrcParser.kt, PlaybackClock.kt, LyricsMatchPolicy.kt, LyricsFailure.kt |
-| Network choice (internet for lyrics/weather) | 6 | lyrics/LyricsNetworkPolicy.kt, lyrics/LyricsNetworks.kt |
+| Network choice (internet for lyrics/weather) | 7 | lyrics/LyricsNetworkPolicy.kt, lyrics/LyricsNetworks.kt |
 | Lyrics on screen | 4 | lyrics/LyricsStripView.kt, lyrics/LyricsTextFit.kt |
 | Dashboard data sources | 10 | main/dash/*Repository.kt, Weather.kt |
 | Dashboard views and style | 18 | main/dash/DashboardView.kt, NowPlayingCard.kt, KaraokeLine.kt, QuickSheet.kt, DashStyle.kt, DashTokens.kt |
@@ -33,7 +33,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | `LyricsRepository.reset()` | lyrics/LyricsRepository.kt:164 | Clears on disconnect | `()` |
 | `LyricsRepository.state` | lyrics/LyricsRepository.kt:73 | StateFlow of the lookup state | — |
 | `LyricsRepository.statusText()` / `statusWithNetwork()` | lyrics/LyricsRepository.kt:193,178 | Human status line (+ network line) | `(context, state)` |
-| `LrclibClient.get()` / `search()` | lyrics/LrclibClient.kt:35,48 | LRCLIB HTTP get/search, bound to `networkProvider` | `(track, artist[, album, durationSec])` |
+| `LrclibClient.get()` / `search()` | lyrics/LrclibClient.kt:35,48 | LRCLIB HTTP get/search, bound to `networkProvider` (via `LyricsNetworks.open`) | `(track, artist[, album, durationSec])` |
 | `LyricsMatchPolicy.pick()` | lyrics/LyricsMatchPolicy.kt:28 | Best LRCLIB candidate by duration/album | `(candidates, durationSec?, album?)` |
 | `LrcParser.parse()` / `indexAt()` | lyrics/LrcParser.kt:17,44 | Parses LRC; line index at a position | `(lrc)` / `(lines, positionMs)` |
 | `PlaybackClock` | lyrics/PlaybackClock.kt:10 | Position extrapolation from updates | `update/setPlaying/positionMs/reset` |
@@ -44,10 +44,11 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 | Function | Location | Does what | Params |
 |----------|----------|-----------|--------|
 | `LyricsNetworkPolicy.pick()` | lyrics/LyricsNetworkPolicy.kt:29 | Pure: validated default network first, else by transport order | `(candidates)` |
-| `LyricsNetworks.snapshot()` | lyrics/LyricsNetworks.kt:22 | All Android networks as candidates | `(context)` |
-| `LyricsNetworks.pick()` | lyrics/LyricsNetworks.kt:46 | Network that reaches the internet, or null | `(context)` |
-| `LyricsNetworks.describe()` / `label()` | lyrics/LyricsNetworks.kt:51,57 | Log text / localized transport name | — |
-| `LyricsNetworks.openWifiSettings()` | lyrics/LyricsNetworks.kt:75 | Opens Wi-Fi settings (join the phone's hotspot), via `DeviceStatus.openSettings` | `(context)` |
+| `LyricsNetworks.snapshot()` | lyrics/LyricsNetworks.kt:21 | All Android networks as candidates | `(context)` |
+| `LyricsNetworks.pick()` | lyrics/LyricsNetworks.kt:45 | Network that reaches the internet, or null | `(context)` |
+| `LyricsNetworks.describe()` / `label()` | lyrics/LyricsNetworks.kt:50,56 | Log text / localized transport name | — |
+| `LyricsNetworks.open()` | lyrics/LyricsNetworks.kt:75 | Opens a URL over the given network, else the system default; used by LrclibClient and WeatherRepository | `(url, network?)` |
+| `LyricsNetworks.openWifiSettings()` | lyrics/LyricsNetworks.kt:79 | Opens Wi-Fi settings (join the phone's hotspot), via `DeviceStatus.openSettings` | `(context)` |
 | `LyricsRepository.noInternet()` / `networkLine()` | lyrics/LyricsRepository.kt:182,184 | No usable network? / "Internet via …" line | `(context)` |
 
 ## Lyrics on screen
@@ -122,7 +123,7 @@ Paths are relative to `app/src/main/java/com/andrerinas/openheadunit/`.
 |----------|----------|-----------|--------|
 | `DeviceStatus.wifiEnabled()` | utils/DeviceStatus.kt:18 | Wi-Fi radio on | `(context)` |
 | `DeviceStatus.bluetoothEnabled()` | utils/DeviceStatus.kt:25 | Bluetooth on; null = no adapter | `()` |
-| `DeviceStatus.wifiJoined()` | utils/DeviceStatus.kt:31 | On a Wi-Fi network (IPC: call off the main thread when repeated) | `(context)` |
+| `DeviceStatus.wifiJoined()` | utils/DeviceStatus.kt:31 | On a Wi-Fi network (IPC: call off the main thread when repeated); the one check, also used by HomeWifiStatus | `(context)` |
 | `DeviceStatus.openSettings()` | utils/DeviceStatus.kt:39 | Opens a system settings screen | `(context, action)` |
 
 ## CarPlay chip check

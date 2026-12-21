@@ -2308,6 +2308,8 @@
     <string name="dash_qs_night">Night mode</string>
     <string name="dash_qs_wifi">Wi-Fi</string>
     <string name="dash_qs_bluetooth">Bluetooth</string>
+    <string name="dash_qs_hotspot">Hotspot and tethering</string>
+    <string name="dash_qs_location">Location</string>
     <string name="dash_qs_brightness">Brightness</string>
     <string name="dash_qs_brightness_allow">Tap to allow Drivxfnx to change brightness</string>
     <string name="dash_qs_more">More settings</string>

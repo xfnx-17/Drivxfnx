@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.util.TypedValue
 import android.widget.TextView
@@ -96,6 +97,37 @@ object DashStyle {
     }
 
     fun dp(context: Context, v: Float) = v * context.resources.displayMetrics.density
+
+    /** Makes [view] reachable by keys (rotary, D-pad) and draws a 3 dp ring in the label colour while it has focus. */
+    fun focusable(view: android.view.View, p: DashTokens.Palette, radiusDp: Int) {
+        view.isFocusable = true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val ring = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), GradientDrawable().apply {
+                cornerRadius = dp(view.context, radiusDp.toFloat())
+                setColor(0)
+                setStroke(dp(view.context, 3f).toInt(), p.label)
+            })
+            addState(intArrayOf(), GradientDrawable().apply { setColor(0) })
+        }
+        view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, ring)) } ?: ring
+    }
+
+    /**
+     * The unit's animator scale: switched off in the developer options, or by a reduced motion
+     * setting on the units that have one. Then motion is skipped.
+     */
+    @Suppress("DEPRECATION")
+    fun animationsEnabled(context: Context): Boolean = try {
+        val scale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+            android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        } else {
+            android.provider.Settings.System.getFloat(context.contentResolver, android.provider.Settings.System.ANIMATOR_DURATION_SCALE, 1f)
+        }
+        scale > 0f
+    } catch (e: Exception) {
+        true
+    }
 
     /** Clips [v] (and its children) to rounded corners of [radiusDp]. */
     fun clipToRounded(v: android.view.View, radiusDp: Int) {

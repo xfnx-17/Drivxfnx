@@ -57,7 +57,7 @@ class LrclibClient(
         val query = params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
         val url = URL("$baseUrl$path?$query")
         val network = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) networkProvider?.invoke() else null
-        val conn = (network?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
+        val conn = LyricsNetworks.open(url, network)
         try {
             if (conn is HttpsURLConnection && context != null) {
                 ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }

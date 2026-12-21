@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.provider.Settings as SystemSettings
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.DeviceStatus
 import com.andrerinas.openheadunit.utils.HotspotManager
 
 /**
@@ -216,20 +217,7 @@ class HomeWifiStatus(context: Context, private val onChanged: () -> Unit) {
         )
     }
 
-    @SuppressLint("MissingPermission")
-    private fun isWifiConnected(): Boolean {
-        val cm = cm ?: return false
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                cm.allNetworks.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
-            } else {
-                @Suppress("DEPRECATION")
-                cm.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true
-            }
-        } catch (e: Exception) {
-            false
-        }
-    }
+    private fun isWifiConnected(): Boolean = cm != null && DeviceStatus.wifiJoined(context)
 
     /**
      * One scan. Android picks and joins the network itself; this only gets it the results sooner.

@@ -36,7 +36,7 @@ object DashTokens {
     val Day = Palette(
         bg = hex(0x0B0C0E), card = rgba(22, 24, 27, 0.84), heroBase = rgba(20, 22, 25, 0.6),
         grouped = rgba(255, 255, 255, 0.10), separator = rgba(255, 255, 255, 0.12),
-        label = hex(0xFFFFFF), label2 = rgba(235, 235, 245, 0.78), label3 = rgba(235, 235, 245, 0.32), track = rgba(235, 235, 245, 0.2),
+        label = hex(0xFFFFFF), label2 = rgba(235, 235, 245, 0.78), label3 = rgba(235, 235, 245, 0.55), track = rgba(235, 235, 245, 0.2),
         accent = hex(0xFF9F0A), accentGlow = rgba(255, 159, 10, 0.3), blue = hex(0x0A84FF), green = hex(0x30D158),
         indigo = hex(0x5E5CE6), gray = hex(0x8E8E93),
         bgArtAlpha = 0.9f, bgVeil = rgba(11, 12, 14, 0.5),
@@ -50,7 +50,7 @@ object DashTokens {
     val Night = Palette(
         bg = hex(0x000000), card = hex(0x111214), heroBase = hex(0x111214),
         grouped = hex(0x1E1F22), separator = rgba(255, 255, 255, 0.07),
-        label = hex(0xD8DADF), label2 = rgba(216, 218, 223, 0.62), label3 = rgba(216, 218, 223, 0.30), track = rgba(216, 218, 223, 0.16),
+        label = hex(0xD8DADF), label2 = rgba(216, 218, 223, 0.62), label3 = rgba(216, 218, 223, 0.55), track = rgba(216, 218, 223, 0.16),
         accent = rgba(255, 159, 10, 0.85), accentGlow = rgba(255, 159, 10, 0.14), blue = rgba(10, 132, 255, 0.85),
         green = rgba(48, 209, 88, 0.85), indigo = rgba(94, 92, 230, 0.85), gray = rgba(142, 142, 147, 0.85),
         bgArtAlpha = 0.2f, bgVeil = rgba(0, 0, 0, 0.62),
@@ -98,8 +98,8 @@ object DashTokens {
     /** 1024×600 class screens. */
     val Compact = Metrics(
         pad = 16, gap = 16, rail = 96, railGap = 6, railButton = 64, logoH = 32, railLabel = 14, icon = 24,
-        band = 64, clockGap = 12, clock = 44, greet = 16, date = 13,
-        pillH = 56, pillPad = 16, weatherIcon = 24, temp = 17, caption = 12, forecastValue = 13, statusIcon = 20,
+        band = 64, clockGap = 12, clock = 44, greet = 16, date = 14,
+        pillH = 56, pillPad = 16, weatherIcon = 24, temp = 17, caption = 14, forecastValue = 14, statusIcon = 20,
         heroPad = 24, colGap = 24, leftW = 200, art = 172, title = 22, artist = 15,
         button = 60, play = 64, controlIcon = 22, playIcon = 26,
         lyric = 26, lyricCtx = 20, lyricCtxLineHeight = 26, lyricGap = 8, body = 15,

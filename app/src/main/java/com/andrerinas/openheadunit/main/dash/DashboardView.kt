@@ -183,14 +183,17 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             if (editing) {
                 if (apps.size > 1) dragToReorder(box, item)
                 box.addView(FrameLayout(context).apply {
-                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DashTokens.hex(0xFF453A)) }
                     elevation = dp(4).toFloat()
                     isClickable = true
                     contentDescription = context.getString(R.string.dash_remove_app, a.label)
                     setOnClickListener { hooks.onFavoriteRemove(a.slot) }
-                    addView(ImageView(context).apply { setImageResource(R.drawable.ic_dash_remove) },
-                        LayoutParams(dp(18), dp(18)).apply { gravity = Gravity.CENTER })
-                }, LayoutParams(dp(26), dp(26)).apply { leftMargin = -dp(6); topMargin = -dp(6) })
+                    DashStyle.focusable(this, p, 22)
+                    addView(FrameLayout(context).apply {
+                        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DashTokens.hex(0xFF453A)) }
+                        addView(ImageView(context).apply { setImageResource(R.drawable.ic_dash_remove) },
+                            LayoutParams(dp(18), dp(18)).apply { gravity = Gravity.CENTER })
+                    }, LayoutParams(dp(26), dp(26)).apply { gravity = Gravity.CENTER })
+                }, LayoutParams(dp(44), dp(44)).apply { leftMargin = -dp(15); topMargin = -dp(15) })
                 wiggle(box)
             }
             railApps.addView(box, railParams())
@@ -243,8 +246,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         isClickable = true
-        isFocusable = true
         background = ripple()
+        DashStyle.focusable(this, p, m.radiusWidget)
         val iv = ImageView(context).apply {
             setImageDrawable(icon?.let { if (tint) DashStyle.tint(it, p.label2) else it })
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -265,6 +268,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         contentDescription = context.getString(R.string.dash_open_quick_settings)
         isClickable = true
         setOnClickListener { sheet.open() }
+        DashStyle.focusable(this, p, 22)
         addView(View(context).apply {
             background = DashStyle.pill(context, p.label3)
         }, LayoutParams(dp(m.grabberW), dp(m.grabberH)).apply { gravity = Gravity.CENTER })
@@ -333,11 +337,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         statusPill.setPadding(dp(m.pillPad), 0, dp(m.pillPad), 0)
         // Tap anywhere: quick settings. Long-press an icon: that Android settings page.
         val target = DashStatusPolicy.touchTargetPx(resources.displayMetrics.density)
-        for ((key, action) in listOf(
-            "wifi" to android.provider.Settings.ACTION_WIFI_SETTINGS,
-            "bt" to android.provider.Settings.ACTION_BLUETOOTH_SETTINGS,
-            "net" to TETHER_SETTINGS,
-            "loc" to android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS,
+        for ((key, action, name) in listOf(
+            Triple("wifi", android.provider.Settings.ACTION_WIFI_SETTINGS, R.string.dash_qs_wifi),
+            Triple("bt", android.provider.Settings.ACTION_BLUETOOTH_SETTINGS, R.string.dash_qs_bluetooth),
+            Triple("net", TETHER_SETTINGS, R.string.dash_qs_hotspot),
+            Triple("loc", android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS, R.string.dash_qs_location),
         )) {
             val iv = ImageView(context)
             statusIcons[key] = iv
@@ -345,6 +349,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 isClickable = true
                 isLongClickable = true
                 foreground = rippleOrNull()
+                contentDescription = context.getString(name)
+                DashStyle.focusable(this, p, 22)
                 minimumWidth = target
                 minimumHeight = target
                 setOnClickListener { sheet.open() }
@@ -461,6 +467,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaBar.background = DashStyle.glass(context, p, 999)
         aaBar.setPadding(dp(16), 0, dp(16), 0)
         aaBar.isClickable = true
+        DashStyle.focusable(aaBar, p, 999)
         aaBar.setOnClickListener {
             when (shownAa) {
                 DashAaStatusPolicy.State.CONNECTED -> hooks.onOpenProjection()
@@ -649,12 +656,14 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             setPadding(dp(24), 0, dp(24), 0)
             minWidth = dp(96)
             isClickable = true
+            DashStyle.focusable(this, p, 999)
             setOnClickListener { setEditing(false) }
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (m === DashTokens.Regular) 48 else 44)).apply { leftMargin = dp(16) })
     }
 
     /** Gentle rotation back and forth, like iOS edit mode. */
     private fun wiggle(v: View) {
+        if (!DashStyle.animationsEnabled(context)) return
         val a = android.animation.ObjectAnimator.ofFloat(v, View.ROTATION, -0.7f * 2, 0.7f * 2).apply {
             duration = 900
             repeatMode = android.animation.ValueAnimator.REVERSE
