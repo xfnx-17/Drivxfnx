@@ -82,3 +82,12 @@ deploy_old_tablet.sh
 .antigravitycli
 .agents
 dev-note8.ps1
+
+# Tool output (graphify, antislop audits)
+graphify-out/
+anti-slop/
+
+# Local-only notes
+BACKLOG.md
+TESTING.md
+CODE_INDEX.md
