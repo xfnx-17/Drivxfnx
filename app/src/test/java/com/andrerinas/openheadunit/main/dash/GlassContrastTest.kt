@@ -41,12 +41,14 @@ class GlassContrastTest {
 
     private val themes = listOf("day" to DashTokens.Day, "night" to DashTokens.Night)
 
-    @Test fun homeText() {
-        for ((name, p) in themes) {
-            val bg = rgb(p.bg)
+    private fun Rgb.fade(over: Rgb, a: Float) = Rgb(r * a + over.r * (1 - a), g * a + over.g * (1 - a), b * a + over.b * (1 - a))
+
+    @Test fun homeTextEvenOverAWhiteCover() {
+        for ((name, p) in themes) for (bg in listOf(rgb(p.bg), rgb(SheetBackdrop.dim(-1)).fade(rgb(p.bg), p.ambientAlpha))) {
+            check("$name date on the background", p.label2, bg)
             for ((tier, glass) in listOf("full" to full(p, bg), "basic" to basic(p, bg), "fallback" to bg.under(p.glassFill))) {
                 check("$name $tier label", p.label, glass)
-                check("$name $tier label2", p.label2, glass)
+                check("$name $tier secondary", p.glassLabel2, glass)
             }
         }
     }
@@ -71,7 +73,7 @@ class GlassContrastTest {
             )
             for ((tier, panel) in panels) for ((where, bg) in listOf("panel" to panel, "row" to panel.under(p.buttonBg))) {
                 check("$name $tier $where title", p.label, bg)
-                check("$name $tier $where secondary", p.sheetLabel2, bg)
+                check("$name $tier $where secondary", p.glassLabel2, bg)
             }
         }
     }

@@ -33,8 +33,12 @@ object DashTokens {
         val toggleOff: Int,
         /** Glass ([Glass]): its tint, the tint for the library's blur version (which lays 14% white of its own first), and the plain look's border. */
         val glassFill: Int, val glassFillBasic: Int, val glassEdge: Int,
-        /** Quick settings: the panel where there is no library glass, and secondary text, stronger than [label2] to stay readable on it. */
-        val sheetFallback: Int, val sheetLabel2: Int,
+        /** Secondary text on glass that has a picture behind it: stronger than [label2], to stay readable. */
+        val glassLabel2: Int,
+        /** The quick settings panel where there is no library glass. */
+        val sheetFallback: Int,
+        /** Album colours behind the whole of Home: opacity over [bg]. */
+        val ambientAlpha: Float,
     )
 
     val Day = Palette(
@@ -49,7 +53,7 @@ object DashTokens {
         select = rgba(255, 255, 255, 0.16), buttonBg = rgba(255, 255, 255, 0.12), buttonBorder = rgba(255, 255, 255, 0.16),
         toggleOff = rgba(120, 120, 128, 0.36),
         glassFill = 0x40FFFFFF, glassFillBasic = 0x18FFFFFF, glassEdge = rgba(255, 255, 255, 0.20),
-        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), sheetLabel2 = rgba(235, 235, 245, 0.92),
+        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), glassLabel2 = rgba(235, 235, 245, 0.92), ambientAlpha = 1f,
     )
 
     val Night = Palette(
@@ -64,7 +68,7 @@ object DashTokens {
         select = rgba(255, 255, 255, 0.10), buttonBg = rgba(255, 255, 255, 0.08), buttonBorder = rgba(255, 255, 255, 0.08),
         toggleOff = rgba(120, 120, 128, 0.36),
         glassFill = 0x1FFFFFFF, glassFillBasic = 0x0CFFFFFF, glassEdge = rgba(255, 255, 255, 0.12),
-        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), sheetLabel2 = rgba(216, 218, 223, 0.85),
+        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), glassLabel2 = rgba(216, 218, 223, 0.85), ambientAlpha = 0.6f,
     )
 
     fun palette(night: Boolean) = if (night) Night else Day

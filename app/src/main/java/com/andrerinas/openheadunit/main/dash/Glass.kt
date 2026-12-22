@@ -3,6 +3,8 @@ package com.andrerinas.openheadunit.main.dash
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -10,6 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
 import com.andrerinas.openheadunit.utils.AppLog
 import com.example.liquidglass.GlassMaterial
 import com.example.liquidglass.LiquidGlassView
@@ -49,11 +52,19 @@ object Glass {
         return GlassHost(context, underlay, content)
     }
 
-    /** The quick settings panel: [content] on glass that shows [source], a view behind it that does not contain it. */
-    fun wrapOver(content: View, p: DashTokens.Palette, radiusDp: Int, source: View): GlassHost {
+    /**
+     * [content] on glass that shows [source], a view behind it that does not contain it. [plain] is the
+     * fill of the plain look. Call [GlassHost.redrawGlass] when [source] changes.
+     */
+    fun wrapOver(content: View, p: DashTokens.Palette, radiusDp: Int, source: View, plain: Int = p.glassFill): GlassHost {
         val context = content.context
-        val underlay = library(context, p, radiusDp, source)
-            ?: View(context).apply { background = fallback(context, p, radiusDp, p.sheetFallback) }
+        val underlay = library(context, p, radiusDp, plain)?.let { glass ->
+            // Not the library's backdropSource: that redraws the glass on every scroll in the window.
+            FrameLayout(context).apply {
+                ViewCompat.setBackground(this, SliceOf(source, this))
+                addView(glass, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            }
+        } ?: View(context).apply { background = fallback(context, p, radiusDp, plain) }
         return GlassHost(context, underlay, content)
     }
 
@@ -65,11 +76,11 @@ object Glass {
     }
 
     /** The library's glass, or null where only the plain look is allowed. */
-    private fun library(context: Context, p: DashTokens.Palette, radiusDp: Int, source: View? = null): View? {
+    private fun library(context: Context, p: DashTokens.Palette, radiusDp: Int, plain: Int = p.glassFill): View? {
         val tier = tier(context)
         if (tier == GlassPolicy.Tier.FALLBACK) return null
         return try {
-            LibraryGlass.create(context, p, radiusDp, tier, source)
+            LibraryGlass.create(context, p, radiusDp, tier, plain)
         } catch (e: LinkageError) {
             AppLog.e("Dashboard: the glass library did not load, using plain glass", e)
             known = GlassPolicy.Tier.FALLBACK
@@ -89,7 +100,10 @@ class GlassHost(context: Context, private val underlay: View, private val conten
     }
 
     /** Draws the glass again, after what lies behind it changed. */
-    fun redrawGlass() = underlay.invalidate()
+    fun redrawGlass() {
+        underlay.invalidate()
+        (underlay as? ViewGroup)?.getChildAt(0)?.invalidate()
+    }
 
     /** False takes the glass out, which frees what it holds; true puts it back. */
     fun keepGlass(keep: Boolean) {
@@ -109,19 +123,41 @@ class GlassHost(context: Context, private val underlay: View, private val conten
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         underlay.layout(0, 0, r - l, b - t)
         content.layout(0, 0, r - l, b - t)
+        // Moved, so there is another part of the picture behind it.
+        if (changed) redrawGlass()
     }
 
     override fun shouldDelayChildPressedState() = false
 }
 
+/** The part of [source] that lies behind [box]. */
+private class SliceOf(private val source: View, private val box: View) : Drawable() {
+    private val from = IntArray(2)
+    private val at = IntArray(2)
+
+    override fun draw(canvas: Canvas) {
+        source.getLocationInWindow(from)
+        box.getLocationInWindow(at)
+        val save = canvas.save()
+        canvas.clipRect(bounds)
+        canvas.translate((from[0] - at[0]).toFloat(), (from[1] - at[1]).toFloat())
+        source.draw(canvas)
+        canvas.restoreToCount(save)
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+    override fun setColorFilter(filter: ColorFilter?) = Unit
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
 /** Kept apart so that [Glass] itself never makes Android load a library class. */
 private object LibraryGlass {
 
-    fun create(context: Context, p: DashTokens.Palette, radiusDp: Int, tier: GlassPolicy.Tier, source: View?): View {
+    fun create(context: Context, p: DashTokens.Palette, radiusDp: Int, tier: GlassPolicy.Tier, plain: Int): View {
         fun px(dp: Float) = DashStyle.dp(context, dp)
         val basic = tier == GlassPolicy.Tier.BASIC
-        val plain = Glass.fallback(context, p, radiusDp, if (source != null) p.sheetFallback else p.glassFill)
-        return UnderlayGlass(context, plain).apply {
+        return UnderlayGlass(context, Glass.fallback(context, p, radiusDp, plain)).apply {
             material = GlassMaterial.REGULAR
             glassTint = if (basic) p.glassFillBasic else p.glassFill
             cornerRadius = px(radiusDp.toFloat())
@@ -137,7 +173,6 @@ private object LibraryGlass {
             collectFrameStats = false
             // Colour fringes: invisible here on the blur version, but worked out on the CPU.
             if (basic) enableChromaticAberration = false
-            source?.let { backdropSource = it }
         }
     }
 }

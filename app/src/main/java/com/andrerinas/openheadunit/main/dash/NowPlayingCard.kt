@@ -79,6 +79,9 @@ class NowPlayingCard(
 
     private var song: NowPlayingRepository.Song? = null
     private var shownArt: Bitmap? = null
+    /** Told the cover on the card, now and on every change; null when there is none. */
+    var onArt: ((Bitmap?) -> Unit)? = null
+        set(value) { field = value; value?.invoke(shownArt) }
     private var connected = false
 
     init {
@@ -334,6 +337,7 @@ class NowPlayingCard(
             art.scaleType = ImageView.ScaleType.CENTER_CROP
             wash.setImageBitmap(Bitmap.createScaledBitmap(bmp, 6, 6, true))
         }
+        onArt?.invoke(bmp)
     }
 
     // ---------------------------------------------------------------- layout

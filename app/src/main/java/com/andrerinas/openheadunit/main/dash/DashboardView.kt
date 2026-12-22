@@ -83,15 +83,19 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     }
     private val T = DashTokens.Type
 
+    /** The album's colours behind everything; plain when there is no cover. */
+    private val ambient = FrameLayout(context)
+    private val ambientArt = ImageView(context)
+    private val glasses = ArrayList<GlassHost>()
     private val rail = LinearLayout(context)
     private val railApps = LinearLayout(context)
     private val clock = TextView(context)
     private val greeting = TextView(context)
     private val date = TextView(context)
     private val weatherPill = LinearLayout(context)
-    private val weatherGlass = Glass.wrap(weatherPill, p, 999, p.bg)
+    private val weatherGlass = onGlass(weatherPill, 999)
     private val statusPill = LinearLayout(context)
-    private val statusGlass = Glass.wrap(statusPill, p, 999, p.bg)
+    private val statusGlass = onGlass(statusPill, 999)
     private val statusIcons = HashMap<String, ImageView>()
     private val aaBar = LinearLayout(context)
     private val aaTitle = TextView(context)
@@ -104,7 +108,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private val sheet = QuickSheet(context, p, m) { hooks.onMoreQuickSettings() }
     private val editBar = LinearLayout(context)
-    private val editGlass = Glass.wrap(editBar, p, 999, p.bg)
+    private val editGlass = onGlass(editBar, 999)
     private var editing = false
     private var shownApps: List<RailApp> = emptyList()
     private var shownHasFree = false
@@ -119,10 +123,18 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         setBackgroundColor(p.bg)
         val pad = dp(m.pad)
         setPadding(pad, pad, pad, pad)
+        clipToPadding = false // the background and the sheet reach the screen edges
+        ambient.setBackgroundColor(p.bg)
+        ambientArt.scaleType = ImageView.ScaleType.CENTER_CROP
+        ambientArt.alpha = p.ambientAlpha
+        ambient.addView(ambientArt, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(ambient, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply {
+            leftMargin = -pad; topMargin = -pad; rightMargin = -pad; bottomMargin = -pad
+        })
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         buildRail()
-        row.addView(Glass.wrap(rail, p, m.radiusCard, p.bg), LinearLayout.LayoutParams(dp(m.rail), LinearLayout.LayoutParams.MATCH_PARENT))
+        row.addView(onGlass(rail, m.radiusCard), LinearLayout.LayoutParams(dp(m.rail), LinearLayout.LayoutParams.MATCH_PARENT))
         val main = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         row.addView(main, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(m.gap) })
         main.addView(buildBand(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.band)))
@@ -142,7 +154,15 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         railApps.clipToPadding = false
         tickClock()
         renderAa(DashAaStatusPolicy.State.WAITING)
+        nowPlaying.onArt = { cover ->
+            ambientArt.setImageBitmap(cover?.let(SheetBackdrop::ambient))
+            glasses.forEach { it.redrawGlass() }
+        }
     }
+
+    /** [content] on glass over the album's colours. */
+    private fun onGlass(content: View, radiusDp: Int): GlassHost =
+        Glass.wrapOver(content, p, radiusDp, ambient).also { glasses += it }
 
     /** Back closes the sheet, then edit mode. @return true if it did something. */
     fun onBack(): Boolean = when {
@@ -251,7 +271,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         background = ripple()
         DashStyle.focusable(this, p, m.radiusWidget)
         val iv = ImageView(context).apply {
-            setImageDrawable(icon?.let { if (tint) DashStyle.tint(it, p.label2) else it })
+            setImageDrawable(icon?.let { if (tint) DashStyle.tint(it, p.glassLabel2) else it })
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         addView(iv, LinearLayout.LayoutParams(dp(m.icon), dp(m.icon)))
@@ -261,7 +281,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
         }
-        DashStyle.text(tv, T.railLabel, m.railLabel, p.label2)
+        DashStyle.text(tv, T.railLabel, m.railLabel, p.glassLabel2)
         addView(tv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         contentDescription = label
     }
@@ -391,14 +411,14 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         now.addView(TextView(context).also { DashStyle.text(it, T.temp, m.temp, p.label); it.text = "${w.tempC}°" })
         placeView = null
         forecastViews.clear()
-        w.place?.let { place -> now.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.label2); it.text = place; placeView = it }) }
+        w.place?.let { place -> now.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.glassLabel2); it.text = place; placeView = it }) }
         weatherPill.addView(now, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
         if (w.hours.isEmpty()) { post { fitBand() }; return }
         weatherPill.addView(View(context).apply { setBackgroundColor(p.separator); forecastViews += this },
             LinearLayout.LayoutParams(dp(1), dp(m.pillH - 24)).apply { leftMargin = dp(m.pillPad); rightMargin = dp(m.pillPad - 12) })
         for (h in w.hours) {
             val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            col.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.label2); it.text = h.label })
+            col.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.glassLabel2); it.text = h.label })
             col.addView(ImageView(context).apply {
                 setImageDrawable(tinted(OpenMeteo.icon(h.code, h.isDay), OpenMeteo.iconTint(h.code, p)))
             }, LinearLayout.LayoutParams(dp(if (m === DashTokens.Regular) 22 else 18), dp(if (m === DashTokens.Regular) 22 else 18)))
@@ -427,7 +447,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         fun show(key: String, look: DashStatusPolicy.Look, onRes: Int, offRes: Int, joinedRes: Int = onRes) {
             val (res, color) = when (look) {
                 DashStatusPolicy.Look.OFF -> offRes to p.label3
-                DashStatusPolicy.Look.ON -> onRes to p.label2
+                DashStatusPolicy.Look.ON -> onRes to p.glassLabel2
                 DashStatusPolicy.Look.JOINED -> joinedRes to p.label
                 DashStatusPolicy.Look.PAUSED -> onRes to p.accent
             }
@@ -490,7 +510,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaBar.addView(icoBox, LinearLayout.LayoutParams(dp(m.aaIcon), dp(m.aaIcon)))
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         DashStyle.text(aaTitle, T.aaTitle, m.aaTitle, p.label)
-        DashStyle.text(aaSub, T.date, m.date, p.label2)
+        DashStyle.text(aaSub, T.date, m.date, p.glassLabel2)
         aaSub.maxLines = 1
         aaSub.ellipsize = TextUtils.TruncateAt.END
         text.addView(aaTitle); text.addView(aaSub)
@@ -498,7 +518,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaRight.orientation = LinearLayout.HORIZONTAL
         aaRight.gravity = Gravity.CENTER_VERTICAL
         aaBar.addView(aaRight, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
-        return Glass.wrap(aaBar, p, 999, p.bg)
+        return onGlass(aaBar, 999)
     }
 
     private fun renderAa(state: DashAaStatusPolicy.State) {
@@ -553,8 +573,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         setPadding(dp(16), 0, dp(18), 0)
         isClickable = true
         setOnClickListener { onClick() }
-        addView(ImageView(context).apply { setImageDrawable(tinted(iconRes, p.label2)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
-        addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.label2); it.setText(label) },
+        addView(ImageView(context).apply { setImageDrawable(tinted(iconRes, p.glassLabel2)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.glassLabel2); it.setText(label) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
         minimumHeight = dp(48)
     }

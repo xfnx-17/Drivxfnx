@@ -56,7 +56,7 @@ class QuickSheet(
         addView(homeCopy, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         addView(View(context).apply { setBackgroundColor(DashTokens.SHEET_SCRIM) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
-    private val panelGlass = Glass.wrapOver(panel, p, m.radiusCard, backdrop)
+    private val panelGlass = Glass.wrapOver(panel, p, m.radiusCard, backdrop, p.sheetFallback)
     private val night = Row(R.drawable.ic_dash_bedtime_fill, p.indigo, R.string.dash_qs_night)
     private val wifi = Row(R.drawable.ic_sym_wifi_fill, p.blue, R.string.dash_qs_wifi)
     private val bt = Row(R.drawable.ic_dash_bluetooth_fill, p.blue, R.string.dash_qs_bluetooth)
@@ -113,7 +113,7 @@ class QuickSheet(
         list.addView(buildBrightness(), rowParams())
         list.addView(buildMore(), rowParams())
 
-        panel.addView(TextView(context).also { DashStyle.text(it, T.caption, 13, p.sheetLabel2); it.setText(R.string.dash_qs_hint) },
+        panel.addView(TextView(context).also { DashStyle.text(it, T.caption, 13, p.glassLabel2); it.setText(R.string.dash_qs_hint) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
     }
 
@@ -292,7 +292,7 @@ class QuickSheet(
             view.addView(chip(iconRes, chipColor), LinearLayout.LayoutParams(dp(36), dp(36)))
             val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             text.addView(TextView(context).also { DashStyle.text(it, T.artist, 17, p.label); it.setText(label) })
-            DashStyle.text(sub, T.date, 15, p.sheetLabel2)
+            DashStyle.text(sub, T.date, 15, p.glassLabel2)
             sub.maxLines = 1; sub.ellipsize = android.text.TextUtils.TruncateAt.END
             text.addView(sub)
             view.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(16); rightMargin = dp(8) })
@@ -319,7 +319,7 @@ class QuickSheet(
         top.addView(chip(R.drawable.ic_dash_clear_day_fill, p.gray), LinearLayout.LayoutParams(dp(36), dp(36)))
         top.addView(TextView(context).also { DashStyle.text(it, T.artist, 17, p.label); it.setText(R.string.dash_qs_brightness) },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(16) })
-        DashStyle.text(brightValue, T.scrubTime, 17, p.sheetLabel2)
+        DashStyle.text(brightValue, T.scrubTime, 17, p.glassLabel2)
         top.addView(brightValue)
         addView(top)
         slider.onChange = { f, final ->
@@ -328,7 +328,7 @@ class QuickSheet(
             if (final) AppLog.i("Dashboard: brightness set to ${Math.round(f * 100)}%")
         }
         addView(slider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
-        DashStyle.text(brightHint, T.caption, 13, p.sheetLabel2)
+        DashStyle.text(brightHint, T.caption, 13, p.glassLabel2)
         brightHint.setText(R.string.dash_qs_brightness_allow)
         brightHint.isClickable = true
         brightHint.setOnClickListener { askWriteSettings() }

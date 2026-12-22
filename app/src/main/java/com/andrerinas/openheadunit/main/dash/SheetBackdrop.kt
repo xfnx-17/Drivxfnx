@@ -6,14 +6,16 @@ import android.view.View
 import com.andrerinas.openheadunit.utils.AppLog
 
 /**
- * Drivxfnx: the still, blurred copy of Home behind the quick settings sheet. Taken once per opening
- * from a quarter-size image; the pixel work is pure, so it is unit tested.
+ * Drivxfnx: the blurred pictures behind glass. Home's album colours, made once per song, and the
+ * still copy of Home behind the quick settings sheet, taken once per opening from a quarter-size
+ * image. The pixel work is pure, so it is unit tested.
  */
 object SheetBackdrop {
 
     private const val SCALE = 4
     /** In copy pixels, three passes: about 24 px on screen per pass. */
     private const val RADIUS = 6
+    private const val AMBIENT = 48
     /** Brighter than this never comes out, so the sheet's text stays readable over a white album cover. */
     const val MAX_LEVEL = 45
 
@@ -40,6 +42,17 @@ object SheetBackdrop {
             AppLog.w("Dashboard: no memory for the quick settings blur")
             null
         }
+    }
+
+    /** [cover]'s colours for the whole screen: the same few pixels as the song card's, smoothed and dimmed. */
+    fun ambient(cover: Bitmap): Bitmap {
+        val few = Bitmap.createScaledBitmap(cover, 6, 6, true)
+        val out = Bitmap.createScaledBitmap(few, AMBIENT, AMBIENT, true).copy(Bitmap.Config.ARGB_8888, true)
+        val px = IntArray(AMBIENT * AMBIENT)
+        out.getPixels(px, 0, AMBIENT, 0, 0, AMBIENT, AMBIENT)
+        soften(px, AMBIENT, AMBIENT, radius = 3)
+        out.setPixels(px, 0, AMBIENT, 0, 0, AMBIENT, AMBIENT)
+        return out
     }
 
     /** Blurs [px] in place (three box passes), then holds the brightness under [MAX_LEVEL]. */
