@@ -50,6 +50,13 @@ class QuickSheet(
     private val settings: Settings = App.provide(context).settings
     private val prefs = context.getSharedPreferences("drivxfnx-quick-sheet", Context.MODE_PRIVATE)
     private val panel = LinearLayout(context)
+    /** Everything behind the panel: the blurred copy of Home (while open), then the dark layer. */
+    private val homeCopy = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_XY }
+    private val backdrop = FrameLayout(context).apply {
+        addView(homeCopy, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(View(context).apply { setBackgroundColor(DashTokens.SHEET_SCRIM) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+    private val panelGlass = Glass.wrapOver(panel, p, m.radiusCard, backdrop)
     private val night = Row(R.drawable.ic_dash_bedtime_fill, p.indigo, R.string.dash_qs_night)
     private val wifi = Row(R.drawable.ic_sym_wifi_fill, p.blue, R.string.dash_qs_wifi)
     private val bt = Row(R.drawable.ic_dash_bluetooth_fill, p.blue, R.string.dash_qs_bluetooth)
@@ -63,25 +70,23 @@ class QuickSheet(
     init {
         visibility = GONE
         // Scrim: tap outside closes.
-        setBackgroundColor(DashTokens.rgba(0, 0, 0, 0.5))
+        addView(backdrop, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         isClickable = true
         setOnClickListener { close() }
 
         panel.orientation = LinearLayout.VERTICAL
-        // No backdrop blur on Android 10, so the "strong glass" is made nearly opaque: the
-        // tint laid over the page colour, or the text behind shows through.
-        panel.background = GradientDrawable().apply {
-            cornerRadius = dp(m.radiusCard).toFloat()
-            setColor(androidx.core.graphics.ColorUtils.compositeColors(p.glassStrong, p.bg))
-            setStroke(maxOf(1, dp(1)), p.glassBorder)
-        }
         val pad = dp(m.cardPad)
         panel.setPadding(pad, pad, pad, pad)
         panel.isClickable = true // touches on the panel never reach the scrim
         val left = dp(if (m === DashTokens.Regular) 128 else 120)
-        addView(panel, LayoutParams(dp(m.drawerW), LayoutParams.MATCH_PARENT).apply {
+        addView(panelGlass, LayoutParams(dp(m.drawerW), LayoutParams.MATCH_PARENT).apply {
             leftMargin = left; topMargin = dp(m.pad); bottomMargin = dp(m.pad)
         })
+        // The lens bends what is behind it, so it follows the panel as it slides. The blur version
+        // works on the CPU: it is redrawn once, where the panel lands.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Glass.tier(context) == GlassPolicy.Tier.FULL) {
+            panelGlass.animate().setUpdateListener { panelGlass.redrawGlass() }
+        }
 
         val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(TextView(context).also { DashStyle.text(it, T.sheetTitle, 22, p.label); it.setText(R.string.dash_qs_title) },
@@ -108,7 +113,7 @@ class QuickSheet(
         list.addView(buildBrightness(), rowParams())
         list.addView(buildMore(), rowParams())
 
-        panel.addView(TextView(context).also { DashStyle.text(it, T.caption, 13, p.label2); it.setText(R.string.dash_qs_hint) },
+        panel.addView(TextView(context).also { DashStyle.text(it, T.caption, 13, p.sheetLabel2); it.setText(R.string.dash_qs_hint) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
     }
 
@@ -116,21 +121,51 @@ class QuickSheet(
 
     fun open() {
         refresh()
+        // Still fading out: the copy it has is fresh enough.
+        if (visibility != VISIBLE) takeHomeCopy()
         visibility = VISIBLE
+        if (!DashStyle.animationsEnabled(context)) {
+            alpha = 1f
+            panelGlass.translationX = 0f
+            panelGlass.redrawGlass()
+            return
+        }
         alpha = 0f
-        panel.translationX = -dp(32).toFloat()
+        panelGlass.translationX = -dp(32).toFloat()
         animate().alpha(1f).setDuration(200).start()
-        panel.animate().translationX(0f).setDuration(350)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.2f)).start()
+        panelGlass.animate().translationX(0f).setDuration(350)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.2f))
+            .withEndAction { panelGlass.redrawGlass() }.start()
     }
 
     fun close() {
         if (visibility != VISIBLE) return
-        animate().alpha(0f).setDuration(180).withEndAction { visibility = GONE }.start()
-        panel.animate().translationX(-dp(32).toFloat()).setDuration(180).start()
+        animate().alpha(0f).setDuration(180).withEndAction { visibility = GONE; dropHomeCopy() }.start()
+        panelGlass.animate().translationX(-dp(32).toFloat()).setDuration(180).start()
     }
 
     val isOpen get() = visibility == VISIBLE
+
+    /** Home as it is now, blurred. Called while this sheet is still hidden, so it isn't in the picture. */
+    private fun takeHomeCopy() {
+        if (Glass.tier(context) == GlassPolicy.Tier.FALLBACK) return
+        // The colour is for when there is no copy: Home must not show through sharp.
+        homeCopy.setBackgroundColor(p.bg)
+        homeCopy.setImageBitmap((parent as? View)?.let(SheetBackdrop::capture))
+        panelGlass.keepGlass(true)
+    }
+
+    /** The glass goes too: it holds on to the picture it last drew. */
+    private fun dropHomeCopy() {
+        if (Glass.tier(context) == GlassPolicy.Tier.FALLBACK) return
+        homeCopy.setImageDrawable(null)
+        panelGlass.keepGlass(false)
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        homeCopy.setImageDrawable(null)
+    }
 
     // Swipe left anywhere on the sheet closes it.
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -145,11 +180,12 @@ class QuickSheet(
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_UP && downX - ev.x > dp(60)) { close(); return true }
         if (ev.actionMasked == MotionEvent.ACTION_MOVE && downX - ev.x > touchSlop * 3) {
-            panel.translationX = -(downX - ev.x).coerceAtLeast(0f)
+            panelGlass.translationX = -(downX - ev.x).coerceAtLeast(0f)
+            if (Glass.tier(context) == GlassPolicy.Tier.FULL) panelGlass.redrawGlass()
             return true
         }
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
-            panel.animate().translationX(0f).setDuration(150).start()
+            panelGlass.animate().translationX(0f).setDuration(150).withEndAction { panelGlass.redrawGlass() }.start()
         }
         return super.onTouchEvent(ev)
     }
@@ -256,7 +292,7 @@ class QuickSheet(
             view.addView(chip(iconRes, chipColor), LinearLayout.LayoutParams(dp(36), dp(36)))
             val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             text.addView(TextView(context).also { DashStyle.text(it, T.artist, 17, p.label); it.setText(label) })
-            DashStyle.text(sub, T.date, 15, p.label2)
+            DashStyle.text(sub, T.date, 15, p.sheetLabel2)
             sub.maxLines = 1; sub.ellipsize = android.text.TextUtils.TruncateAt.END
             text.addView(sub)
             view.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(16); rightMargin = dp(8) })
@@ -283,7 +319,7 @@ class QuickSheet(
         top.addView(chip(R.drawable.ic_dash_clear_day_fill, p.gray), LinearLayout.LayoutParams(dp(36), dp(36)))
         top.addView(TextView(context).also { DashStyle.text(it, T.artist, 17, p.label); it.setText(R.string.dash_qs_brightness) },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(16) })
-        DashStyle.text(brightValue, T.scrubTime, 17, p.label2)
+        DashStyle.text(brightValue, T.scrubTime, 17, p.sheetLabel2)
         top.addView(brightValue)
         addView(top)
         slider.onChange = { f, final ->
@@ -292,7 +328,7 @@ class QuickSheet(
             if (final) AppLog.i("Dashboard: brightness set to ${Math.round(f * 100)}%")
         }
         addView(slider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
-        DashStyle.text(brightHint, T.caption, 13, p.label2)
+        DashStyle.text(brightHint, T.caption, 13, p.sheetLabel2)
         brightHint.setText(R.string.dash_qs_brightness_allow)
         brightHint.isClickable = true
         brightHint.setOnClickListener { askWriteSettings() }
