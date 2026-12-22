@@ -31,12 +31,10 @@ object DashTokens {
         val select: Int, val buttonBg: Int, val buttonBorder: Int,
         /** Toggle track when off: rgba(120,120,128,0.36) in both themes. */
         val toggleOff: Int,
-        /** Glass ([Glass]): its tint, the tint for the library's blur version (which lays 14% white of its own first), and the plain look's border. */
-        val glassFill: Int, val glassFillBasic: Int, val glassEdge: Int,
+        /** The tint of [Glass]. */
+        val glassFill: Int,
         /** Secondary text on glass that has a picture behind it: stronger than [label2], to stay readable. */
         val glassLabel2: Int,
-        /** The quick settings panel where there is no library glass. */
-        val sheetFallback: Int,
         /** Album colours behind the whole of Home: opacity over [bg]. */
         val ambientAlpha: Float,
     )
@@ -52,8 +50,7 @@ object DashTokens {
         ring = hex(0x3A3B40),
         select = rgba(255, 255, 255, 0.16), buttonBg = rgba(255, 255, 255, 0.12), buttonBorder = rgba(255, 255, 255, 0.16),
         toggleOff = rgba(120, 120, 128, 0.36),
-        glassFill = 0x40FFFFFF, glassFillBasic = 0x18FFFFFF, glassEdge = rgba(255, 255, 255, 0.20),
-        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), glassLabel2 = rgba(235, 235, 245, 0.92), ambientAlpha = 1f,
+        glassFill = 0x21FFFFFF, glassLabel2 = rgba(235, 235, 245, 0.92), ambientAlpha = 1f,
     )
 
     val Night = Palette(
@@ -67,8 +64,7 @@ object DashTokens {
         ring = hex(0x151619),
         select = rgba(255, 255, 255, 0.10), buttonBg = rgba(255, 255, 255, 0.08), buttonBorder = rgba(255, 255, 255, 0.08),
         toggleOff = rgba(120, 120, 128, 0.36),
-        glassFill = 0x1FFFFFFF, glassFillBasic = 0x0CFFFFFF, glassEdge = rgba(255, 255, 255, 0.12),
-        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), glassLabel2 = rgba(216, 218, 223, 0.85), ambientAlpha = 0.6f,
+        glassFill = 0x14FFFFFF, glassLabel2 = rgba(216, 218, 223, 0.85), ambientAlpha = 0.6f,
     )
 
     fun palette(night: Boolean) = if (night) Night else Day
@@ -76,14 +72,19 @@ object DashTokens {
     /** Between Home and the quick settings panel. */
     val SHEET_SCRIM = rgba(0x0A, 0x0A, 0x0A, 0.55)
 
-    /** The glass itself: the Control Center preset of the LiquidGlass 2.0.11 demo. Sizes in dp. */
+    /** The glass itself, the same on every surface. Sizes in dp. */
     object Lens {
-        const val BLUR = 0.2f
+        const val BLUR = 0.12f
+        const val SATURATION = 150f
         const val BEVEL_DP = 14f
-        const val REFRACTION_DP = 7f
-        const val SOFTNESS_DP = 2f
-        const val DISPERSION = 0.06f
-        const val HIGHLIGHT = 80f
+        const val REFRACTION_DP = 14f
+        const val SOFTNESS_DP = 1f
+        const val DISPERSION = 0.10f
+        const val HIGHLIGHT = 100f
+        /** The library's lens draws its own hairline and ignores this width; the plain look uses it. */
+        const val EDGE_DP = 1.5f
+        /** The plain look's border, from the top left corner to the bottom right. */
+        val EDGE_COLORS = intArrayOf(rgba(255, 255, 255, 0.90), rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.70))
     }
 
     /** Layout metrics (dp, text sp). Names follow the design source. */

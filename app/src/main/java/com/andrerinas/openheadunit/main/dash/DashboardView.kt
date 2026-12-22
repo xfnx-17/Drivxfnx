@@ -10,6 +10,7 @@ import android.text.TextUtils
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -106,7 +107,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val forecastViews = ArrayList<View>()
     private var placeView: View? = null
 
-    private val sheet = QuickSheet(context, p, m) { hooks.onMoreQuickSettings() }
+    /** Behind the whole window, camera cutout included: see [onAttachedToWindow]. */
+    private val backdrop = BackdropView(context, night)
+    private val sheet = QuickSheet(context, p, m, backdrop, ::showHome) { hooks.onMoreQuickSettings() }
+    /** What makes room for the backdrop while the sheet is open, and what had the focus then. */
+    private val homeParts = ArrayList<View>()
+    private var focusBefore: View? = null
     private val editBar = LinearLayout(context)
     private val editGlass = onGlass(editBar, 999)
     private var editing = false
@@ -120,7 +126,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private var shownAa: DashAaStatusPolicy.State? = null
 
     init {
-        setBackgroundColor(p.bg)
         val pad = dp(m.pad)
         setPadding(pad, pad, pad, pad)
         clipToPadding = false // the background and the sheet reach the screen edges
@@ -140,7 +145,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         main.addView(buildBand(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.band)))
         main.addView(buildMiddle(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(m.gap) })
         main.addView(buildAaBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.aaBar)).apply { topMargin = dp(m.gap) })
-        addView(buildGrabber(), LayoutParams(dp(44), dp(88)).apply {
+        val grabber = buildGrabber()
+        homeParts += listOf(ambient, row, grabber)
+        addView(grabber, LayoutParams(dp(44), dp(88)).apply {
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             leftMargin = dp(m.rail) + dp(4) - dp(44) / 2 + dp(m.grabberW) / 2
         })
@@ -160,9 +167,24 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
     }
 
+    /** Fades Home out for the quick settings sheet, or back in. */
+    private fun showHome(show: Boolean) {
+        if (!show) focusBefore = findFocus()
+        val move = DashStyle.animationsEnabled(context)
+        for (v in homeParts) {
+            v.animate().cancel()
+            v.visibility = VISIBLE
+            val to = if (show) 1f else 0f
+            // Hidden as well as clear, so the focus can't wander behind the sheet.
+            val end = Runnable { if (!show) v.visibility = INVISIBLE }
+            if (move) v.animate().alpha(to).setDuration(200).withEndAction(end).start() else { v.alpha = to; end.run() }
+        }
+        if (show) { focusBefore?.requestFocus(); focusBefore = null }
+    }
+
     /** [content] on glass over the album's colours. */
     private fun onGlass(content: View, radiusDp: Int): GlassHost =
-        Glass.wrapOver(content, p, radiusDp, ambient).also { glasses += it }
+        Glass.wrap(content, p, radiusDp, ambient).also { glasses += it }
 
     /** Back closes the sheet, then edit mode. @return true if it did something. */
     fun onBack(): Boolean = when {
@@ -583,6 +605,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // The app's own content keeps clear of the camera cutout, so the backdrop goes behind it.
+        // Posted: that parent may still be going through its children to attach them.
+        post {
+            if (scope != null && backdrop.parent == null) (rootView.findViewById<View>(android.R.id.content) as? ViewGroup)
+                ?.addView(backdrop, 0, ViewGroup.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        }
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
         // The once-a-second loop keeps the time; only a time-zone change needs a nudge.
@@ -634,6 +662,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         try { context.unregisterReceiver(timeReceiver) } catch (e: Exception) { }
         scope?.cancel()
         scope = null
+        (backdrop.parent as? ViewGroup)?.removeView(backdrop)
         WeatherRepository.stop()
         super.onDetachedFromWindow()
     }

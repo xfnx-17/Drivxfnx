@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.net.wifi.WifiManager
@@ -34,6 +33,7 @@ import com.andrerinas.openheadunit.utils.Settings
 /**
  * Quick settings sheet from the rail grabber: Night mode, Wi-Fi, Bluetooth, brightness, and
  * "More settings" for the full projection/audio list. Tap outside or swipe left to close.
+ * Each is its own piece of glass on the shared backdrop; nothing is behind them together.
  *
  * Android 10+ lets no normal app switch Wi-Fi, and Android 13+ none switch Bluetooth: those
  * rows then open the system panel or settings instead, and say so.
@@ -43,6 +43,9 @@ class QuickSheet(
     context: Context,
     private val p: DashTokens.Palette,
     private val m: DashTokens.Metrics,
+    private val backdrop: BackdropView,
+    /** Home fades out behind the sheet (false) and back in (true). */
+    private val showHome: (Boolean) -> Unit,
     private val onMore: () -> Unit,
 ) : FrameLayout(context) {
 
@@ -50,13 +53,7 @@ class QuickSheet(
     private val settings: Settings = App.provide(context).settings
     private val prefs = context.getSharedPreferences("drivxfnx-quick-sheet", Context.MODE_PRIVATE)
     private val panel = LinearLayout(context)
-    /** Everything behind the panel: the blurred copy of Home (while open), then the dark layer. */
-    private val homeCopy = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_XY }
-    private val backdrop = FrameLayout(context).apply {
-        addView(homeCopy, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        addView(View(context).apply { setBackgroundColor(DashTokens.SHEET_SCRIM) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-    }
-    private val panelGlass = Glass.wrapOver(panel, p, m.radiusCard, backdrop, p.sheetFallback)
+    private val glasses = ArrayList<GlassHost>()
     private val night = Row(R.drawable.ic_dash_bedtime_fill, p.indigo, R.string.dash_qs_night)
     private val wifi = Row(R.drawable.ic_sym_wifi_fill, p.blue, R.string.dash_qs_wifi)
     private val bt = Row(R.drawable.ic_dash_bluetooth_fill, p.blue, R.string.dash_qs_bluetooth)
@@ -69,49 +66,47 @@ class QuickSheet(
 
     init {
         visibility = GONE
-        // Scrim: tap outside closes.
-        addView(backdrop, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        // Tap outside closes.
         isClickable = true
         setOnClickListener { close() }
 
         panel.orientation = LinearLayout.VERTICAL
         val pad = dp(m.cardPad)
         panel.setPadding(pad, pad, pad, pad)
-        panel.isClickable = true // touches on the panel never reach the scrim
+        panel.isClickable = true // touches between the tiles do not close the sheet
         val left = dp(if (m === DashTokens.Regular) 128 else 120)
-        addView(panelGlass, LayoutParams(dp(m.drawerW), LayoutParams.MATCH_PARENT).apply {
+        addView(panel, LayoutParams(dp(m.drawerW), LayoutParams.MATCH_PARENT).apply {
             leftMargin = left; topMargin = dp(m.pad); bottomMargin = dp(m.pad)
         })
-        // The lens bends what is behind it, so it follows the panel as it slides. The blur version
-        // works on the CPU: it is redrawn once, where the panel lands.
+        // The lens shows what is behind it, so it is redrawn as the tiles slide.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Glass.tier(context) == GlassPolicy.Tier.FULL) {
-            panelGlass.animate().setUpdateListener { panelGlass.redrawGlass() }
+            panel.animate().setUpdateListener { redrawGlass() }
         }
 
         val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         head.addView(TextView(context).also { DashStyle.text(it, T.sheetTitle, 22, p.label); it.setText(R.string.dash_qs_title) },
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        head.addView(FrameLayout(context).apply {
-            background = DashStyle.pill(context, p.buttonBg, p.buttonBorder, 1f)
+        head.addView(onGlass(FrameLayout(context).apply {
             isClickable = true
+            DashStyle.focusable(this, p, 999)
             contentDescription = context.getString(R.string.dash_qs_close)
             setOnClickListener { close() }
             addView(ImageView(context).apply { setImageDrawable(tinted(R.drawable.ic_sym_close, p.label)) },
                 LayoutParams(dp(24), dp(24)).apply { gravity = Gravity.CENTER })
-        }, LinearLayout.LayoutParams(dp(m.button), dp(m.button)))
+        }, 999), LinearLayout.LayoutParams(dp(m.button), dp(m.button)))
         panel.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) })
 
         // Rows scroll if the screen is short.
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val scroll = android.widget.ScrollView(context).apply { isVerticalScrollBarEnabled = false; addView(list) }
         panel.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        for (r in listOf(night, wifi, bt, pause)) list.addView(r.view, rowParams())
+        for (r in listOf(night, wifi, bt, pause)) list.addView(onGlass(r.view, m.radiusWidget), rowParams())
         pause.view.setOnClickListener { WirelessPause.set(context, !WirelessPause.isPaused(context)); refresh() }
         night.view.setOnClickListener { toggleNight() }
         wifi.view.setOnClickListener { toggleWifi() }
         bt.view.setOnClickListener { toggleBluetooth() }
-        list.addView(buildBrightness(), rowParams())
-        list.addView(buildMore(), rowParams())
+        list.addView(onGlass(buildBrightness(), m.radiusWidget), rowParams())
+        list.addView(onGlass(buildMore(), m.radiusWidget), rowParams())
 
         panel.addView(TextView(context).also { DashStyle.text(it, T.caption, 13, p.glassLabel2); it.setText(R.string.dash_qs_hint) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
@@ -121,51 +116,33 @@ class QuickSheet(
 
     fun open() {
         refresh()
-        // Still fading out: the copy it has is fresh enough.
-        if (visibility != VISIBLE) takeHomeCopy()
+        showHome(false)
         visibility = VISIBLE
         if (!DashStyle.animationsEnabled(context)) {
             alpha = 1f
-            panelGlass.translationX = 0f
-            panelGlass.redrawGlass()
+            panel.translationX = 0f
+            redrawGlass()
             return
         }
         alpha = 0f
-        panelGlass.translationX = -dp(32).toFloat()
+        panel.translationX = -dp(32).toFloat()
         animate().alpha(1f).setDuration(200).start()
-        panelGlass.animate().translationX(0f).setDuration(350)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.2f))
-            .withEndAction { panelGlass.redrawGlass() }.start()
+        panel.animate().translationX(0f).setDuration(350)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.2f)).start()
     }
 
     fun close() {
         if (visibility != VISIBLE) return
-        animate().alpha(0f).setDuration(180).withEndAction { visibility = GONE; dropHomeCopy() }.start()
-        panelGlass.animate().translationX(-dp(32).toFloat()).setDuration(180).start()
+        showHome(true)
+        animate().alpha(0f).setDuration(180).withEndAction { visibility = GONE }.start()
+        panel.animate().translationX(-dp(32).toFloat()).setDuration(180).start()
     }
 
     val isOpen get() = visibility == VISIBLE
 
-    /** Home as it is now, blurred. Called while this sheet is still hidden, so it isn't in the picture. */
-    private fun takeHomeCopy() {
-        if (Glass.tier(context) == GlassPolicy.Tier.FALLBACK) return
-        // The colour is for when there is no copy: Home must not show through sharp.
-        homeCopy.setBackgroundColor(p.bg)
-        homeCopy.setImageBitmap((parent as? View)?.let(SheetBackdrop::capture))
-        panelGlass.keepGlass(true)
-    }
+    private fun onGlass(content: View, radiusDp: Int): GlassHost = Glass.wrap(content, p, radiusDp, backdrop).also { glasses += it }
 
-    /** The glass goes too: it holds on to the picture it last drew. */
-    private fun dropHomeCopy() {
-        if (Glass.tier(context) == GlassPolicy.Tier.FALLBACK) return
-        homeCopy.setImageDrawable(null)
-        panelGlass.keepGlass(false)
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        homeCopy.setImageDrawable(null)
-    }
+    private fun redrawGlass() = glasses.forEach { it.redrawGlass() }
 
     // Swipe left anywhere on the sheet closes it.
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
@@ -180,12 +157,12 @@ class QuickSheet(
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_UP && downX - ev.x > dp(60)) { close(); return true }
         if (ev.actionMasked == MotionEvent.ACTION_MOVE && downX - ev.x > touchSlop * 3) {
-            panelGlass.translationX = -(downX - ev.x).coerceAtLeast(0f)
-            if (Glass.tier(context) == GlassPolicy.Tier.FULL) panelGlass.redrawGlass()
+            panel.translationX = -(downX - ev.x).coerceAtLeast(0f)
+            redrawGlass()
             return true
         }
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
-            panelGlass.animate().translationX(0f).setDuration(150).withEndAction { panelGlass.redrawGlass() }.start()
+            panel.animate().translationX(0f).setDuration(150).start()
         }
         return super.onTouchEvent(ev)
     }
@@ -284,7 +261,6 @@ class QuickSheet(
         init {
             view.orientation = LinearLayout.HORIZONTAL
             view.gravity = Gravity.CENTER_VERTICAL
-            view.background = rowBg()
             view.setPadding(dp(16), 0, dp(16), 0)
             view.isClickable = true
             DashStyle.focusable(view, p, m.radiusWidget)
@@ -313,7 +289,6 @@ class QuickSheet(
 
     private fun buildBrightness(): View = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = rowBg()
         setPadding(dp(16), dp(16), dp(16), dp(8))
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(chip(R.drawable.ic_dash_clear_day_fill, p.gray), LinearLayout.LayoutParams(dp(36), dp(36)))
@@ -349,9 +324,9 @@ class QuickSheet(
     private fun buildMore(): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = rowBg()
         setPadding(dp(16), 0, dp(16), 0)
         isClickable = true
+        DashStyle.focusable(this, p, m.radiusWidget)
         setOnClickListener { close(); onMore() }
         minimumHeight = dp(m.quickRow)
         addView(chip(R.drawable.ic_sym_tune, p.gray), LinearLayout.LayoutParams(dp(36), dp(36)))
@@ -363,8 +338,6 @@ class QuickSheet(
     private fun rowParams() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
         topMargin = dp(8)
     }
-
-    private fun rowBg(): Drawable = GradientDrawable().apply { cornerRadius = dp(m.radiusWidget).toFloat(); setColor(p.buttonBg) }
 
     private fun chip(iconRes: Int, color: Int): View = FrameLayout(context).apply {
         background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(color) }

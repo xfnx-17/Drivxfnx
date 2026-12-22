@@ -1,32 +1,26 @@
 package com.andrerinas.openheadunit.main.dash
 
 /**
- * Drivxfnx: which kind of glass this install can draw. Pure, so every case is a unit test.
+ * Drivxfnx: which kind of glass this device can draw. Pure, so every case is a unit test.
  */
 object GlassPolicy {
 
     enum class Tier {
         /** The library's real lens (refraction, dispersion): Android 13+. */
         FULL,
-        /** The library's blur version: Android 7 to 12. */
+        /** The plain look, on Android 7 to 12: the library runs there, but only blurs, and what is behind the glass is already a blur. */
         BASIC,
-        /** A plain drawable. The library's classes are never loaded. */
+        /** The plain look, where the library can't run. */
         FALLBACK,
     }
 
     /**
-     * [nativeLibraryDir] is ApplicationInfo's, and ends in the installed instruction set. The device's
-     * ABI list won't do: x86_64 images also list ARM (translated), but install the x86_64 app, which
-     * has no native code from the library.
+     * The processor doesn't matter: the lens is a shader. The library's ARM code is only for the
+     * version below Android 13.
      */
-    fun tier(sdk: Int, nativeLibraryDir: String?): Tier {
-        val arm = nativeLibraryDir?.trimEnd('/')?.substringAfterLast('/') in ARM
-        return when {
-            !arm || sdk < 24 -> Tier.FALLBACK
-            sdk >= 33 -> Tier.FULL
-            else -> Tier.BASIC
-        }
+    fun tier(sdk: Int): Tier = when {
+        sdk >= 33 -> Tier.FULL
+        sdk >= 24 -> Tier.BASIC
+        else -> Tier.FALLBACK
     }
-
-    private val ARM = setOf("arm64", "arm", "arm64-v8a", "armeabi-v7a")
 }

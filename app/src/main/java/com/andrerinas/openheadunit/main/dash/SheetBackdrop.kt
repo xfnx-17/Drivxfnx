@@ -1,49 +1,18 @@
 package com.andrerinas.openheadunit.main.dash
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.view.View
-import com.andrerinas.openheadunit.utils.AppLog
 
 /**
- * Drivxfnx: the blurred pictures behind glass. Home's album colours, made once per song, and the
- * still copy of Home behind the quick settings sheet, taken once per opening from a quarter-size
- * image. The pixel work is pure, so it is unit tested.
+ * Drivxfnx: the blurred picture behind Home's glass: the album's colours, made once per song. The
+ * pixel work is pure, so it is unit tested.
  */
 object SheetBackdrop {
 
-    private const val SCALE = 4
     /** In copy pixels, three passes: about 24 px on screen per pass. */
     private const val RADIUS = 6
     private const val AMBIENT = 48
     /** The brightest gray let through: more, and text on the glass drops below 4.5:1 (GlassContrastTest). */
     const val MAX_LEVEL = 46
-
-    /** A blurred copy of [home], for under the dark layer, or null when it can't be drawn (then the sheet has only its dark layer). */
-    fun capture(home: View): Bitmap? {
-        val w = home.width / SCALE
-        val h = home.height / SCALE
-        if (w <= 0 || h <= 0) return null
-        return try {
-            val copy = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(copy)
-            canvas.scale(w / home.width.toFloat(), h / home.height.toFloat())
-            home.draw(canvas)
-            val px = IntArray(w * h)
-            copy.getPixels(px, 0, w, 0, 0, w, h)
-            soften(px, w, h)
-            for (i in px.indices) px[i] = guard(px[i])
-            copy.setPixels(px, 0, w, 0, 0, w, h)
-            copy
-        } catch (e: RuntimeException) {
-            // For example a hardware bitmap, which a software canvas refuses.
-            AppLog.w("Dashboard: no blurred copy for quick settings: ${e.message}")
-            null
-        } catch (e: OutOfMemoryError) {
-            AppLog.w("Dashboard: no memory for the quick settings blur")
-            null
-        }
-    }
 
     /** [cover]'s colours for the whole screen: the same few pixels as the song card's, smoothed and darkened. */
     fun ambient(cover: Bitmap): Bitmap {

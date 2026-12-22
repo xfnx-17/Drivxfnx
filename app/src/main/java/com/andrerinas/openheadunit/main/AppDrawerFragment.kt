@@ -760,7 +760,7 @@ class DrawerAdapter(
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(px(8), px(16), px(8), px(12))
                 minimumHeight = px(140)
-                background = if (glass) ripple(ctx, TILE_RADIUS) else ripple(ctx, TILE_RADIUS, Glass.fallback(ctx, DashTokens.Day, TILE_RADIUS))
+                background = if (glass) ripple(ctx, TILE_RADIUS) else ripple(ctx, TILE_RADIUS, Glass.plain(ctx, DashTokens.Day, TILE_RADIUS))
                 isClickable = true
                 isFocusable = true
             }
