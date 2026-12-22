@@ -64,6 +64,11 @@ class QuickSheet(
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
 
+    private companion object {
+        /** How far the tiles slide in. */
+        const val AWAY_DP = 48
+    }
+
     init {
         visibility = GONE
         // Tap outside closes.
@@ -117,6 +122,10 @@ class QuickSheet(
     fun open() {
         refresh()
         showHome(false)
+        // Opened again while still closing: go on from where it is.
+        val fresh = visibility != VISIBLE
+        animate().cancel()
+        panel.animate().cancel()
         visibility = VISIBLE
         if (!DashStyle.animationsEnabled(context)) {
             alpha = 1f
@@ -124,18 +133,21 @@ class QuickSheet(
             redrawGlass()
             return
         }
-        alpha = 0f
-        panel.translationX = -dp(32).toFloat()
-        animate().alpha(1f).setDuration(200).start()
-        panel.animate().translationX(0f).setDuration(350)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.2f)).start()
+        if (fresh) {
+            alpha = 0f
+            panel.translationX = -dp(AWAY_DP).toFloat()
+        }
+        animate().alpha(1f).setStartDelay(DashStyle.WAIT_MS).setInterpolator(DashStyle.ease()).setDuration(DashStyle.OPEN_MS).start()
+        panel.animate().translationX(0f).setStartDelay(DashStyle.WAIT_MS).setInterpolator(DashStyle.ease()).setDuration(DashStyle.OPEN_MS).start()
     }
 
     fun close() {
         if (visibility != VISIBLE) return
         showHome(true)
-        animate().alpha(0f).setDuration(180).withEndAction { visibility = GONE }.start()
-        panel.animate().translationX(-dp(32).toFloat()).setDuration(180).start()
+        if (!DashStyle.animationsEnabled(context)) { visibility = GONE; return }
+        animate().alpha(0f).setStartDelay(0).setInterpolator(DashStyle.ease()).setDuration(DashStyle.LEAVE_MS).withEndAction { visibility = GONE }.start()
+        // After a swipe it is already further left: never back towards the finger.
+        panel.animate().translationX(minOf(panel.translationX, 0f) - dp(AWAY_DP)).setStartDelay(0).setInterpolator(DashStyle.ease()).setDuration(DashStyle.LEAVE_MS).start()
     }
 
     val isOpen get() = visibility == VISIBLE
@@ -162,7 +174,7 @@ class QuickSheet(
             return true
         }
         if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
-            panel.animate().translationX(0f).setDuration(150).start()
+            panel.animate().translationX(0f).setStartDelay(0).setDuration(150).start()
         }
         return super.onTouchEvent(ev)
     }

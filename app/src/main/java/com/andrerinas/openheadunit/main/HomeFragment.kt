@@ -1871,7 +1871,9 @@ class HomeFragment : Fragment() {
         if (controller.currentDestination?.id == R.id.homeFragment) {
             controller.navigate(
                 R.id.action_homeFragment_to_appDrawerFragment,
-                favoriteSlot?.let { AppDrawerFragment.pickFavoriteArgs(it) }
+                favoriteSlot?.let { AppDrawerFragment.pickFavoriteArgs(it) },
+                // Null keeps the action's own animations, which do not follow the unit's animation setting.
+                if (com.andrerinas.openheadunit.main.dash.DashStyle.animationsEnabled(requireContext())) null else androidx.navigation.NavOptions.Builder().build()
             )
         }
     }

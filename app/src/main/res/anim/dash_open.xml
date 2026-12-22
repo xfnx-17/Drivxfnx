@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drivxfnx: Home or All apps coming in. The numbers are DashStyle's. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fillBefore="true"
+    android:interpolator="@android:anim/decelerate_interpolator"
+    android:shareInterpolator="true">
+    <alpha android:duration="300"
+        android:startOffset="80"
+        android:fromAlpha="0" android:toAlpha="1" />
+    <scale android:duration="300"
+        android:startOffset="80"
+        android:fromXScale="0.96" android:toXScale="1"
+        android:fromYScale="0.96" android:toYScale="1"
+        android:pivotX="50%" android:pivotY="50%" />
+</set>

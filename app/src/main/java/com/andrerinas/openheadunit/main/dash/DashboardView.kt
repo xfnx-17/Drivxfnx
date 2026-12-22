@@ -160,9 +160,16 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             v.animate().cancel()
             v.visibility = VISIBLE
             val to = if (show) 1f else 0f
+            val scale = if (show) 1f else DashStyle.AWAY_SCALE
             // Hidden as well as clear, so the focus can't wander behind the sheet.
             val end = Runnable { if (!show) v.visibility = INVISIBLE }
-            if (move) v.animate().alpha(to).setDuration(200).withEndAction(end).start() else { v.alpha = to; end.run() }
+            if (move) {
+                v.animate().alpha(to).scaleX(scale).scaleY(scale).setInterpolator(DashStyle.ease())
+                    .setStartDelay(if (show) DashStyle.WAIT_MS else 0)
+                    .setDuration(if (show) DashStyle.CLOSE_MS else DashStyle.LEAVE_MS).withEndAction(end).start()
+            } else {
+                v.alpha = to; v.scaleX = scale; v.scaleY = scale; end.run()
+            }
         }
         if (show) { focusBefore?.requestFocus(); focusBefore = null }
     }

@@ -91,6 +91,15 @@ object DashStyle {
         view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, ring)) } ?: ring
     }
 
+    /** How Home, quick settings and All apps change places (res/anim/dash_open and dash_close say the same). */
+    const val OPEN_MS = 300L
+    const val CLOSE_MS = 220L
+    const val AWAY_SCALE = 0.96f
+    /** What leaves is gone this soon, and what comes waits this long, so their texts do not mix. */
+    const val LEAVE_MS = 130L
+    const val WAIT_MS = 80L
+    fun ease() = android.view.animation.DecelerateInterpolator(2f)
+
     /**
      * The unit's animator scale: switched off in the developer options, or by a reduced motion
      * setting on the units that have one. Then motion is skipped.
