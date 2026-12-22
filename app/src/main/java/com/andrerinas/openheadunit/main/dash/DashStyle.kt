@@ -62,27 +62,6 @@ object DashStyle {
         }
     }
 
-    /** Liquid-glass chrome (rail, top pills, phone bar, sheet): tint, 1 px border, top highlight. */
-    fun glass(context: Context, p: DashTokens.Palette, radiusDp: Int, strong: Boolean = false): Drawable {
-        val r = dp(context, radiusDp.toFloat())
-        val fill = GradientDrawable().apply {
-            cornerRadius = r
-            setColor(if (strong) p.glassStrong else p.glassTint)
-            setStroke(maxOf(1, dp(context, 1f).toInt()), p.glassBorder)
-        }
-        // Android 10 has no backdrop blur for views; the tint, border and this specular line carry
-        // the glass look. The line stays inside the straight part of the top edge.
-        val highlight = GradientDrawable().apply { setColor(p.glassSpecular) }
-        return LayerDrawable(arrayOf(fill, highlight)).apply {
-            val inset = r.toInt()
-            setLayerInset(1, inset, dp(context, 1f).toInt(), inset, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                setLayerHeight(1, maxOf(1, dp(context, 1f).toInt()))
-                setLayerGravity(1, android.view.Gravity.TOP)
-            }
-        }
-    }
-
     /** Solid content card (now playing base, speed, turn, up next). */
     fun card(context: Context, p: DashTokens.Palette, radiusDp: Int = 28): Drawable = GradientDrawable().apply {
         cornerRadius = dp(context, radiusDp.toFloat())

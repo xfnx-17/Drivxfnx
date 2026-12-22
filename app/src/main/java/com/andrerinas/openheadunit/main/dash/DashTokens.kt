@@ -27,7 +27,7 @@ object DashTokens {
         val bgArtAlpha: Float, val bgVeil: Int,
         /** Album colour wash in the now-playing card: opacity, and the scrim over it. */
         val washAlpha: Float, val washScrim: Int, val warmSepia: Float,
-        val glassTint: Int, val glassStrong: Int, val glassBorder: Int, val glassSpecular: Int, val ring: Int,
+        val ring: Int,
         val select: Int, val buttonBg: Int, val buttonBorder: Int,
         /** Toggle track when off: rgba(120,120,128,0.36) in both themes. */
         val toggleOff: Int,
@@ -45,8 +45,7 @@ object DashTokens {
         indigo = hex(0x5E5CE6), gray = hex(0x8E8E93),
         bgArtAlpha = 0.9f, bgVeil = rgba(11, 12, 14, 0.5),
         washAlpha = 0.7f, washScrim = rgba(20, 22, 25, 0.5), warmSepia = 0f,
-        glassTint = rgba(62, 65, 72, 0.38), glassStrong = rgba(52, 54, 60, 0.78), glassBorder = rgba(255, 255, 255, 0.16),
-        glassSpecular = rgba(255, 255, 255, 0.2), ring = hex(0x3A3B40),
+        ring = hex(0x3A3B40),
         select = rgba(255, 255, 255, 0.16), buttonBg = rgba(255, 255, 255, 0.12), buttonBorder = rgba(255, 255, 255, 0.16),
         toggleOff = rgba(120, 120, 128, 0.36),
         glassFill = 0x40FFFFFF, glassFillBasic = 0x18FFFFFF, glassEdge = rgba(255, 255, 255, 0.20),
@@ -61,8 +60,7 @@ object DashTokens {
         green = rgba(48, 209, 88, 0.85), indigo = rgba(94, 92, 230, 0.85), gray = rgba(142, 142, 147, 0.85),
         bgArtAlpha = 0.2f, bgVeil = rgba(0, 0, 0, 0.62),
         washAlpha = 0.42f, washScrim = rgba(17, 18, 20, 0.66), warmSepia = 0.35f,
-        glassTint = rgba(20, 21, 24, 0.74), glassStrong = rgba(18, 19, 22, 0.92), glassBorder = rgba(255, 255, 255, 0.06),
-        glassSpecular = rgba(255, 255, 255, 0.07), ring = hex(0x151619),
+        ring = hex(0x151619),
         select = rgba(255, 255, 255, 0.10), buttonBg = rgba(255, 255, 255, 0.08), buttonBorder = rgba(255, 255, 255, 0.08),
         toggleOff = rgba(120, 120, 128, 0.36),
         glassFill = 0x1FFFFFFF, glassFillBasic = 0x0CFFFFFF, glassEdge = rgba(255, 255, 255, 0.12),
