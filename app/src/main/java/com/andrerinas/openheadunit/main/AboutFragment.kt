@@ -50,6 +50,10 @@ class AboutFragment : Fragment() {
         val license = readAsset("LICENSE").replace("\n", "<br/>")
         sb.append(license)
 
+        // Drivxfnx: the MIT licence asks for its notice in every copy, so the app carries it too.
+        sb.append("<br/><br/><h3>Liquid Glass for Android</h3>")
+        sb.append(readAsset("LICENSE-LiquidGlass.txt").replace("\n", "<br/>"))
+
         contentText.text = fromHtml(sb.toString())
         contentText.movementMethod = android.text.method.LinkMovementMethod.getInstance() // Make links clickable
     }

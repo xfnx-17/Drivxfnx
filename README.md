@@ -37,6 +37,8 @@ Fonts: [Inter](https://github.com/rsms/inter) by Rasmus Andersson, SIL Open Font
 (see `branding/fonts/Inter-LICENSE.txt`).
 Icons: [Material Symbols](https://github.com/google/material-design-icons) (Rounded) by Google,
 Apache License 2.0. Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+Liquid glass: [Liquid Glass for Android](https://github.com/QWEA0/Liquid-Glass-Android),
+Copyright (c) 2025-2026 pandadog, MIT License (see [LICENSE-LiquidGlass.txt](LICENSE-LiquidGlass.txt)).
 Home map: the Google Maps app's own widget, hosted on the home screen (no API key).
 
 Android Auto is a trademark of Google LLC. Drivxfnx is an independent project and is not
