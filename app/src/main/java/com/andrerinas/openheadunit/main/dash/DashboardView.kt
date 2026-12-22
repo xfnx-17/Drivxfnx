@@ -89,7 +89,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val greeting = TextView(context)
     private val date = TextView(context)
     private val weatherPill = LinearLayout(context)
+    private val weatherGlass = Glass.wrap(weatherPill, p, 999, p.bg)
     private val statusPill = LinearLayout(context)
+    private val statusGlass = Glass.wrap(statusPill, p, 999, p.bg)
     private val statusIcons = HashMap<String, ImageView>()
     private val aaBar = LinearLayout(context)
     private val aaTitle = TextView(context)
@@ -102,6 +104,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private val sheet = QuickSheet(context, p, m) { hooks.onMoreQuickSettings() }
     private val editBar = LinearLayout(context)
+    private val editGlass = Glass.wrap(editBar, p, 999, p.bg)
     private var editing = false
     private var shownApps: List<RailApp> = emptyList()
     private var shownHasFree = false
@@ -119,7 +122,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         buildRail()
-        row.addView(rail, LinearLayout.LayoutParams(dp(m.rail), LinearLayout.LayoutParams.MATCH_PARENT))
+        row.addView(Glass.wrap(rail, p, m.radiusCard, p.bg), LinearLayout.LayoutParams(dp(m.rail), LinearLayout.LayoutParams.MATCH_PARENT))
         val main = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         row.addView(main, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(m.gap) })
         main.addView(buildBand(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.band)))
@@ -152,7 +155,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private fun buildRail() {
         rail.orientation = LinearLayout.VERTICAL
-        rail.background = DashStyle.glass(context, p, m.radiusCard)
         rail.setPadding(dp(8), dp(12), dp(8), dp(12))
         val logo = ImageView(context).apply {
             setImageResource(R.drawable.ic_launcher_foreground)
@@ -286,11 +288,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val drops = listOf<() -> Unit>(
             { forecastViews.forEach { it.visibility = GONE } },
             { placeView?.visibility = GONE },
-            { statusPill.visibility = GONE },
+            { statusGlass.visibility = GONE },
         )
         forecastViews.forEach { it.visibility = VISIBLE }
         placeView?.visibility = VISIBLE
-        statusPill.visibility = if (editing) GONE else VISIBLE
+        statusGlass.visibility = if (editing) GONE else VISIBLE
         for (drop in drops) {
             if (bandNeeds() <= avail) return
             drop()
@@ -327,13 +329,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         weatherPill.orientation = LinearLayout.HORIZONTAL
         weatherPill.gravity = Gravity.CENTER_VERTICAL
-        weatherPill.background = DashStyle.glass(context, p, 999)
         weatherPill.setPadding(dp(m.pillPad), 0, dp(m.pillPad), 0)
-        weatherPill.visibility = GONE
-        addView(weatherPill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)))
+        weatherGlass.visibility = GONE
+        addView(weatherGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)))
         statusPill.orientation = LinearLayout.HORIZONTAL
         statusPill.gravity = Gravity.CENTER_VERTICAL
-        statusPill.background = DashStyle.glass(context, p, 999)
         statusPill.setPadding(dp(m.pillPad), 0, dp(m.pillPad), 0)
         // Tap anywhere: quick settings. Long-press an icon: that Android settings page.
         val target = DashStatusPolicy.touchTargetPx(resources.displayMetrics.density)
@@ -360,8 +360,10 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             statusPill.addView(cell, LinearLayout.LayoutParams(target, LinearLayout.LayoutParams.MATCH_PARENT))
         }
         statusPill.setPadding(dp(m.pillPad / 2), 0, dp(m.pillPad / 2), 0)
-        addView(statusPill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
-        addView(buildEditBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
+        addView(statusGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
+        buildEditBar()
+        editGlass.visibility = GONE
+        addView(editGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
     }
 
     private fun tickClock() {
@@ -380,8 +382,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private fun setWeather(w: Weather?) {
         weatherPill.removeAllViews()
-        if (w == null) { weatherPill.visibility = GONE; return }
-        weatherPill.visibility = VISIBLE
+        if (w == null) { weatherGlass.visibility = GONE; return }
+        weatherGlass.visibility = VISIBLE
         weatherPill.addView(ImageView(context).apply {
             setImageDrawable(tinted(OpenMeteo.icon(w.code, w.isDay), OpenMeteo.iconTint(w.code, p)))
         }, LinearLayout.LayoutParams(dp(m.weatherIcon), dp(m.weatherIcon)))
@@ -464,7 +466,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private fun buildAaBar(): View {
         aaBar.orientation = LinearLayout.HORIZONTAL
         aaBar.gravity = Gravity.CENTER_VERTICAL
-        aaBar.background = DashStyle.glass(context, p, 999)
         aaBar.setPadding(dp(16), 0, dp(16), 0)
         aaBar.isClickable = true
         DashStyle.focusable(aaBar, p, 999)
@@ -497,7 +498,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaRight.orientation = LinearLayout.HORIZONTAL
         aaRight.gravity = Gravity.CENTER_VERTICAL
         aaBar.addView(aaRight, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
-        return aaBar
+        return Glass.wrap(aaBar, p, 999, p.bg)
     }
 
     private fun renderAa(state: DashAaStatusPolicy.State) {
@@ -635,18 +636,16 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         if (editing == on) return
         editing = on
         AppLog.i("Dashboard: edit mode ${if (on) "on" else "off"}")
-        editBar.visibility = if (on) VISIBLE else GONE
-        statusPill.visibility = if (on) GONE else VISIBLE
+        editGlass.visibility = if (on) VISIBLE else GONE
+        statusGlass.visibility = if (on) GONE else VISIBLE
         setFavorites(shownApps, shownHasFree)
         post { fitBand() }
     }
 
-    private fun buildEditBar(): View = editBar.apply {
+    private fun buildEditBar() = editBar.apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = DashStyle.glass(context, p, 999)
         setPadding(dp(24), 0, dp(6), 0)
-        visibility = GONE
         addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.label); it.setText(R.string.dash_drag_to_reorder) })
         addView(TextView(context).apply {
             DashStyle.text(this, T.captionStrong, 17, DashTokens.hex(0x000000))
