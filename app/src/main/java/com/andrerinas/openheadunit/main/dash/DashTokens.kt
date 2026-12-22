@@ -31,6 +31,10 @@ object DashTokens {
         val select: Int, val buttonBg: Int, val buttonBorder: Int,
         /** Toggle track when off: rgba(120,120,128,0.36) in both themes. */
         val toggleOff: Int,
+        /** Glass ([Glass]): its tint, the tint for the library's blur version (which lays 14% white of its own first), and the plain look's border. */
+        val glassFill: Int, val glassFillBasic: Int, val glassEdge: Int,
+        /** Quick settings: the panel where there is no library glass, and secondary text, stronger than [label2] to stay readable on it. */
+        val sheetFallback: Int, val sheetLabel2: Int,
     )
 
     val Day = Palette(
@@ -45,6 +49,8 @@ object DashTokens {
         glassSpecular = rgba(255, 255, 255, 0.2), ring = hex(0x3A3B40),
         select = rgba(255, 255, 255, 0.16), buttonBg = rgba(255, 255, 255, 0.12), buttonBorder = rgba(255, 255, 255, 0.16),
         toggleOff = rgba(120, 120, 128, 0.36),
+        glassFill = 0x40FFFFFF, glassFillBasic = 0x18FFFFFF, glassEdge = rgba(255, 255, 255, 0.20),
+        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), sheetLabel2 = rgba(235, 235, 245, 0.92),
     )
 
     val Night = Palette(
@@ -59,9 +65,24 @@ object DashTokens {
         glassSpecular = rgba(255, 255, 255, 0.07), ring = hex(0x151619),
         select = rgba(255, 255, 255, 0.10), buttonBg = rgba(255, 255, 255, 0.08), buttonBorder = rgba(255, 255, 255, 0.08),
         toggleOff = rgba(120, 120, 128, 0.36),
+        glassFill = 0x1FFFFFFF, glassFillBasic = 0x0CFFFFFF, glassEdge = rgba(255, 255, 255, 0.12),
+        sheetFallback = rgba(0x26, 0x29, 0x2E, 0.84), sheetLabel2 = rgba(216, 218, 223, 0.85),
     )
 
     fun palette(night: Boolean) = if (night) Night else Day
+
+    /** Between Home and the quick settings panel. */
+    val SHEET_SCRIM = rgba(0x0A, 0x0A, 0x0A, 0.55)
+
+    /** The glass itself: the Control Center preset of the LiquidGlass 2.0.11 demo. Sizes in dp. */
+    object Lens {
+        const val BLUR = 0.2f
+        const val BEVEL_DP = 14f
+        const val REFRACTION_DP = 7f
+        const val SOFTNESS_DP = 2f
+        const val DISPERSION = 0.06f
+        const val HIGHLIGHT = 80f
+    }
 
     /** Layout metrics (dp, text sp). Names follow the design source. */
     class Metrics(

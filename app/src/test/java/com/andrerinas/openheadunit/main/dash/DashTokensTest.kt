@@ -16,6 +16,13 @@ class DashTokensTest {
         assertEquals(0xFFFFFFFF.toInt(), DashTokens.rgba(255, 255, 255, 1.0))
     }
 
+    @Test fun glassTintIsAQuarterWhiteByDayAndAnEighthAtNight() {
+        assertEquals(0x40FFFFFF, DashTokens.Day.glassFill)
+        assertEquals(0x1FFFFFFF, DashTokens.Night.glassFill)
+        assertEquals(0x33FFFFFF, DashTokens.Day.glassEdge)
+        assertEquals(0x1FFFFFFF, DashTokens.Night.glassEdge)
+    }
+
     @Test fun paletteAndMetricsSelection() {
         assertSame(DashTokens.Night, DashTokens.palette(night = true))
         assertSame(DashTokens.Day, DashTokens.palette(night = false))
