@@ -8,14 +8,25 @@ class SheetBackdropTest {
 
     private fun level(c: Int) = c and 0xFF
 
-    @Test fun brightnessIsHeldDown() {
-        assertTrue(level(SheetBackdrop.dim(-1)) in SheetBackdrop.MAX_LEVEL - 1..SheetBackdrop.MAX_LEVEL)
-        assertEquals(0xFF000000.toInt(), SheetBackdrop.dim(0xFF000000.toInt()))
-        // The page colour hardly moves.
-        assertTrue(level(SheetBackdrop.dim(DashTokens.Day.bg)) >= 10)
-        val levels = (0..255).map { level(SheetBackdrop.dim((0xFF shl 24) or (it * 0x010101))) }
-        assertEquals(levels.sorted(), levels)
+    private fun gray(v: Int) = (0xFF shl 24) or (v * 0x010101)
+
+    @Test fun onlyWhatIsTooBrightIsHeldDown() {
+        for (v in 0..SheetBackdrop.MAX_LEVEL) assertEquals(gray(v), SheetBackdrop.guard(gray(v)))
+        for (v in SheetBackdrop.MAX_LEVEL..255) assertTrue(level(SheetBackdrop.guard(gray(v))) <= SheetBackdrop.MAX_LEVEL)
     }
+
+    @Test fun strongColoursKeepMoreThanWhite() {
+        val red = SheetBackdrop.guard(0xFFFF0000.toInt()) shr 16 and 0xFF
+        assertTrue("red is $red", red > SheetBackdrop.MAX_LEVEL * 3 / 2)
+    }
+
+    @Test fun darkenedLikeTheDemo() {
+        // 45% of it is left, over #0A0A0A.
+        assertEquals(120, level(SheetBackdrop.darken(-1)), 1)
+        assertEquals(5, level(SheetBackdrop.darken(gray(0))), 1)
+    }
+
+    private fun assertEquals(want: Int, got: Int, within: Int) = assertTrue("$got, not $want", got in want - within..want + within)
 
     @Test fun aFlatImageStaysFlatOnANonSquareCopy() {
         val px = IntArray(40 * 17) { 0xFF101010.toInt() }

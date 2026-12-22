@@ -43,8 +43,11 @@ class GlassContrastTest {
 
     private fun Rgb.fade(over: Rgb, a: Float) = Rgb(r * a + over.r * (1 - a), g * a + over.g * (1 - a), b * a + over.b * (1 - a))
 
-    @Test fun homeTextEvenOverAWhiteCover() {
-        for ((name, p) in themes) for (bg in listOf(rgb(p.bg), rgb(SheetBackdrop.dim(-1)).fade(rgb(p.bg), p.ambientAlpha))) {
+    /** Every mix of five levels of red, green and blue, white and black included. */
+    private val covers = listOf(0, 64, 128, 192, 255).let { l -> l.flatMap { r -> l.flatMap { g -> l.map { b -> (0xFF shl 24) or (r shl 16) or (g shl 8) or b } } } }
+
+    @Test fun homeTextOverAnyCover() {
+        for ((name, p) in themes) for (bg in covers.map { rgb(SheetBackdrop.guard(SheetBackdrop.darken(it))).fade(rgb(p.bg), p.ambientAlpha) } + rgb(p.bg)) {
             check("$name date on the background", p.label2, bg)
             for ((tier, glass) in listOf("full" to full(p, bg), "basic" to basic(p, bg), "fallback" to bg.under(p.glassFill))) {
                 check("$name $tier label", p.label, glass)
@@ -63,9 +66,9 @@ class GlassContrastTest {
         }
     }
 
-    @Test fun quickSettingsTextEvenOverAWhiteCover() {
-        for ((name, p) in themes) for (behind in listOf(p.bg, -1)) {
-            val copy = rgb(SheetBackdrop.dim(behind)).under(DashTokens.SHEET_SCRIM)
+    @Test fun quickSettingsTextOverAnyCover() {
+        for ((name, p) in themes) for (behind in covers + p.bg) {
+            val copy = rgb(SheetBackdrop.guard(behind)).under(DashTokens.SHEET_SCRIM)
             val panels = listOf(
                 "full" to full(p, copy), "basic" to basic(p, copy),
                 // No blurred copy there: Home itself is behind the dark layer.
