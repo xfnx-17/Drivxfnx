@@ -29,7 +29,7 @@ import com.andrerinas.openheadunit.utils.Settings
 
 /**
  * Now-playing card, without a background of its own (the dashboard puts glass behind it): art, title, artist and controls, the current lyric line
- * with a karaoke fill and the next line dimmed, and the progress bar.
+ * with the next line under it, and the progress bar.
  *
  * Wide (the full middle row): art/title/controls on the left, lyrics and progress on the right.
  * Narrow (half the row, beside the map): stacked, so the lyrics keep the full card width.
@@ -57,7 +57,7 @@ class NowPlayingCard(
     private val nextBtn = FrameLayout(context)
     private val playIcon = ImageView(context)
     private val source = TextView(context)
-    private val lyricNow = KaraokeLine(context,
+    private val lyricNow = CurrentLyric(context,
         TextView(context).also { DashStyle.text(it, DashTokens.Type.lyric, m.lyric, p.label) },
         maxSp = m.lyric + 4, minSp = 18, maxLines = 3, bright = p.label, dim = p.label3)
     private val lyricNext = TextView(context)
@@ -268,9 +268,6 @@ class NowPlayingCard(
                 val idx = LrcParser.indexAt(lines, at)
                 fun text(i: Int) = lines.getOrNull(i)?.text.orEmpty()
                 lyricNow.setText(text(idx).ifBlank { "♪" })
-                lyricNow.fraction = lines.getOrNull(idx)?.let {
-                    KaraokeTiming.fraction(at, it.timeMs, lines.getOrNull(idx + 1)?.timeMs)
-                } ?: 0f
                 setIfChanged(lyricNext, text(idx + 1))
                 lyricBox.visibility = VISIBLE
                 emptyBox.visibility = GONE
