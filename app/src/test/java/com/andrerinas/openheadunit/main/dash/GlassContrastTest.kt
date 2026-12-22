@@ -50,20 +50,8 @@ class GlassContrastTest {
 
     private val themes = listOf("day" to DashTokens.Day, "night" to DashTokens.Night)
 
-    private fun Rgb.fade(over: Rgb, a: Float) = Rgb(r * a + over.r * (1 - a), g * a + over.g * (1 - a), b * a + over.b * (1 - a))
-
     /** Every mix of five levels of red, green and blue, white and black included. */
     private val covers = listOf(0, 64, 128, 192, 255).let { l -> l.flatMap { r -> l.flatMap { g -> l.map { b -> (0xFF shl 24) or (r shl 16) or (g shl 8) or b } } } }
-
-    @Test fun homeTextOverAnyCover() {
-        for ((name, p) in themes) for (bg in covers.map { rgb(SheetBackdrop.guard(SheetBackdrop.darken(it))).fade(rgb(p.bg), p.ambientAlpha) } + rgb(p.bg)) {
-            check("$name date on the background", p.label2, bg)
-            for ((tier, glass) in listOf("full" to full(p, bg), "plain" to bg.under(p.glassFill))) {
-                check("$name $tier label", p.label, glass)
-                check("$name $tier secondary", p.glassLabel2, glass)
-            }
-        }
-    }
 
     @Test fun drawerText() {
         val p = DashTokens.Day
@@ -75,14 +63,15 @@ class GlassContrastTest {
         }
     }
 
-    /** Quick settings: the hint sits on the backdrop itself, the rest on glass tiles over it. */
-    @Test fun quickSettingsTextOverAnyCover() {
+    /** Home and quick settings: the date and the hint sit on the backdrop itself, the rest on glass over it. */
+    @Test fun textOverAnyCover() {
         for ((name, p) in themes) for (cover in covers) {
             val one = BackdropPixels.Planes(1, 1)
             for (k in 0..2) one.c[k][0] = (cover shr (16 - 8 * k) and 0xFF).toFloat()
             BackdropPixels.darken(one, night = p === DashTokens.Night)
             // One level brighter: the noise.
             val bg = Rgb(one.c[0][0] + 1.0, one.c[1][0] + 1.0, one.c[2][0] + 1.0)
+            check("$name date on the backdrop", p.label2, bg)
             check("$name title on the backdrop", p.label, bg)
             check("$name hint on the backdrop", p.glassLabel2, bg)
             for ((tier, glass) in listOf("full" to full(p, vivid(bg)), "plain" to bg.under(p.glassFill))) {

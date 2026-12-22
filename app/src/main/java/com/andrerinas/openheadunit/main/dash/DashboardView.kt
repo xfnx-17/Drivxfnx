@@ -84,10 +84,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     }
     private val T = DashTokens.Type
 
-    /** The album's colours behind everything; plain when there is no cover. */
-    private val ambient = FrameLayout(context)
-    private val ambientArt = ImageView(context)
-    private val glasses = ArrayList<GlassHost>()
+    /** Behind the whole window, camera cutout included: see [onAttachedToWindow]. First, as the glass below needs it. */
+    private val backdrop = BackdropView(context, night)
     private val rail = LinearLayout(context)
     private val railApps = LinearLayout(context)
     private val clock = TextView(context)
@@ -107,8 +105,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val forecastViews = ArrayList<View>()
     private var placeView: View? = null
 
-    /** Behind the whole window, camera cutout included: see [onAttachedToWindow]. */
-    private val backdrop = BackdropView(context, night)
     private val sheet = QuickSheet(context, p, m, backdrop, ::showHome) { hooks.onMoreQuickSettings() }
     /** What makes room for the backdrop while the sheet is open, and what had the focus then. */
     private val homeParts = ArrayList<View>()
@@ -128,14 +124,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     init {
         val pad = dp(m.pad)
         setPadding(pad, pad, pad, pad)
-        clipToPadding = false // the background and the sheet reach the screen edges
-        ambient.setBackgroundColor(p.bg)
-        ambientArt.scaleType = ImageView.ScaleType.CENTER_CROP
-        ambientArt.alpha = p.ambientAlpha
-        ambient.addView(ambientArt, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        addView(ambient, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply {
-            leftMargin = -pad; topMargin = -pad; rightMargin = -pad; bottomMargin = -pad
-        })
+        clipToPadding = false // the sheet reaches the screen edges
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         buildRail()
@@ -146,7 +135,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         main.addView(buildMiddle(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(m.gap) })
         main.addView(buildAaBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.aaBar)).apply { topMargin = dp(m.gap) })
         val grabber = buildGrabber()
-        homeParts += listOf(ambient, row, grabber)
+        homeParts += listOf(row, grabber)
         addView(grabber, LayoutParams(dp(44), dp(88)).apply {
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             leftMargin = dp(m.rail) + dp(4) - dp(44) / 2 + dp(m.grabberW) / 2
@@ -161,10 +150,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         railApps.clipToPadding = false
         tickClock()
         renderAa(DashAaStatusPolicy.State.WAITING)
-        nowPlaying.onArt = { cover ->
-            ambientArt.setImageBitmap(cover?.let(SheetBackdrop::ambient))
-            glasses.forEach { it.redrawGlass() }
-        }
     }
 
     /** Fades Home out for the quick settings sheet, or back in. */
@@ -182,9 +167,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         if (show) { focusBefore?.requestFocus(); focusBefore = null }
     }
 
-    /** [content] on glass over the album's colours. */
-    private fun onGlass(content: View, radiusDp: Int): GlassHost =
-        Glass.wrap(content, p, radiusDp, ambient).also { glasses += it }
+    private fun onGlass(content: View, radiusDp: Int): GlassHost = Glass.wrap(content, p, radiusDp, backdrop)
 
     /** Back closes the sheet, then edit mode. @return true if it did something. */
     fun onBack(): Boolean = when {
@@ -501,7 +484,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     // ---------------------------------------------------------------- middle
 
     /** The song card across the whole middle row. */
-    private fun buildMiddle(): View = nowPlaying
+    private fun buildMiddle(): View = onGlass(nowPlaying, m.radiusCard)
 
     // ---------------------------------------------------------------- phone bar
 
@@ -524,7 +507,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         icoBox.addView(ImageView(context).apply {
             setImageDrawable(tinted(R.drawable.ic_dash_smartphone, p.label))
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(p.buttonBg); setStroke(dp(1), p.buttonBorder) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0); setStroke(dp(1), p.label3) }
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }, LayoutParams(dp(m.aaIcon), dp(m.aaIcon)))
         aaDot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(p.green); setStroke(dp(2), p.ring) }
