@@ -21,15 +21,12 @@ object DashAaStatusPolicy {
     fun phoneHotspotServer(showsWifi: Boolean, mode: WifiLauncherMode, network: HeadunitServerNetwork): Boolean =
         showsWifi && mode == WifiLauncherMode.AUTO && network == HeadunitServerNetwork.PHONE_HOTSPOT
 
-    private val OWNER = Regex("^.+?['\u2019]s\\s*(?=\\S)")
-    private val GALAXY_Z = Regex("\\bZ(?=(Flip|Fold))")
-
     /**
-     * The connected phone's name: the name of its [hotspot] ("Afeef'sZFlip6" is "Z Flip6"), which the
-     * owner chose, else the [model] it reports over any connection. Null when neither says anything.
+     * The connected phone's name: the name of its [hotspot] exactly as the owner wrote it, else the
+     * [model] it reports over any connection. Null when neither says anything.
      */
     fun phoneName(hotspot: String?, model: String?): String? {
-        HomeWifiStatusPolicy.cleanSsid(hotspot)?.let { return it.replace(OWNER, "").replace(GALAXY_Z, "Z ") }
+        HomeWifiStatusPolicy.cleanSsid(hotspot)?.let { return it }
         return model?.trim()?.takeIf { it.isNotEmpty() && !it.equals("Android", ignoreCase = true) }
     }
 

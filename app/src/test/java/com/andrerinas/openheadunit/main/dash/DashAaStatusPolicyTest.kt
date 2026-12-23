@@ -59,10 +59,8 @@ class DashAaStatusPolicyTest {
     }
 
     @Test fun phoneNameComesFromTheHotspot() {
-        assertEquals("Z Flip6", DashAaStatusPolicy.phoneName("\"Afeef'sZFlip6\"", null))
-        assertEquals("Galaxy Z Fold5", DashAaStatusPolicy.phoneName("Ali\u2019s Galaxy Z Fold5", null))
+        assertEquals("Afeef'sZFlip6", DashAaStatusPolicy.phoneName("\"Afeef'sZFlip6\"", null))
         assertEquals("Pixel 9", DashAaStatusPolicy.phoneName("Pixel 9", null))
-        assertEquals("nothing after the owner", "Ali's", DashAaStatusPolicy.phoneName("Ali's", null))
         for (none in listOf(null, "", "\"\"", "<unknown ssid>", "0x")) assertNull(DashAaStatusPolicy.phoneName(none, null))
         assertEquals("over USB", "samsung SM-F741B", DashAaStatusPolicy.phoneName(null, "samsung SM-F741B"))
         assertEquals("the owner's name first", "Pixel 9", DashAaStatusPolicy.phoneName("Pixel 9", "google Pixel"))
