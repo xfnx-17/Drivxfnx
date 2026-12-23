@@ -138,30 +138,34 @@ object LyricsRepository {
         if (switchedOff() || _state.value == LyricsState.Idle || _state.value is LyricsState.Failed) startLookup(track)
     }
 
+    /** One step under the lock: a settings import calls this off the main thread, and the song may change meanwhile. */
     private fun startLookup(track: TrackInfo) {
-        synchronized(lock) { lookupJob?.cancel() }
-        if (switchedOff()) {
-            setState(LyricsState.Idle)
-            return
-        }
-        setState(LyricsState.Loading(track))
-        lookupJob = scope.launch {
-            var attempt = 0
-            while (isActive) {
-                val result = lookup(track, willRetry = attempt < RETRY_DELAYS_MS.size)
-                // A blocking request outlives cancel(), so its late answer is dropped here.
-                if (!isActive || switchedOff()) return@launch
-                if (result !is LyricsState.Failed) {
-                    synchronized(lock) { cache[track] = result }
+        synchronized(lock) {
+            if (track != currentTrack) return
+            lookupJob?.cancel()
+            if (switchedOff()) {
+                setState(LyricsState.Idle)
+                return
+            }
+            setState(LyricsState.Loading(track))
+            lookupJob = scope.launch {
+                var attempt = 0
+                while (isActive) {
+                    val result = lookup(track, willRetry = attempt < RETRY_DELAYS_MS.size)
+                    // A blocking request outlives cancel(), so its late answer is dropped here.
+                    if (!isActive || switchedOff()) return@launch
+                    if (result !is LyricsState.Failed) {
+                        synchronized(lock) { cache[track] = result }
+                        publish(track, result)
+                        return@launch
+                    }
                     publish(track, result)
-                    return@launch
+                    if (!result.willRetry) return@launch
+                    delay(RETRY_DELAYS_MS[attempt++])
+                    synchronized(lock) { if (track != currentTrack) return@launch }
+                    if (switchedOff()) return@launch
+                    setState(LyricsState.Loading(track))
                 }
-                publish(track, result)
-                if (!result.willRetry) return@launch
-                delay(RETRY_DELAYS_MS[attempt++])
-                synchronized(lock) { if (track != currentTrack) return@launch }
-                if (switchedOff()) return@launch
-                setState(LyricsState.Loading(track))
             }
         }
     }

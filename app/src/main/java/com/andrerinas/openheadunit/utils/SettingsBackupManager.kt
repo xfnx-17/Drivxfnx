@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Environment
 import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.connection.wifi.scan.WifiScanControl
+import com.andrerinas.openheadunit.lyrics.LyricsRepository
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -520,6 +521,7 @@ object SettingsBackupManager {
             applyValues(context.getSharedPreferences("wifi-scan-option", Context.MODE_PRIVATE), scanValues)
         }
         syncImportedSettings(context, applyTheme)
+        applyLyricsMode(changedKeys)
 
         return ImportResult(
             importedKeys = importData.values.size,
@@ -546,6 +548,7 @@ object SettingsBackupManager {
             if (!editor.commit()) throw IllegalStateException("Unable to reset Wi-Fi scan settings")
         }
         syncImportedSettings(context, applyTheme)
+        applyLyricsMode(result.changedKeys)
         return ResetResult(result.resetKeys + scanKeys.size, result.changedKeys + scanKeys.keys)
     }
 
@@ -729,6 +732,11 @@ object SettingsBackupManager {
         if (!editor.commit()) {
             throw IllegalStateException("Unable to save imported settings")
         }
+    }
+
+    /** Drivxfnx: a changed lyrics mode also counts for the song that is playing, not only for the next one. */
+    private fun applyLyricsMode(changedKeys: Set<String>) {
+        if (Settings.KEY_LYRICS_MODE in changedKeys) LyricsRepository.onModeChanged()
     }
 
     private fun syncImportedSettings(context: Context, applyTheme: Boolean = true) {
