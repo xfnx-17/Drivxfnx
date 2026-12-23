@@ -1300,10 +1300,7 @@ class HomeFragment : Fragment() {
             com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Action.REBUILD -> {
                 // A dashboard detached elsewhere is removed from its own parent.
                 d?.let { (it.parent as? ViewGroup)?.removeView(it) }
-                val night = HomeThemePolicy.resolve(
-                    App.provide(requireContext()).settings.appTheme,
-                    App.provide(requireContext()).settings.useExtremeDarkMode, isNightActive(),
-                ) != HomeThemePolicy.Mode.DAY
+                val night = com.andrerinas.openheadunit.main.dash.DashStyle.isNight(requireContext())
                 val fresh = com.andrerinas.openheadunit.main.dash.DashboardView(requireContext(), night, dashboardHooks)
                 container.addView(fresh, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 dashboard = fresh
@@ -1871,7 +1868,9 @@ class HomeFragment : Fragment() {
         if (controller.currentDestination?.id == R.id.homeFragment) {
             controller.navigate(
                 R.id.action_homeFragment_to_appDrawerFragment,
-                favoriteSlot?.let { AppDrawerFragment.pickFavoriteArgs(it) }
+                favoriteSlot?.let { AppDrawerFragment.pickFavoriteArgs(it) },
+                // Null keeps the action's own animations, which do not follow the unit's animation setting.
+                if (com.andrerinas.openheadunit.main.dash.DashStyle.animationsEnabled(requireContext())) null else androidx.navigation.NavOptions.Builder().build()
             )
         }
     }

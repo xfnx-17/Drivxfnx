@@ -10,6 +10,7 @@ import android.text.TextUtils
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -84,13 +85,17 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     }
     private val T = DashTokens.Type
 
+    /** Behind the whole window, camera cutout included: see [onAttachedToWindow]. First, as the glass below needs it. */
+    private val backdrop = BackdropView(context, night)
     private val rail = LinearLayout(context)
     private val railApps = LinearLayout(context)
     private val clock = TextView(context)
     private val greeting = TextView(context)
     private val date = TextView(context)
     private val weatherPill = LinearLayout(context)
+    private val weatherGlass = onGlass(weatherPill, 999)
     private val statusPill = LinearLayout(context)
+    private val statusGlass = onGlass(statusPill, 999)
     private val statusIcons = HashMap<String, ImageView>()
     private val aaBar = LinearLayout(context)
     private val aaTitle = TextView(context)
@@ -101,8 +106,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val forecastViews = ArrayList<View>()
     private var placeView: View? = null
 
-    private val sheet = QuickSheet(context, p, m) { hooks.onMoreQuickSettings() }
+    private val sheet = QuickSheet(context, p, m, backdrop, ::showHome) { hooks.onMoreQuickSettings() }
+    /** What makes room for the backdrop while the sheet is open, and what had the focus then. */
+    private val homeParts = ArrayList<View>()
+    private var focusBefore: View? = null
     private val editBar = LinearLayout(context)
+    private val editGlass = onGlass(editBar, 999)
     private var editing = false
     private var shownApps: List<RailApp> = emptyList()
     private var shownHasFree = false
@@ -114,19 +123,21 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private var shownAa: DashAaStatusPolicy.State? = null
 
     init {
-        setBackgroundColor(p.bg)
         val pad = dp(m.pad)
         setPadding(pad, pad, pad, pad)
+        clipToPadding = false // the sheet reaches the screen edges
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         buildRail()
-        row.addView(rail, LinearLayout.LayoutParams(dp(m.rail), LinearLayout.LayoutParams.MATCH_PARENT))
+        row.addView(onGlass(rail, m.radiusCard), LinearLayout.LayoutParams(dp(m.rail), LinearLayout.LayoutParams.MATCH_PARENT))
         val main = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         row.addView(main, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(m.gap) })
         main.addView(buildBand(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.band)))
         main.addView(buildMiddle(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(m.gap) })
         main.addView(buildAaBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.aaBar)).apply { topMargin = dp(m.gap) })
-        addView(buildGrabber(), LayoutParams(dp(44), dp(88)).apply {
+        val grabber = buildGrabber()
+        homeParts += listOf(row, grabber)
+        addView(grabber, LayoutParams(dp(44), dp(88)).apply {
             gravity = Gravity.START or Gravity.CENTER_VERTICAL
             leftMargin = dp(m.rail) + dp(4) - dp(44) / 2 + dp(m.grabberW) / 2
         })
@@ -142,6 +153,30 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         renderAa(DashAaStatusPolicy.State.WAITING)
     }
 
+    /** Fades Home out for the quick settings sheet, or back in. */
+    private fun showHome(show: Boolean) {
+        if (!show) focusBefore = findFocus()
+        val move = DashStyle.animationsEnabled(context)
+        for (v in homeParts) {
+            v.animate().cancel()
+            v.visibility = VISIBLE
+            val to = if (show) 1f else 0f
+            val scale = if (show) 1f else DashStyle.AWAY_SCALE
+            // Hidden as well as clear, so the focus can't wander behind the sheet.
+            val end = Runnable { if (!show) v.visibility = INVISIBLE }
+            if (move) {
+                v.animate().alpha(to).scaleX(scale).scaleY(scale).setInterpolator(DashStyle.ease())
+                    .setStartDelay(if (show) DashStyle.WAIT_MS else 0)
+                    .setDuration(if (show) DashStyle.CLOSE_MS else DashStyle.LEAVE_MS).withEndAction(end).start()
+            } else {
+                v.alpha = to; v.scaleX = scale; v.scaleY = scale; end.run()
+            }
+        }
+        if (show) { focusBefore?.requestFocus(); focusBefore = null }
+    }
+
+    private fun onGlass(content: View, radiusDp: Int): GlassHost = Glass.wrap(content, p, radiusDp, backdrop)
+
     /** Back closes the sheet, then edit mode. @return true if it did something. */
     fun onBack(): Boolean = when {
         sheet.isOpen -> { sheet.close(); true }
@@ -153,7 +188,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private fun buildRail() {
         rail.orientation = LinearLayout.VERTICAL
-        rail.background = DashStyle.glass(context, p, m.radiusCard)
         rail.setPadding(dp(8), dp(12), dp(8), dp(12))
         val logo = ImageView(context).apply {
             setImageResource(R.drawable.ic_launcher_foreground)
@@ -184,7 +218,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             if (editing) {
                 if (apps.size > 1) dragToReorder(box, item)
                 box.addView(FrameLayout(context).apply {
-                    elevation = dp(4).toFloat()
+                    DashStyle.elevate(this, 4)
                     isClickable = true
                     contentDescription = context.getString(R.string.dash_remove_app, a.label)
                     setOnClickListener { hooks.onFavoriteRemove(a.slot) }
@@ -250,7 +284,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         background = ripple()
         DashStyle.focusable(this, p, m.radiusWidget)
         val iv = ImageView(context).apply {
-            setImageDrawable(icon?.let { if (tint) DashStyle.tint(it, p.label2) else it })
+            setImageDrawable(icon?.let { if (tint) DashStyle.tint(it, p.glassLabel2) else it })
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         addView(iv, LinearLayout.LayoutParams(dp(m.icon), dp(m.icon)))
@@ -260,7 +294,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             ellipsize = TextUtils.TruncateAt.END
             gravity = Gravity.CENTER
         }
-        DashStyle.text(tv, T.railLabel, m.railLabel, p.label2)
+        DashStyle.text(tv, T.railLabel, m.railLabel, p.glassLabel2)
         addView(tv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         contentDescription = label
     }
@@ -287,11 +321,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val drops = listOf<() -> Unit>(
             { forecastViews.forEach { it.visibility = GONE } },
             { placeView?.visibility = GONE },
-            { statusPill.visibility = GONE },
+            { statusGlass.visibility = GONE },
         )
         forecastViews.forEach { it.visibility = VISIBLE }
         placeView?.visibility = VISIBLE
-        statusPill.visibility = if (editing) GONE else VISIBLE
+        statusGlass.visibility = if (editing) GONE else VISIBLE
         for (drop in drops) {
             if (bandNeeds() <= avail) return
             drop()
@@ -328,13 +362,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         weatherPill.orientation = LinearLayout.HORIZONTAL
         weatherPill.gravity = Gravity.CENTER_VERTICAL
-        weatherPill.background = DashStyle.glass(context, p, 999)
         weatherPill.setPadding(dp(m.pillPad), 0, dp(m.pillPad), 0)
-        weatherPill.visibility = GONE
-        addView(weatherPill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)))
+        weatherGlass.visibility = GONE
+        addView(weatherGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)))
         statusPill.orientation = LinearLayout.HORIZONTAL
         statusPill.gravity = Gravity.CENTER_VERTICAL
-        statusPill.background = DashStyle.glass(context, p, 999)
         statusPill.setPadding(dp(m.pillPad), 0, dp(m.pillPad), 0)
         // Tap anywhere: quick settings. Long-press an icon: that Android settings page.
         val target = DashStatusPolicy.touchTargetPx(resources.displayMetrics.density)
@@ -349,7 +381,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             val cell = FrameLayout(context).apply {
                 isClickable = true
                 isLongClickable = true
-                foreground = rippleOrNull()
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) foreground = rippleOrNull()
                 contentDescription = context.getString(name)
                 DashStyle.focusable(this, p, 22)
                 minimumWidth = target
@@ -361,8 +393,10 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             statusPill.addView(cell, LinearLayout.LayoutParams(target, LinearLayout.LayoutParams.MATCH_PARENT))
         }
         statusPill.setPadding(dp(m.pillPad / 2), 0, dp(m.pillPad / 2), 0)
-        addView(statusPill, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
-        addView(buildEditBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
+        addView(statusGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
+        buildEditBar()
+        editGlass.visibility = GONE
+        addView(editGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(m.pillH)).apply { leftMargin = dp(16) })
     }
 
     private fun tickClock() {
@@ -381,8 +415,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private fun setWeather(w: Weather?) {
         weatherPill.removeAllViews()
-        if (w == null) { weatherPill.visibility = GONE; return }
-        weatherPill.visibility = VISIBLE
+        if (w == null) { weatherGlass.visibility = GONE; return }
+        weatherGlass.visibility = VISIBLE
         weatherPill.addView(ImageView(context).apply {
             setImageDrawable(tinted(OpenMeteo.icon(w.code, w.isDay), OpenMeteo.iconTint(w.code, p)))
         }, LinearLayout.LayoutParams(dp(m.weatherIcon), dp(m.weatherIcon)))
@@ -390,14 +424,14 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         now.addView(TextView(context).also { DashStyle.text(it, T.temp, m.temp, p.label); it.text = "${w.tempC}°" })
         placeView = null
         forecastViews.clear()
-        w.place?.let { place -> now.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.label2); it.text = place; placeView = it }) }
+        w.place?.let { place -> now.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.glassLabel2); it.text = place; placeView = it }) }
         weatherPill.addView(now, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
         if (w.hours.isEmpty()) { post { fitBand() }; return }
         weatherPill.addView(View(context).apply { setBackgroundColor(p.separator); forecastViews += this },
             LinearLayout.LayoutParams(dp(1), dp(m.pillH - 24)).apply { leftMargin = dp(m.pillPad); rightMargin = dp(m.pillPad - 12) })
         for (h in w.hours) {
             val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            col.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.label2); it.text = h.label })
+            col.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.glassLabel2); it.text = h.label })
             col.addView(ImageView(context).apply {
                 setImageDrawable(tinted(OpenMeteo.icon(h.code, h.isDay), OpenMeteo.iconTint(h.code, p)))
             }, LinearLayout.LayoutParams(dp(if (m === DashTokens.Regular) 22 else 18), dp(if (m === DashTokens.Regular) 22 else 18)))
@@ -426,7 +460,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         fun show(key: String, look: DashStatusPolicy.Look, onRes: Int, offRes: Int, joinedRes: Int = onRes) {
             val (res, color) = when (look) {
                 DashStatusPolicy.Look.OFF -> offRes to p.label3
-                DashStatusPolicy.Look.ON -> onRes to p.label2
+                DashStatusPolicy.Look.ON -> onRes to p.glassLabel2
                 DashStatusPolicy.Look.JOINED -> joinedRes to p.label
                 DashStatusPolicy.Look.PAUSED -> onRes to p.accent
             }
@@ -458,14 +492,13 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     // ---------------------------------------------------------------- middle
 
     /** The song card across the whole middle row. */
-    private fun buildMiddle(): View = nowPlaying
+    private fun buildMiddle(): View = onGlass(nowPlaying, m.radiusCard)
 
     // ---------------------------------------------------------------- phone bar
 
     private fun buildAaBar(): View {
         aaBar.orientation = LinearLayout.HORIZONTAL
         aaBar.gravity = Gravity.CENTER_VERTICAL
-        aaBar.background = DashStyle.glass(context, p, 999)
         aaBar.setPadding(dp(16), 0, dp(16), 0)
         aaBar.isClickable = true
         DashStyle.focusable(aaBar, p, 999)
@@ -483,7 +516,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         icoBox.addView(ImageView(context).apply {
             setImageDrawable(tinted(R.drawable.ic_dash_smartphone, p.label))
             scaleType = ImageView.ScaleType.CENTER_INSIDE
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(p.buttonBg); setStroke(dp(1), p.buttonBorder) }
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0); setStroke(dp(1), p.label3) }
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }, LayoutParams(dp(m.aaIcon), dp(m.aaIcon)))
         aaDot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(p.green); setStroke(dp(2), p.ring) }
@@ -491,7 +524,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaBar.addView(icoBox, LinearLayout.LayoutParams(dp(m.aaIcon), dp(m.aaIcon)))
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         DashStyle.text(aaTitle, T.aaTitle, m.aaTitle, p.label)
-        DashStyle.text(aaSub, T.date, m.date, p.label2)
+        DashStyle.text(aaSub, T.date, m.date, p.glassLabel2)
         aaSub.maxLines = 1
         aaSub.ellipsize = TextUtils.TruncateAt.END
         text.addView(aaTitle); text.addView(aaSub)
@@ -499,7 +532,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaRight.orientation = LinearLayout.HORIZONTAL
         aaRight.gravity = Gravity.CENTER_VERTICAL
         aaBar.addView(aaRight, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT))
-        return aaBar
+        return onGlass(aaBar, 999)
     }
 
     private fun renderAa(state: DashAaStatusPolicy.State) {
@@ -564,8 +597,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         setPadding(dp(16), 0, dp(18), 0)
         isClickable = true
         setOnClickListener { onClick() }
-        addView(ImageView(context).apply { setImageDrawable(tinted(iconRes, p.label2)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
-        addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.label2); it.setText(label) },
+        addView(ImageView(context).apply { setImageDrawable(tinted(iconRes, p.glassLabel2)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
+        addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.glassLabel2); it.setText(label) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
         minimumHeight = dp(48)
     }
@@ -574,6 +607,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // The app's own content keeps clear of the camera cutout, so the backdrop goes behind it.
+        // Posted: that parent may still be going through its children to attach them.
+        post {
+            if (scope != null && backdrop.parent == null) (rootView.findViewById<View>(android.R.id.content) as? ViewGroup)
+                ?.addView(backdrop, 0, ViewGroup.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        }
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
         // The once-a-second loop keeps the time; only a time-zone change needs a nudge.
@@ -626,6 +665,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         try { context.unregisterReceiver(timeReceiver) } catch (e: Exception) { }
         scope?.cancel()
         scope = null
+        (backdrop.parent as? ViewGroup)?.removeView(backdrop)
         WeatherRepository.stop()
         super.onDetachedFromWindow()
     }
@@ -648,18 +688,16 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         if (editing == on) return
         editing = on
         AppLog.i("Dashboard: edit mode ${if (on) "on" else "off"}")
-        editBar.visibility = if (on) VISIBLE else GONE
-        statusPill.visibility = if (on) GONE else VISIBLE
+        editGlass.visibility = if (on) VISIBLE else GONE
+        statusGlass.visibility = if (on) GONE else VISIBLE
         setFavorites(shownApps, shownHasFree)
         post { fitBand() }
     }
 
-    private fun buildEditBar(): View = editBar.apply {
+    private fun buildEditBar() = editBar.apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = DashStyle.glass(context, p, 999)
         setPadding(dp(24), 0, dp(6), 0)
-        visibility = GONE
         addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.label); it.setText(R.string.dash_drag_to_reorder) })
         addView(TextView(context).apply {
             DashStyle.text(this, T.captionStrong, 17, DashTokens.hex(0x000000))
@@ -702,7 +740,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                         dragging = true
                         item.cancelLongPress()
                         box.parent.requestDisallowInterceptTouchEvent(true)
-                        box.elevation = dp(8).toFloat()
+                        DashStyle.elevate(box, 8)
                         box.scaleX = 1.06f; box.scaleY = 1.06f
                         // Cancel the press so lifting the finger is not a tap.
                         item.onTouchEvent(android.view.MotionEvent.obtain(e).also { it.action = android.view.MotionEvent.ACTION_CANCEL })
@@ -716,7 +754,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     val center = box.top + box.translationY + box.height / 2f
                     val boxes = (0 until railApps.childCount).map { railApps.getChildAt(it) }.filter { it.tag is Int }
                     val target = boxes.minByOrNull { Math.abs(it.top + it.height / 2f - center) }
-                    box.translationY = 0f; box.elevation = 0f; box.scaleX = 1f; box.scaleY = 1f
+                    box.translationY = 0f; DashStyle.elevate(box, 0); box.scaleX = 1f; box.scaleY = 1f
                     val from = box.tag as Int
                     val to = target?.tag as? Int
                     if (to != null && to != from) hooks.onFavoriteMove(from, to)

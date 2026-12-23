@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.connection.carplaynative
 
+import android.os.Build
 import android.system.OsConstants
 import com.andrerinas.openheadunit.utils.AppLog
 import java.io.File
@@ -58,7 +59,7 @@ object MfiDeepProbe {
                         bytes = MfiI2cNative.read(path, addr, 8)
                         if (bytes != null) break
                         err = MfiI2cNative.lastError()
-                        if (MfiProbePolicy.isAccessError(err) || err == OsConstants.ENOENT) break
+                        if (MfiProbePolicy.isAccessError(err) || err == MfiProbePolicy.ENOENT) break
                         Thread.sleep(RETRY_MS)
                     }
                     MfiProbePolicy.Answer(path, addr, bytes, if (bytes == null) err else 0)
@@ -105,7 +106,7 @@ object MfiProbePolicy {
 
     class Result(val answers: List<Answer>, val verdict: Verdict)
 
-    fun isAccessError(errno: Int): Boolean = errno == OsConstants.EACCES || errno == OsConstants.EPERM
+    fun isAccessError(errno: Int): Boolean = errno == EACCES || errno == EPERM
 
     /** Apple's coprocessors report device version 0x05 (2.0C) or 0x07 (3.0) and protocol major 2 or 3. */
     fun looksApple(b: ByteArray): Boolean =
@@ -148,13 +149,19 @@ object MfiProbePolicy {
         return "$where: answered [$hex]${if (looksApple(b)) " - looks like an Apple MFi chip" else ""}"
     }
 
+    // Linux's own numbers: Android's OsConstants has them only from version 5 on.
+    private const val EPERM = 1
+    internal const val ENOENT = 2
+    private const val ENXIO = 6
+    private const val EACCES = 13
+
     /** Linux EREMOTEIO (not in OsConstants): the I2C adapter got no acknowledge. */
     private const val EREMOTEIO = 121
 
     /** Name and meaning of an errno for the log (Android's names; "nothing answered" for NACKs). */
     fun errnoName(errno: Int): String {
-        val name = try { OsConstants.errnoName(errno) ?: "" } catch (e: Throwable) { "" }
-        val nack = try { errno == OsConstants.ENXIO || errno == EREMOTEIO } catch (e: Throwable) { false }
+        val name = try { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) OsConstants.errnoName(errno) ?: "" else "" } catch (e: Throwable) { "" }
+        val nack = try { errno == ENXIO || errno == EREMOTEIO } catch (e: Throwable) { false }
         return if (nack) "$name, nothing answered" else name
     }
 }

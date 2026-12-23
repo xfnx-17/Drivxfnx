@@ -13,6 +13,7 @@ import androidx.annotation.FontRes
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.widget.TextViewCompat
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.main.HomeThemePolicy
 
 /** Applies [DashTokens] to views. */
 object DashStyle {
@@ -62,25 +63,12 @@ object DashStyle {
         }
     }
 
-    /** Liquid-glass chrome (rail, top pills, phone bar, sheet): tint, 1 px border, top highlight. */
-    fun glass(context: Context, p: DashTokens.Palette, radiusDp: Int, strong: Boolean = false): Drawable {
-        val r = dp(context, radiusDp.toFloat())
-        val fill = GradientDrawable().apply {
-            cornerRadius = r
-            setColor(if (strong) p.glassStrong else p.glassTint)
-            setStroke(maxOf(1, dp(context, 1f).toInt()), p.glassBorder)
-        }
-        // Android 10 has no backdrop blur for views; the tint, border and this specular line carry
-        // the glass look. The line stays inside the straight part of the top edge.
-        val highlight = GradientDrawable().apply { setColor(p.glassSpecular) }
-        return LayerDrawable(arrayOf(fill, highlight)).apply {
-            val inset = r.toInt()
-            setLayerInset(1, inset, dp(context, 1f).toInt(), inset, 0)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                setLayerHeight(1, maxOf(1, dp(context, 1f).toInt()))
-                setLayerGravity(1, android.view.Gravity.TOP)
-            }
-        }
+    /** Whether the dashboard and All apps wear their night look: the same rule as the classic home. */
+    fun isNight(context: Context): Boolean {
+        val settings = com.andrerinas.openheadunit.App.provide(context).settings
+        val dark = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        return HomeThemePolicy.resolve(settings.appTheme, settings.useExtremeDarkMode, dark) != HomeThemePolicy.Mode.DAY
     }
 
     /** Solid content card (now playing base, speed, turn, up next). */
@@ -112,6 +100,15 @@ object DashStyle {
         view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, ring)) } ?: ring
     }
 
+    /** How Home, quick settings and All apps change places (res/anim/dash_open and dash_close say the same). */
+    const val OPEN_MS = 300L
+    const val CLOSE_MS = 220L
+    const val AWAY_SCALE = 0.96f
+    /** What leaves is gone this soon, and what comes waits this long, so their texts do not mix. */
+    const val LEAVE_MS = 130L
+    const val WAIT_MS = 80L
+    fun ease() = android.view.animation.DecelerateInterpolator(2f)
+
     /**
      * The unit's animator scale: switched off in the developer options, or by a reduced motion
      * setting on the units that have one. Then motion is skipped.
@@ -128,8 +125,22 @@ object DashStyle {
         true
     }
 
-    /** Clips [v] (and its children) to rounded corners of [radiusDp]. */
+    /** Lifts [v] by [elevationDp] with a shadow, from Android 5 on. */
+    fun elevate(v: android.view.View, elevationDp: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) v.elevation = dp(v.context, elevationDp.toFloat())
+    }
+
+    private val barShape = android.graphics.RectF()
+
+    /** A bar with round ends, [thickness] high around [cy]. For onDraw, so on the main thread only. */
+    fun drawBar(canvas: android.graphics.Canvas, left: Float, right: Float, cy: Float, thickness: Float, paint: android.graphics.Paint) {
+        barShape.set(left, cy - thickness / 2, right, cy + thickness / 2)
+        canvas.drawRoundRect(barShape, thickness / 2, thickness / 2, paint)
+    }
+
+    /** Clips [v] (and its children) to rounded corners of [radiusDp]; below Android 5 they stay square. */
     fun clipToRounded(v: android.view.View, radiusDp: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
         val r = dp(v.context, radiusDp.toFloat())
         v.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: android.view.View, outline: android.graphics.Outline) =

@@ -9,7 +9,7 @@ OUT=ROOT/'build/host-connection/wireless-cleanup'
 OUT.mkdir(parents=True,exist_ok=True)
 s=(SRC/'aap/AapService.kt').read_text()
 a=s.index('    private fun onDisconnected(state:'); b=s.index('    /** Resume the saved route once',a)
-method=s[a:b].replace('this@AapService','this@Service')
+method=s[a:b].replace('this@AapService','this@Service').replace('com.andrerinas.openheadunit.media.YouTubeHandoff','YouTubeHandoff')
 # The launcher's real arm recording and terminal ticket lookup, against the fixture's CommManager.
 w=(SRC/'connection/wifi/WifiLauncherManager.kt').read_text()
 c=w.index('    internal fun cleanupTicketFor('); r=w.index('    internal fun noteRearm()',c)

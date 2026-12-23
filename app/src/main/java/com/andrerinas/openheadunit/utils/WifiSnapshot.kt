@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
@@ -53,12 +54,16 @@ object WifiSnapshot {
         }
     } catch (e: Exception) { "unknown" }
 
+    /** The joined network's frequency; Android tells it from version 5 on. */
+    fun frequencyMhz(info: WifiInfo): Int? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) info.frequency else null
+
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     private fun station(wifi: WifiManager): String = try {
         val info = wifi.connectionInfo
         if (info == null || info.networkId == -1) "not connected"
-        else "connected ssid=${info.ssid} ${info.frequency} MHz"
+        else "connected ssid=${info.ssid} ${frequencyMhz(info) ?: "?"} MHz"
     } catch (e: Exception) { "unknown" }
 
     @SuppressLint("MissingPermission")

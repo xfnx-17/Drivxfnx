@@ -26,7 +26,7 @@ android {
     }
 
     val copyRootAssets = tasks.register<Copy>("copyRootAssets") {
-        from("${project.rootDir}/CHANGELOG.md", "${project.rootDir}/LICENSE")
+        from("${project.rootDir}/CHANGELOG.md", "${project.rootDir}/LICENSE", "${project.rootDir}/LICENSE-LiquidGlass.txt")
         into("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
     }
 
@@ -317,6 +317,13 @@ dependencies {
 
     // Glide for image/GIF loading (custom loading screen)
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // Liquid glass for the dashboard, used only through main/dash/Glass.kt, which keeps its classes
+    // away from devices below API 24 and non-ARM installs (minSdk 24, ARM-only native code). Its
+    // core-ktx 1.13.1 needs a newer minSdk than this app has, so the app's own 1.12.0 serves it.
+    implementation("com.github.QWEA0:liquidglass:v2.0.11") {
+        exclude(group = "androidx.core", module = "core-ktx")
+    }
 
     // ZXing for QR Code generation
     implementation("com.google.zxing:core:3.5.3")

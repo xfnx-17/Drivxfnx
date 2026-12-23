@@ -41,6 +41,8 @@ Fonts: [Inter](https://github.com/rsms/inter) by Rasmus Andersson, SIL Open Font
 (see `branding/fonts/Inter-LICENSE.txt`).
 Icons: [Material Symbols](https://github.com/google/material-design-icons) (Rounded) by Google,
 Apache License 2.0. Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+Liquid glass: [Liquid Glass for Android](https://github.com/QWEA0/Liquid-Glass-Android),
+Copyright (c) 2025-2026 pandadog, MIT License (see [LICENSE-LiquidGlass.txt](LICENSE-LiquidGlass.txt)).
 AirPlay mirroring: [UxPlay](https://github.com/FDH2/UxPlay) (GPL-3.0), libplist (LGPL-2.1+) and
 OpenSSL (Apache-2.0), see `app/src/main/cpp/airplay/README.md`.
 Home map: the Google Maps app's own widget, hosted on the home screen (no API key).

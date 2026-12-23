@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.aap
 import android.content.Context
 import android.net.wifi.WifiManager
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.WifiSnapshot
 import java.util.concurrent.Executors
 
 /**
@@ -74,7 +75,8 @@ object AudioStallLog {
         val wm = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
         val info = wm?.connectionInfo
         if (info == null || info.networkId == -1) "WiFi not joined"
-        else "WiFi RSSI ${info.rssi} dBm, link ${info.linkSpeed} Mbps, ${info.frequency} MHz (${band(info.frequency)})"
+        else "WiFi RSSI ${info.rssi} dBm, link ${info.linkSpeed} Mbps, " +
+            (WifiSnapshot.frequencyMhz(info)?.let { "$it MHz (${band(it)})" } ?: "unknown band")
     } catch (e: Exception) {
         "WiFi unreadable (${e.javaClass.simpleName})"
     }

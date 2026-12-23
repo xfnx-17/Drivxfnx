@@ -28,8 +28,8 @@ import com.andrerinas.openheadunit.lyrics.LyricsState
 import com.andrerinas.openheadunit.utils.Settings
 
 /**
- * Now-playing card: album-colour wash, art, title, artist and controls, the current lyric line
- * with a karaoke fill and the next line dimmed, and the progress bar.
+ * Now-playing card, without a background of its own (the dashboard puts glass behind it): art, title, artist and controls, the current lyric line
+ * with the next line under it, and the progress bar.
  *
  * Wide (the full middle row): art/title/controls on the left, lyrics and progress on the right.
  * Narrow (half the row, beside the map): stacked, so the lyrics keep the full card width.
@@ -48,7 +48,6 @@ class NowPlayingCard(
     private val T = DashTokens.Type
     private val settings: Settings = App.provide(context).settings
 
-    private val wash = ImageView(context)
     private val art = ImageView(context)
     private val artBox = FrameLayout(context)
     private val title = TextView(context)
@@ -58,7 +57,7 @@ class NowPlayingCard(
     private val nextBtn = FrameLayout(context)
     private val playIcon = ImageView(context)
     private val source = TextView(context)
-    private val lyricNow = KaraokeLine(context,
+    private val lyricNow = CurrentLyric(context,
         TextView(context).also { DashStyle.text(it, DashTokens.Type.lyric, m.lyric, p.label) },
         maxSp = m.lyric + 4, minSp = 18, maxLines = 3, bright = p.label, dim = p.label3)
     private val lyricNext = TextView(context)
@@ -82,16 +81,7 @@ class NowPlayingCard(
     private var connected = false
 
     init {
-        background = GradientDrawable().apply { cornerRadius = dp(m.radiusCard).toFloat(); setColor(p.heroBase) }
         DashStyle.clipToRounded(this, m.radiusCard)
-
-        // Album colour wash: the art shrunk to a few pixels and stretched back is a cheap blur.
-        wash.scaleType = ImageView.ScaleType.CENTER_CROP
-        wash.alpha = p.washAlpha
-        addView(wash, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        addView(View(context).apply { setBackgroundColor(p.washScrim) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        addView(View(context).apply { setBackgroundColor(DashTokens.rgba(0, 0, 0, 0.24)) }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-
         content.setPadding(dp(m.heroPad), dp(m.heroPad), dp(m.heroPad), dp(m.heroPad))
         addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         buildParts()
@@ -159,7 +149,7 @@ class NowPlayingCard(
     // ---------------------------------------------------------------- build
 
     private fun buildParts() {
-        artBox.background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(p.grouped) }
+        artBox.background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(0); setStroke(dp(1), p.label3) } // seen without a cover
         DashStyle.clipToRounded(artBox, 18)
         art.scaleType = ImageView.ScaleType.CENTER_CROP
         artBox.addView(art, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
@@ -168,7 +158,7 @@ class NowPlayingCard(
 
         DashStyle.text(title, T.title, m.title, p.label)
         oneLine(title)
-        DashStyle.text(artist, T.artist, m.artist, p.label2)
+        DashStyle.text(artist, T.artist, m.artist, p.glassLabel2)
         oneLine(artist)
 
         controls.orientation = LinearLayout.HORIZONTAL
@@ -184,12 +174,12 @@ class NowPlayingCard(
         controls.addView(playBtn, LinearLayout.LayoutParams(dp(m.play), dp(m.play)).apply { leftMargin = gap; rightMargin = gap })
         controls.addView(nextBtn, LinearLayout.LayoutParams(dp(m.button), dp(m.button)))
 
-        DashStyle.text(source, T.captionStrong, 15, p.label2)
+        DashStyle.text(source, T.captionStrong, 15, p.glassLabel2)
         oneLine(source)
 
         lyricBox.orientation = LinearLayout.VERTICAL
         lyricBox.gravity = Gravity.CENTER_VERTICAL
-        DashStyle.text(lyricNext, T.lyricContext, m.lyricCtx, p.label2, m.lyricCtxLineHeight)
+        DashStyle.text(lyricNext, T.lyricContext, m.lyricCtx, p.glassLabel2, m.lyricCtxLineHeight)
         oneLine(lyricNext)
         lyricBox.addView(lyricNow, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, lyricMaxH()))
         lyricBox.addView(lyricNext, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(m.lyricGap) })
@@ -199,7 +189,7 @@ class NowPlayingCard(
         DashStyle.text(note, T.body, 40, p.label3)
         note.text = "♪"
         DashStyle.text(emptyTitle, T.lyric, m.lyric, p.label)
-        DashStyle.text(emptyBody, T.body, m.body, p.label2)
+        DashStyle.text(emptyBody, T.body, m.body, p.glassLabel2)
         emptyTitle.gravity = Gravity.CENTER; emptyBody.gravity = Gravity.CENTER
         emptyTitle.maxLines = 2; emptyBody.maxLines = 3
         emptyBox.addView(note)
@@ -212,8 +202,8 @@ class NowPlayingCard(
         middle.addOnLayoutChangeListener { _, _, t, _, b, _, ot, _, ob -> if (b - t != ob - ot) post { fitMiddle(b - t) } }
 
         times.orientation = LinearLayout.HORIZONTAL
-        DashStyle.text(timeNow, T.scrubTime, 15, p.label2)
-        DashStyle.text(timeLeft, T.scrubTime, 15, p.label2)
+        DashStyle.text(timeNow, T.scrubTime, 15, p.glassLabel2)
+        DashStyle.text(timeLeft, T.scrubTime, 15, p.glassLabel2)
         times.addView(timeNow, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         times.addView(timeLeft)
     }
@@ -278,9 +268,6 @@ class NowPlayingCard(
                 val idx = LrcParser.indexAt(lines, at)
                 fun text(i: Int) = lines.getOrNull(i)?.text.orEmpty()
                 lyricNow.setText(text(idx).ifBlank { "♪" })
-                lyricNow.fraction = lines.getOrNull(idx)?.let {
-                    KaraokeTiming.fraction(at, it.timeMs, lines.getOrNull(idx + 1)?.timeMs)
-                } ?: 0f
                 setIfChanged(lyricNext, text(idx + 1))
                 lyricBox.visibility = VISIBLE
                 emptyBox.visibility = GONE
@@ -328,11 +315,9 @@ class NowPlayingCard(
         if (bmp == null) {
             art.setImageDrawable(tinted(R.drawable.ic_dash_music_note, p.label3))
             art.scaleType = ImageView.ScaleType.CENTER
-            wash.setImageDrawable(null)
         } else {
             art.setImageBitmap(bmp)
             art.scaleType = ImageView.ScaleType.CENTER_CROP
-            wash.setImageBitmap(Bitmap.createScaledBitmap(bmp, 6, 6, true))
         }
     }
 
@@ -386,7 +371,7 @@ class NowPlayingCard(
     }
 
     private fun softButton(box: FrameLayout, iconRes: Int, label: Int, onClick: () -> Unit) {
-        box.background = DashStyle.pill(context, p.buttonBg, p.buttonBorder, 1f)
+        box.background = DashStyle.pill(context, 0, p.label3)
         box.isClickable = true
         box.contentDescription = context.getString(label)
         box.setOnClickListener { onClick() }
@@ -432,9 +417,9 @@ class NowPlayingCard(
             val right = width - knob
             val x = left + (right - left) * fraction
             paint.color = p.track
-            canvas.drawRoundRect(left, cy - h / 2, right, cy + h / 2, h / 2, h / 2, paint)
+            DashStyle.drawBar(canvas, left, right, cy, h, paint)
             paint.color = p.accent
-            canvas.drawRoundRect(left, cy - h / 2, x, cy + h / 2, h / 2, h / 2, paint)
+            DashStyle.drawBar(canvas, left, x, cy, h, paint)
             paint.color = DashTokens.hex(0xFFFFFF)
             paint.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), DashTokens.rgba(0, 0, 0, 0.4))
             canvas.drawCircle(x, cy, knob, paint)

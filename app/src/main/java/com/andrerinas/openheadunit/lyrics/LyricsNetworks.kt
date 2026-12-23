@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import androidx.annotation.RequiresApi
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Candidate
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Transport
@@ -43,6 +44,7 @@ object LyricsNetworks {
 
     /** The network lyrics requests should be bound to, or null (then the system default is used). */
     fun pick(context: Context): Pair<Network, Transport>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return null
         val c = LyricsNetworkPolicy.pick(snapshot(context)) ?: return null
         return (c.handle as? Network ?: return null) to c.transport
     }
@@ -62,6 +64,7 @@ object LyricsNetworks {
         Transport.OTHER -> R.string.lyrics_net_other
     })
 
+    @RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     private fun transportOf(caps: NetworkCapabilities): Transport = when {
         caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> Transport.VPN
         caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) -> Transport.BLUETOOTH
@@ -73,7 +76,8 @@ object LyricsNetworks {
 
     /** Opens [url] over [network] when given, else over the system default. */
     fun open(url: java.net.URL, network: Network?): java.net.HttpURLConnection =
-        (network?.openConnection(url) ?: url.openConnection()) as java.net.HttpURLConnection
+        (if (network != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network.openConnection(url)
+        else url.openConnection()) as java.net.HttpURLConnection
 
     /** Opens this unit's Wi-Fi settings, to join the phone's hotspot. False if the unit has no such screen. */
     fun openWifiSettings(context: Context): Boolean =
