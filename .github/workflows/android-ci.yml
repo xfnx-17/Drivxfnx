@@ -303,6 +303,8 @@ jobs:
           target: default
           arch: x86
           disable-animations: false
+          # The default asks for more free space than a private repository's runner has.
+          disk-size: 2048M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .github/scripts/emulator-smoke.sh
 
