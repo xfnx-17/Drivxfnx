@@ -313,12 +313,15 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /**
      * Narrow screens (or a phone-density emulator) can't fit everything in the band; drop the
-     * forecast hours, then the place name, then the status pill, rather than clip off-screen.
+     * last forecast hour, then all of them, then the place name, then the status pill, rather
+     * than clip off-screen.
      */
     private fun fitBand() {
-        val avail = band.width - band.paddingLeft - band.paddingRight
+        // 12 dp is the least gap between the date and the weather.
+        val avail = band.width - band.paddingLeft - band.paddingRight - dp(12)
         if (avail <= 0) return
         val drops = listOf<() -> Unit>(
+            { if (forecastViews.size > 2) forecastViews.last().visibility = GONE },
             { forecastViews.forEach { it.visibility = GONE } },
             { placeView?.visibility = GONE },
             { statusGlass.visibility = GONE },
@@ -400,6 +403,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     }
 
     private fun tickClock() {
+        val before = listOf(clock.text.toString(), greeting.text.toString(), date.text.toString())
         val now = Date()
         val pattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
         clock.text = DateFormat.format(pattern, now)
@@ -411,6 +415,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             else -> R.string.dash_good_night
         })
         date.text = DateFormat.format("EEEE, d MMMM", now)
+        // Wider text here leaves less room for the weather and status pills.
+        if (before != listOf(clock.text.toString(), greeting.text.toString(), date.text.toString())) post { fitBand() }
     }
 
     private fun setWeather(w: Weather?) {
@@ -429,15 +435,37 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         if (w.hours.isEmpty()) { post { fitBand() }; return }
         weatherPill.addView(View(context).apply { setBackgroundColor(p.separator); forecastViews += this },
             LinearLayout.LayoutParams(dp(1), dp(m.pillH - 24)).apply { leftMargin = dp(m.pillPad); rightMargin = dp(m.pillPad - 12) })
-        for (h in w.hours) {
+        val iconPx = dp(if (m === DashTokens.Regular) 22 else 18)
+        fun line(style: DashTokens.TextStyle, sizeSp: Int, color: Int, value: String) = TextView(context).also {
+            DashStyle.text(it, style, sizeSp, color)
+            it.setSingleLine()
+            it.gravity = Gravity.CENTER_HORIZONTAL
+            it.text = value
+        }
+        val times = w.hours.map { line(T.caption, m.caption, p.glassLabel2, it.label) }
+        val temps = w.hours.map { line(T.forecastValue, m.forecastValue, p.label, "${it.tempC}°") }
+        // A large system font would push the temperature out of the pill: shrink the text to its height.
+        val textHeight = times[0].lineHeight + temps[0].lineHeight
+        val shrink = ForecastFit.textScale(textHeight, dp(m.pillH) - iconPx)
+        if (shrink < 1f) for (t in times + temps) {
+            val lineHeight = (t.lineHeight * shrink).toInt()
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.textSize * shrink)
+            androidx.core.widget.TextViewCompat.setLineHeight(t, lineHeight)
+        }
+        // One width for every column, measured with the real fonts.
+        val colW = ForecastFit.columnWidth(iconPx,
+            (times.map { it.text.toString() } + ForecastFit.WIDEST_TIME).map { times[0].paint.measureText(it) } +
+                (temps.map { it.text.toString() } + ForecastFit.WIDEST_TEMPS).map { temps[0].paint.measureText(it) })
+        w.hours.forEachIndexed { i, h ->
             val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-            col.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.glassLabel2); it.text = h.label })
+            fun row() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            col.addView(times[i], row())
             col.addView(ImageView(context).apply {
                 setImageDrawable(tinted(OpenMeteo.icon(h.code, h.isDay), OpenMeteo.iconTint(h.code, p)))
-            }, LinearLayout.LayoutParams(dp(if (m === DashTokens.Regular) 22 else 18), dp(if (m === DashTokens.Regular) 22 else 18)))
-            col.addView(TextView(context).also { DashStyle.text(it, T.forecastValue, m.forecastValue, p.label); it.text = "${h.tempC}°" })
+            }, LinearLayout.LayoutParams(iconPx, iconPx))
+            col.addView(temps[i], row())
             forecastViews += col
-            weatherPill.addView(col, LinearLayout.LayoutParams(dp(if (m === DashTokens.Regular) 44 else 38), LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
+            weatherPill.addView(col, LinearLayout.LayoutParams(colW, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
         }
         post { fitBand() }
     }
