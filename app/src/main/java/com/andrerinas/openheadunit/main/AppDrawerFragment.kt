@@ -18,6 +18,7 @@ import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.LruCache
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -40,6 +41,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.main.AppDrawerTabsPolicy.Tab
+import com.andrerinas.openheadunit.main.dash.BackdropView
 import com.andrerinas.openheadunit.main.dash.DashStyle
 import com.andrerinas.openheadunit.main.dash.DashTokens
 import com.andrerinas.openheadunit.main.dash.Glass
@@ -212,7 +214,7 @@ class AppDrawerFragment : DialogFragment() {
     private var allItems: List<AppDrawerItem> = emptyList()
     private var chosenTab = Tab.APPS
 
-    // Drivxfnx: the drawer in the dashboard's style, built in code. Dark charcoal in day and night.
+    // Drivxfnx: the drawer in the dashboard's style, built in code, on the same backdrop as Home.
     private var query = ""
     private var showHidden = false
     private var rows: List<AppDrawerListPolicy.Row> = emptyList()
@@ -292,9 +294,9 @@ class AppDrawerFragment : DialogFragment() {
         val pickRequestKey = arguments?.getString(ARG_PICK_REQUEST_KEY)
         picking = favoriteSlot >= 0 || pickRequestKey != null
 
+        val look = DrawerLook(DashTokens.palette(DashStyle.isNight(ctx)), BackdropView(ctx, DashStyle.isNight(ctx)))
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(DRAWER_BG)
             setPadding(dp(24), dp(16), dp(16), dp(8))
             // Keeps the search field from taking focus (and the keyboard) on open.
             isFocusableInTouchMode = true
@@ -305,14 +307,18 @@ class AppDrawerFragment : DialogFragment() {
         val back = FrameLayout(ctx).apply {
             background = ripple(ctx, 999)
             isClickable = true
-            isFocusable = true
+            DashStyle.focusable(this, look.palette, 999)
             contentDescription = getString(R.string.back)
             setOnClickListener { closeDrawer() }
             addView(ImageView(ctx).apply {
                 setImageDrawable(DashStyle.tinted(ctx, R.drawable.ic_sym_arrow_back, DRAWER_TEXT))
             }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
         }
-        header.addView(drawerGlass(back, 999), LinearLayout.LayoutParams(dp(64), dp(64)))
+        header.addView(look.glass(back, 999), LinearLayout.LayoutParams(dp(64), dp(64)))
+        // Everything lies inside the root, so arrow keys (rotary) would never find a way out of it.
+        root.setOnKeyListener { _, key, event ->
+            event.action == KeyEvent.ACTION_DOWN && key in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT && back.requestFocus()
+        }
         header.addView(TextView(ctx).apply {
             DashStyle.text(this, DashTokens.Type.title, 28, DRAWER_TEXT)
             setText(if (picking) R.string.home_choose_favorite_app else R.string.apps)
@@ -346,20 +352,20 @@ class AppDrawerFragment : DialogFragment() {
                 })
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(12) })
         }
-        header.addView(drawerGlass(search, 999), LinearLayout.LayoutParams(0, dp(56), 1f).apply { leftMargin = dp(24); rightMargin = dp(16) })
+        header.addView(look.glass(search, 999), LinearLayout.LayoutParams(0, dp(56), 1f).apply { leftMargin = dp(24); rightMargin = dp(16) })
 
         val seg = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         fun segment(text: Int, tab: Tab) = TextView(ctx).apply {
-            DashStyle.text(this, DashTokens.Type.captionStrong, 17, DRAWER_SEGMENT)
+            DashStyle.text(this, DashTokens.Type.captionStrong, 17, DRAWER_HINT)
             setText(text)
             gravity = Gravity.CENTER
             minWidth = dp(128)
             setPadding(dp(20), 0, dp(20), 0)
             isClickable = true
-            isFocusable = true
+            DashStyle.focusable(this, look.palette, 999)
             setOnClickListener {
                 if (chosenTab != tab) {
                     chosenTab = tab
@@ -370,7 +376,7 @@ class AppDrawerFragment : DialogFragment() {
         }
         segApps = segment(R.string.apps, Tab.APPS).also { seg.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
         segShortcuts = segment(R.string.app_drawer_tab_shortcuts, Tab.SHORTCUTS).also { seg.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)) }
-        val segGlass = drawerGlass(seg, 999)
+        val segGlass = look.glass(seg, 999)
         segGlass.visibility = View.GONE
         segments = segGlass
         header.addView(segGlass, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(56)))
@@ -393,6 +399,7 @@ class AppDrawerFragment : DialogFragment() {
         }
         rv.layoutManager = lm
         val a = DrawerAdapter(
+            look,
             viewLifecycleOwner.lifecycleScope,
             onItemClick = { app ->
                 when {
@@ -428,7 +435,11 @@ class AppDrawerFragment : DialogFragment() {
         }
         body.addView(emptyView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         root.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(16) })
-        return root
+        // The backdrop stands still behind everything, also while the tiles scroll.
+        return FrameLayout(ctx).apply {
+            addView(look.backdrop, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -493,7 +504,7 @@ class AppDrawerFragment : DialogFragment() {
     private fun styleSegment(v: TextView?, on: Boolean) {
         v ?: return
         v.background = if (on) DashStyle.pill(v.context, DRAWER_ACCENT) else null
-        v.setTextColor(if (on) DRAWER_BG else DRAWER_SEGMENT)
+        v.setTextColor(if (on) DRAWER_BG else DRAWER_HINT)
     }
 
     /** A-Z on the right: tap or drag to jump to the first app of a letter. */
@@ -674,7 +685,8 @@ class AppDrawerFragment : DialogFragment() {
 }
 
 /** Tiles, group headers and the hidden-apps toggle, built in code in the dashboard's style. */
-class DrawerAdapter(
+internal class DrawerAdapter(
+    private val look: DrawerLook,
     private val coroutineScope: CoroutineScope,
     private val onItemClick: (AppDrawerItem) -> Unit,
     private val onItemLongClick: (AppDrawerItem, Boolean) -> Unit,
@@ -736,8 +748,9 @@ class DrawerAdapter(
             pill.setPadding((28 * d).toInt(), 0, (28 * d).toInt(), 0)
             pill.background = ripple(ctx, 999)
             pill.isClickable = true
+            DashStyle.focusable(pill, look.palette, 999)
             pill.setOnClickListener { onToggleHidden() }
-            (itemView as FrameLayout).addView(drawerGlass(pill, 999), FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+            (itemView as FrameLayout).addView(look.glass(pill, 999), FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         }
         fun bind(row: AppDrawerListPolicy.Row.HiddenToggle) {
             pill.text = if (row.showing) pill.context.getString(R.string.drawer_hide_hidden)
@@ -747,7 +760,7 @@ class DrawerAdapter(
 
     /** [tile] is the app's tile; on library glass the item is the glass around it. */
     private inner class TileHolder(ctx: Context, private val tile: LinearLayout, private val glass: Boolean) :
-        RecyclerView.ViewHolder(if (glass) drawerGlass(tile, TILE_RADIUS) else tile) {
+        RecyclerView.ViewHolder(if (glass) look.glass(tile, TILE_RADIUS) else tile) {
         private val ivIcon = ImageView(ctx)
         private val ivBadge = ImageView(ctx)
         private val tvName = TextView(ctx)
@@ -760,16 +773,13 @@ class DrawerAdapter(
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(px(8), px(16), px(8), px(12))
                 minimumHeight = px(140)
-                background = if (glass) ripple(ctx, TILE_RADIUS) else ripple(ctx, TILE_RADIUS, Glass.plain(ctx, DashTokens.Day, TILE_RADIUS))
+                background = if (glass) ripple(ctx, TILE_RADIUS) else ripple(ctx, TILE_RADIUS, Glass.plain(ctx, look.palette, TILE_RADIUS))
                 isClickable = true
-                isFocusable = true
+                DashStyle.focusable(this, look.palette, TILE_RADIUS)
             }
             itemView.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(px(6), px(6), px(6), px(6)) }
-            // Every icon on the same rounded tile at the same size, whatever shape the app drew.
-            val box = FrameLayout(ctx).apply {
-                background = GradientDrawable().apply { cornerRadius = px(18).toFloat(); setColor(DashTokens.rgba(255, 255, 255, 0.06)) }
-            }
+            val box = FrameLayout(ctx)
             box.addView(ivIcon, FrameLayout.LayoutParams(px(52), px(52), Gravity.CENTER))
             box.addView(ivBadge, FrameLayout.LayoutParams(px(24), px(24), Gravity.BOTTOM or Gravity.END))
             tile.addView(box, LinearLayout.LayoutParams(px(68), px(68)))
@@ -846,19 +856,20 @@ class DrawerAdapter(
     }
 }
 
-// Drivxfnx drawer colors: dark charcoal, off-white, orange accent (same in day and night).
+// Drivxfnx drawer colors: dark charcoal, off-white, orange accent (same in day and night: the backdrop is always dark).
 internal val DRAWER_BG = DashTokens.hex(0x111418)
 internal val DRAWER_TEXT = DashTokens.hex(0xF3F5F8)
 internal val DRAWER_TEXT2 = DashTokens.rgba(243, 245, 248, 0.62)
 /** On glass, where [DRAWER_TEXT2] is too faint: the search hint, and the tab that isn't chosen. */
 internal val DRAWER_HINT = DashTokens.rgba(243, 245, 248, 0.85)
-internal val DRAWER_SEGMENT = DashTokens.rgba(243, 245, 248, 0.75)
 internal val DRAWER_ACCENT = DashTokens.hex(0xFF6B2C)
 private const val STRIP_DP = 36
 private const val TILE_RADIUS = 20
 
-/** The drawer is always dark, but wears the day tint. */
-private fun drawerGlass(content: View, radiusDp: Int) = Glass.wrap(content, DashTokens.Day, radiusDp, DRAWER_BG)
+/** The day or night colours of the drawer's glass, and the backdrop it all stands on. */
+internal class DrawerLook(val palette: DashTokens.Palette, val backdrop: BackdropView) {
+    fun glass(content: View, radiusDp: Int) = Glass.wrap(content, palette, radiusDp, backdrop)
+}
 
 /** Press feedback inside the glass's shape; [content] is drawn under it. */
 private fun ripple(ctx: Context, radiusDp: Int, content: Drawable? = null): Drawable? =

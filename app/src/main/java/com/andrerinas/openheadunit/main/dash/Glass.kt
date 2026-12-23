@@ -42,25 +42,12 @@ object Glass {
         }
 
     /**
-     * [content] on glass that shows [source], a view behind it that does not contain it. Lay out,
+     * [content] on glass that shows [source], the backdrop behind it. Lay out,
      * show and hide the returned view; clicks, focus and descriptions stay on [content].
      */
-    fun wrap(content: View, p: DashTokens.Palette, radiusDp: Int, source: View): GlassHost {
+    fun wrap(content: View, p: DashTokens.Palette, radiusDp: Int, source: BackdropView): GlassHost {
         val context = content.context
         return GlassHost(context, lens(context, p, radiusDp, source) ?: View(context).apply { background = plain(context, p, radiusDp) }, content)
-    }
-
-    /** As above, over the plain [backdrop] colour of its screen. */
-    fun wrap(content: View, p: DashTokens.Palette, radiusDp: Int, backdrop: Int): GlassHost {
-        val context = content.context
-        val underlay = lens(context, p, radiusDp, null)?.let { glass ->
-            // Without a source the glass shows its parent, so its parent is a box of that colour.
-            FrameLayout(context).apply {
-                setBackgroundColor(backdrop)
-                addView(glass, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            }
-        } ?: View(context).apply { background = plain(context, p, radiusDp) }
-        return GlassHost(context, underlay, content)
     }
 
     /** The plain look: a tint, and a border that catches the light at two corners. */
@@ -68,7 +55,7 @@ object Glass {
         PlainGlass(p.glassFill, DashStyle.dp(context, radiusDp.toFloat()), DashStyle.dp(context, DashTokens.Lens.EDGE_DP))
 
     /** The library's glass, or null where only the plain look is allowed. */
-    private fun lens(context: Context, p: DashTokens.Palette, radiusDp: Int, source: View?): View? {
+    private fun lens(context: Context, p: DashTokens.Palette, radiusDp: Int, source: BackdropView): View? {
         if (tier(context) != GlassPolicy.Tier.FULL) return null
         return try {
             Library.create(context, p, radiusDp, source)
@@ -93,7 +80,6 @@ class GlassHost(context: Context, private val underlay: View, private val conten
     /** Draws the glass again, after what lies behind it changed. */
     fun redrawGlass() {
         underlay.invalidate()
-        (underlay as? ViewGroup)?.getChildAt(0)?.invalidate()
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
@@ -144,9 +130,9 @@ private class PlainGlass(fill: Int, private val radius: Float, private val edge:
 /** Kept apart so that [Glass] itself never makes Android load a library class. */
 private object Library {
 
-    fun create(context: Context, p: DashTokens.Palette, radiusDp: Int, source: View?): View {
+    fun create(context: Context, p: DashTokens.Palette, radiusDp: Int, source: BackdropView): View {
         fun px(dp: Float) = DashStyle.dp(context, dp)
-        return Lens(context, Glass.plain(context, p, radiusDp), source as? BackdropView).apply {
+        return Lens(context, Glass.plain(context, p, radiusDp), source).apply {
             material = GlassMaterial.REGULAR
             glassTint = p.glassFill
             cornerRadius = px(radiusDp.toFloat())
@@ -164,20 +150,20 @@ private object Library {
             enablePressEffect = false
             collectFrameStats = false
             // Also redraws the glass when anything in the window scrolls, so it stays true over a still backdrop.
-            source?.let { backdropSource = it }
+            backdropSource = source
         }
     }
 }
 
 /** The library's view as pure decoration: touches pass through it. */
 @SuppressLint("ViewConstructor")
-private class Lens(context: Context, private val plain: Drawable, private val backdrop: BackdropView?) : LiquidGlassView(context) {
+private class Lens(context: Context, private val plain: Drawable, private val backdrop: BackdropView) : LiquidGlassView(context) {
 
     private var broken = false
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); backdrop?.watchers?.add(this) }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); backdrop.watchers.add(this) }
 
-    override fun onDetachedFromWindow() { backdrop?.watchers?.remove(this); super.onDetachedFromWindow() }
+    override fun onDetachedFromWindow() { backdrop.watchers.remove(this); super.onDetachedFromWindow() }
 
     override fun dispatchTouchEvent(ev: MotionEvent) = false
 

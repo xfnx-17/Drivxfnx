@@ -1300,10 +1300,7 @@ class HomeFragment : Fragment() {
             com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Action.REBUILD -> {
                 // A dashboard detached elsewhere is removed from its own parent.
                 d?.let { (it.parent as? ViewGroup)?.removeView(it) }
-                val night = HomeThemePolicy.resolve(
-                    App.provide(requireContext()).settings.appTheme,
-                    App.provide(requireContext()).settings.useExtremeDarkMode, isNightActive(),
-                ) != HomeThemePolicy.Mode.DAY
+                val night = com.andrerinas.openheadunit.main.dash.DashStyle.isNight(requireContext())
                 val fresh = com.andrerinas.openheadunit.main.dash.DashboardView(requireContext(), night, dashboardHooks)
                 container.addView(fresh, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 dashboard = fresh

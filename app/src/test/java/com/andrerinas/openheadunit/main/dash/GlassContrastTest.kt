@@ -1,9 +1,8 @@
 package com.andrerinas.openheadunit.main.dash
 
-import com.andrerinas.openheadunit.main.DRAWER_BG
 import com.andrerinas.openheadunit.main.DRAWER_HINT
-import com.andrerinas.openheadunit.main.DRAWER_SEGMENT
 import com.andrerinas.openheadunit.main.DRAWER_TEXT
+import com.andrerinas.openheadunit.main.DRAWER_TEXT2
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,17 +52,7 @@ class GlassContrastTest {
     /** Every mix of five levels of red, green and blue, white and black included. */
     private val covers = listOf(0, 64, 128, 192, 255).let { l -> l.flatMap { r -> l.flatMap { g -> l.map { b -> (0xFF shl 24) or (r shl 16) or (g shl 8) or b } } } }
 
-    @Test fun drawerText() {
-        val p = DashTokens.Day
-        val bg = rgb(DRAWER_BG)
-        for ((tier, glass) in listOf("full" to full(p, bg), "plain" to bg.under(p.glassFill))) {
-            check("drawer $tier text", DRAWER_TEXT, glass)
-            check("drawer $tier hint", DRAWER_HINT, glass)
-            check("drawer $tier unselected tab", DRAWER_SEGMENT, glass)
-        }
-    }
-
-    /** Home and quick settings: the date and the hint sit on the backdrop itself, the rest on glass over it. */
+    /** Home, quick settings and All apps: the date and the hint sit on the backdrop itself, the rest on glass over it. */
     @Test fun textOverAnyCover() {
         for ((name, p) in themes) for (cover in covers) {
             val one = BackdropPixels.Planes(1, 1)
@@ -74,9 +63,13 @@ class GlassContrastTest {
             check("$name date on the backdrop", p.label2, bg)
             check("$name title on the backdrop", p.label, bg)
             check("$name hint on the backdrop", p.glassLabel2, bg)
+            check("$name drawer title on the backdrop", DRAWER_TEXT, bg)
+            check("$name drawer letters on the backdrop", DRAWER_TEXT2, bg)
             for ((tier, glass) in listOf("full" to full(p, vivid(bg)), "plain" to bg.under(p.glassFill))) {
                 check("$name $tier title", p.label, glass)
                 check("$name $tier secondary", p.glassLabel2, glass)
+                check("$name $tier drawer text", DRAWER_TEXT, glass)
+                check("$name $tier drawer hint and unselected tab", DRAWER_HINT, glass)
             }
         }
     }

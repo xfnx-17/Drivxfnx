@@ -13,6 +13,7 @@ import androidx.annotation.FontRes
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.widget.TextViewCompat
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.main.HomeThemePolicy
 
 /** Applies [DashTokens] to views. */
 object DashStyle {
@@ -60,6 +61,14 @@ object DashStyle {
             view.letterSpacing = style.letterSpacingEm
             view.fontFeatureSettings = if (style.tabular) "tnum" else null
         }
+    }
+
+    /** Whether the dashboard and All apps wear their night look: the same rule as the classic home. */
+    fun isNight(context: Context): Boolean {
+        val settings = com.andrerinas.openheadunit.App.provide(context).settings
+        val dark = context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+        return HomeThemePolicy.resolve(settings.appTheme, settings.useExtremeDarkMode, dark) != HomeThemePolicy.Mode.DAY
     }
 
     /** Solid content card (now playing base, speed, turn, up next). */
