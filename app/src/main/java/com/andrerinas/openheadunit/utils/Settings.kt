@@ -350,6 +350,16 @@ class Settings(private val context: Context) {
             prefs.edit().putBoolean(KEY_AUTO_RESUME_PLAYBACK_ON_RECONNECT, value).apply()
         }
 
+    /** Drivxfnx: let an iPhone mirror its screen here over AirPlay. */
+    var airPlayMirroring: Boolean
+        get() = prefs.getBoolean("drivxfnx-airplay-mirroring", false)
+        set(value) { prefs.edit().putBoolean("drivxfnx-airplay-mirroring", value).apply() }
+
+    /** Drivxfnx: show the mirrored picture only while the car stands still; the sound always plays. */
+    var airPlayOnlyWhenParked: Boolean
+        get() = prefs.getBoolean("drivxfnx-airplay-only-when-parked", true)
+        set(value) { prefs.edit().putBoolean("drivxfnx-airplay-only-when-parked", value).apply() }
+
     /** Drivxfnx: pause the phone's music through Android Auto while the YouTube app plays. */
     var pauseMusicForYouTube: Boolean
         get() = prefs.getBoolean("drivxfnx-pause-music-for-youtube", true)

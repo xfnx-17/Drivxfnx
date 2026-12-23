@@ -245,10 +245,14 @@ class AapService : Service() {
     /** Brings the native CarPlay screen up the same way. */
     fun raiseCarPlayNative() = raiseCarPlayScreen(CarPlayNativeActivity.intent(this), "CarPlay native")
 
+    /** Whether a screen of ours is up. Drivxfnx: the AirPlay picture is one too, in its own process. */
+    private fun ownScreenShown() = App.hasStartedActivity ||
+        com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink.screenShown
+
     private fun raiseCarPlayScreen(base: Intent, what: String) {
         val intent = base.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         val strategy = ActivityLaunchPolicy.chooseLaunchStrategy(
-            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), App.hasStartedActivity
+            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), ownScreenShown()
         )
         AppLog.i("AapService: raising the $what screen by $strategy")
         when (strategy) {
@@ -307,6 +311,23 @@ class AapService : Service() {
     val carPlayWirelessManagerIfMade: com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager?
         get() = if (carPlayWirelessLazy.isInitialized()) carPlayWirelessLazy.value else null
     private val selfLauncherManager = SelfLauncherManager(this, wifiLauncherManager)
+
+    /** Drivxfnx: AirPlay mirroring, which gives way to Android Auto and CarPlay. */
+    private val mirrorLink by lazy {
+        com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink(
+            this, App.provide(this).settings,
+            androidAutoLive = {
+                commManager.connectionState.value.let {
+                    it is CommManager.ConnectionState.HandshakeComplete || it is CommManager.ConnectionState.TransportStarted
+                }
+            },
+            carPlayActive = {
+                (carPlayBoxLazy.isInitialized() && carPlayBoxLazy.value.isLive) ||
+                    carPlayNativeManagerIfMade?.isLive == true || carPlayWirelessManagerIfMade?.isLive == true
+            },
+            raise = { raiseCarPlayScreen(it, "AirPlay mirroring") },
+        )
+    }
     private val carKeysManager by lazy { App.provide(this).carKeysManager }
 
     /**
@@ -1427,6 +1448,7 @@ class AapService : Service() {
         }
         com.andrerinas.openheadunit.connection.bluetooth.xyauto.XyAutoMediaSession.open(this, this)
         observeConnectionState()
+        mirrorLink.start(serviceScope, commManager.connectionState) // Drivxfnx
         // ESP32 relay PROJECTION_UP must keep landing; 10s without a recorded write ends the session.
         // Only when this session is on the relay transport (not USB / other modes with a saved board).
         Esp32RelaySession.onProjectionRecordFailed = {
@@ -1960,7 +1982,7 @@ class AapService : Service() {
         // lands on the built-in panel whenever the overlay or the notification answers.
         val displayOptions = DisplayTargets.projectionLaunchOptions(this, App.provide(this).settings)
         val strategy = ActivityLaunchPolicy.chooseLaunchStrategy(
-            Build.VERSION.SDK_INT, canOverlay, App.hasStartedActivity
+            Build.VERSION.SDK_INT, canOverlay, ownScreenShown()
         )
         // Which route was taken is the difference between a session that projects and one that
         // waits on a notification tap, and nothing used to record it.
@@ -3181,7 +3203,7 @@ class AapService : Service() {
             }
         }
         val strategy = ActivityLaunchPolicy.chooseLaunchStrategy(
-            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), App.hasStartedActivity
+            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), ownScreenShown()
         )
         val screen = if (raise == ScreenOnRaise.PROJECTION) "the projection" else "the home screen"
         AppLog.i("AapService: turning the screen on ($source) by wake lock and $screen by $strategy (keyguard=$keyguard)")
@@ -3879,6 +3901,7 @@ class AapService : Service() {
         deviceHackManager = null
         com.andrerinas.openheadunit.connection.bluetooth.xyauto.XyAutoMediaSession.close(this)
         if (Build.VERSION.SDK_INT >= 26) WifiScanControl.end(this)
+        mirrorLink.stop() // Drivxfnx
         if (carPlayBoxLazy.isInitialized()) carPlayBoxLazy.value.stop("service ending")
         if (carPlayNativeLazy.isInitialized()) carPlayNativeLazy.value?.stop("service ending")
         if (carPlayWirelessLazy.isInitialized()) carPlayWirelessLazy.value?.stopAll()

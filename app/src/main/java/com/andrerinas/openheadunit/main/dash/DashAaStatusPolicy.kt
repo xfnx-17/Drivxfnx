@@ -11,7 +11,7 @@ import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
  */
 object DashAaStatusPolicy {
 
-    enum class State { WAITING, WAIT_HOTSPOT, START_SERVER, CONNECTING, CONNECTED, PAUSED }
+    enum class State { WAITING, WAIT_HOTSPOT, START_SERVER, CONNECTING, CONNECTED, PAUSED, MIRRORING }
 
     /**
      * Whether the phone-hotspot steps apply: Headunit Server (Auto) on the phone's hotspot, and only
@@ -28,8 +28,12 @@ object DashAaStatusPolicy {
         phoneHotspotServer: Boolean,
         wifiJoined: Boolean,
         stage: ConnectionStage?,
+        /** An iPhone is mirroring over AirPlay; Android Auto ends that as soon as it connects. */
+        mirroring: Boolean = false,
     ): State = when {
         connected -> State.CONNECTED
+        // Above the stage: the search for a phone goes on beside mirroring and must not hide the way back.
+        mirroring -> State.MIRRORING
         // A connection under way (USB included) outranks the pause: its bar must not offer to
         // restart wireless in the middle of the handshake. Searching is where Headunit Server
         // sits until the phone's server answers, so it is not "connecting".
