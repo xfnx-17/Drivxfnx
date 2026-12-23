@@ -29,7 +29,8 @@ class ModuleBluetoothTest {
     }
 
     @Test fun aSilentDaemonIsAskedLessOften() {
-        assertTrue(ModuleBluetooth.askAgainMs(Answer.SILENT) > ModuleBluetooth.askAgainMs(Answer.REFUSED))
-        assertTrue(ModuleBluetooth.askAgainMs(Answer.REFUSED) > ModuleBluetooth.askAgainMs(Answer.PHONE))
+        assertTrue(ModuleBluetooth.askAgainMs(Answer.SILENT, State.PHONE, 1) > ModuleBluetooth.askAgainMs(Answer.REFUSED, State.PHONE, 0))
+        assertTrue(ModuleBluetooth.askAgainMs(Answer.REFUSED, State.PHONE, 1) > ModuleBluetooth.askAgainMs(Answer.PHONE, State.PHONE, 0))
+        assertTrue(ModuleBluetooth.askAgainMs(Answer.SILENT, State.NONE, 3) > ModuleBluetooth.askAgainMs(Answer.SILENT, State.NONE, 2))
     }
 }

@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.main.dash
 
 import android.os.SystemClock
+import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtDaemonReachability
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtDiscovery
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtPhoneLink
 import com.andrerinas.openheadunit.utils.AppLog
@@ -30,6 +31,8 @@ object ModuleBluetooth {
     val state: State get() = known.let { if (SystemClock.elapsedRealtime() < it.untilMs) it.state else State.UNKNOWN }
     private var clearAtMs = 0L
     private var lastAnswer: ZbtPhoneLink.Answer? = null
+    private var silentInARow = 0
+    private const val SILENT_LIMIT = 3
 
     /**
      * The state after [answer], with [last] the state before it and [ageMs] since a clear answer.
@@ -44,8 +47,9 @@ object ModuleBluetooth {
     }
 
     /** When to ask again. A silent daemon has another client, so it is left alone for longer. */
-    fun askAgainMs(answer: ZbtPhoneLink.Answer?): Long = when (answer) {
-        ZbtPhoneLink.Answer.SILENT -> 2 * 60_000L
+    fun askAgainMs(answer: ZbtPhoneLink.Answer?, state: State, silentInARow: Int): Long = when (answer) {
+        // Never heard from a module here after several tries, so it is probably another program's port.
+        ZbtPhoneLink.Answer.SILENT -> if (state == State.NONE && silentInARow >= SILENT_LIMIT) ZbtDaemonReachability.RECHECK_AFTER_MS else 2 * 60_000L
         ZbtPhoneLink.Answer.REFUSED, null -> 60_000L
         else -> 30_000L
     }
@@ -55,9 +59,9 @@ object ModuleBluetooth {
     fun poll(keepGoing: () -> Boolean): Long {
         val found = ZbtDiscovery.snapshot()
         val evidence = found.decision.evidence
-        val certain = !found.decision.requiresIdentity
-        // The route discovery already found that what listens there is not this daemon.
-        val rejected = !certain && found.reachable == false
+        val certain = !found.decision.requiresIdentity || found.reachable == true
+        // The route discovery just found that what listens there does not greet like this daemon.
+        val rejected = !certain && ZbtDaemonReachability.foreignListener()
         // A module that is still being asked is not a module that is off.
         if (evidence != null && certain && state == State.NONE) known = Known(State.UNKNOWN)
         val answer = if (evidence == null || rejected) null else ZbtPhoneLink.read(keepGoing = keepGoing)
@@ -65,13 +69,14 @@ object ModuleBluetooth {
         val now = SystemClock.elapsedRealtime()
         val clear = answer == ZbtPhoneLink.Answer.PHONE || answer == ZbtPhoneLink.Answer.NO_PHONE
         if (clear) clearAtMs = now
-        val next = if (answer == null) State.NONE else next(answer, state, now - clearAtMs, certain)
+        val next = if (evidence == null) State.NONE else next(answer ?: ZbtPhoneLink.Answer.SILENT, state, now - clearAtMs, certain)
         val kept = !clear && (next == State.PHONE || next == State.NO_PHONE)
         known = if (kept) Known(next, clearAtMs + KEEP_MS) else Known(next)
         if (answer != lastAnswer) {
             lastAnswer = answer
-            AppLog.i("Bluetooth icon: vendor module ($evidence) answered $answer, state $state")
+            AppLog.i("Bluetooth icon: vendor module ($evidence) ${if (answer == null) "not asked" else "answered $answer"}, state $state")
         }
-        return askAgainMs(answer)
+        silentInARow = if (answer == ZbtPhoneLink.Answer.SILENT) silentInARow + 1 else 0
+        return askAgainMs(answer, state, silentInARow)
     }
 }

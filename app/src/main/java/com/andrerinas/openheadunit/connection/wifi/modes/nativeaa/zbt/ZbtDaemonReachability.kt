@@ -144,6 +144,13 @@ object ZbtDaemonReachability {
         identityAnswer?.reachable
     } else answer?.takeIf { nowMs - answeredAt < RECHECK_AFTER_MS }
 
+    /**
+     * Drivxfnx: something listens that did not greet like this daemon, found out within the last
+     * [RECHECK_AFTER_MS]. A refused connection or a busy carrier is not that.
+     */
+    fun foreignListener(nowMs: Long = SystemClock.elapsedRealtime()): Boolean =
+        identityAnswer?.let { !it.reachable && !it.refused && nowMs - it.atMs < RECHECK_AFTER_MS } == true
+
     /** Reconsider a refusal or old candidate answer at a fresh arming, never during a session. */
     fun expireIdleIdentity(nowMs: Long = SystemClock.elapsedRealtime()) {
         if (carrierLive() || carrierWantsClient()) return

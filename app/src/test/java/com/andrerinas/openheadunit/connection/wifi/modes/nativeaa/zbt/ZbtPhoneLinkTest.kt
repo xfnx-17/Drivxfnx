@@ -139,12 +139,19 @@ class ZbtPhoneLinkTest {
             val noSocket = { error("a second client") }
             assertEquals(ZbtPhoneLink.Answer.BUSY, ZbtPhoneLink.read(socketFactory = noSocket))
             claim.setLive(true)
-            ZbtPhoneLink.onCarrierReport(null)
+            ZbtPhoneLink.onCarrierOpened()
             assertEquals(ZbtPhoneLink.Answer.BUSY, ZbtPhoneLink.read(socketFactory = noSocket))
-            ZbtPhoneLink.onCarrierReport(true)
+            ZbtPhoneLink.onCarrierReport(linked = true)
             assertEquals(ZbtPhoneLink.Answer.PHONE, ZbtPhoneLink.read(socketFactory = noSocket))
-            ZbtPhoneLink.onCarrierReport(false)
+            ZbtPhoneLink.onCarrierReport(linked = false)
             assertEquals(ZbtPhoneLink.Answer.NO_PHONE, ZbtPhoneLink.read(socketFactory = noSocket))
+            ZbtPhoneLink.onCarrierReport(handsFree = true)
+            assertEquals(ZbtPhoneLink.Answer.PHONE, ZbtPhoneLink.read(socketFactory = noSocket))
+            ZbtPhoneLink.onCarrierReport(linked = true)
+            ZbtPhoneLink.onCarrierReport(linked = false)
+            assertEquals(ZbtPhoneLink.Answer.NO_PHONE, ZbtPhoneLink.read(socketFactory = noSocket))
+            ZbtPhoneLink.onCarrierOpened()
+            assertEquals(ZbtPhoneLink.Answer.BUSY, ZbtPhoneLink.read(socketFactory = noSocket))
         } finally {
             claim.close()
         }
@@ -159,6 +166,46 @@ class ZbtPhoneLinkTest {
             assertTrue(daemon.closed)
         } finally {
             claim?.close()
+        }
+    }
+
+    @Test fun `an interrupted wait for the hands-free report is not a clear no`() {
+        var claim: ZbtDaemonReachability.CarrierClaim? = null
+        try {
+            assertEquals(ZbtPhoneLink.Answer.BUSY, ZbtPhoneLink.read(socketFactory = {
+                Daemon(greeting + gone, onQuiet = { claim = ZbtDaemonReachability.claimCarrier() })
+            }))
+        } finally {
+            claim?.close()
+        }
+    }
+
+    @Test fun `a check the user starts gets the slot`() {
+        assertFalse(ZbtPhoneLink.giveWay())
+        var gaveWay = false
+        val user = Thread { gaveWay = ZbtPhoneLink.giveWay() }
+        val daemon = Daemon(greeting, onQuiet = { user.start(); Thread.sleep(200) })
+        assertEquals(ZbtPhoneLink.Answer.BUSY, ZbtPhoneLink.read(socketFactory = { daemon }))
+        user.join(3_000)
+        assertTrue(gaveWay)
+        assertEquals(0, daemon.written.size())
+        slotIsFree()
+    }
+
+    @Test fun `only a listener that did not greet counts as foreign, and not forever`() {
+        fun after(outcome: ZbtIdentityProbe.Outcome): Boolean {
+            ZbtDaemonReachability.forget()
+            ZbtDaemonReachability.resolve(requireIdentity = true, identityDial = { outcome })
+            return ZbtDaemonReachability.foreignListener()
+        }
+        try {
+            assertFalse(after(ZbtIdentityProbe.Outcome.REFUSED))
+            assertFalse(after(ZbtIdentityProbe.Outcome.IDENTIFIED))
+            assertTrue(after(ZbtIdentityProbe.Outcome.UNCONFIRMED))
+            elapsedMs += ZbtDaemonReachability.RECHECK_AFTER_MS
+            assertFalse(ZbtDaemonReachability.foreignListener())
+        } finally {
+            ZbtDaemonReachability.forget()
         }
     }
 

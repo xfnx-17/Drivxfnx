@@ -9,8 +9,8 @@ import java.net.Socket
  *
  * Read-only. It never sends RequestInit or RequestReconn, which act on the module: it reads the
  * link state the daemon sends to every new client, and only if that does not come asks for it once
- * with LinkInfoRequest. A phone counts when it is linked or connected for calls. The daemon serves one client at a time, so the socket is closed as soon as
- * the answer is in. It registers as a diagnostic observer, so a Native AA carrier or the route
+ * with LinkInfoRequest. A phone counts when it is linked or connected for calls.
+ * The daemon serves one client at a time, so the socket is closed as soon as the answer is in. It registers as a diagnostic observer, so a Native AA carrier or the route
  * discovery takes the slot back at once, and it leaves the route caches alone.
  */
 object ZbtPhoneLink {
@@ -29,13 +29,48 @@ object ZbtPhoneLink {
     private const val MAX_FRAMES = 32
     /** After "no phone linked", how long the hands-free report that normally follows may take. */
     private const val HANDS_FREE_WAIT_MS = 500
+    private const val GIVE_WAY_TRIES = 50
+    private const val GIVE_WAY_SLEEP_MS = 20L
 
-    /** What the Native AA carrier heard on its open connection, null until it has; beside that one this must not open another. */
-    @Volatile
-    private var carrierReport: Boolean? = null
+    // What the Native AA carrier heard on its open connection, null until it has. Beside that
+    // connection this must not open another.
+    @Volatile private var carrierLinked: Boolean? = null
+    @Volatile private var carrierHandsFree: Boolean? = null
 
-    fun onCarrierReport(phoneConnected: Boolean?) {
-        carrierReport = phoneConnected
+    fun onCarrierOpened() {
+        carrierLinked = null
+        carrierHandsFree = null
+    }
+
+    /** A null says nothing about that kind of connection. */
+    fun onCarrierReport(linked: Boolean? = null, handsFree: Boolean? = null) {
+        linked?.let {
+            // The phone left: an earlier hands-free report may be about that same phone.
+            if (!it && carrierLinked == true) carrierHandsFree = null
+            carrierLinked = it
+        }
+        handsFree?.let { carrierHandsFree = it }
+    }
+
+    private fun carrierAnswer(): Answer = when {
+        !ZbtDaemonReachability.carrierLive() -> Answer.BUSY
+        carrierLinked == true || carrierHandsFree == true -> Answer.PHONE
+        carrierLinked == false -> Answer.NO_PHONE
+        else -> Answer.BUSY
+    }
+
+    /** The read in progress, so [giveWay] can end it. */
+    @Volatile private var reading: ZbtChannelOpening? = null
+
+    /** Ends a read in progress, for a check the user started. True once its slot is free; false when none was running. */
+    fun giveWay(): Boolean {
+        val current = reading ?: return false
+        current.close()
+        repeat(GIVE_WAY_TRIES) {
+            if (reading !== current) return true
+            Thread.sleep(GIVE_WAY_SLEEP_MS)
+        }
+        return reading !== current
     }
 
     /** Blocking, up to [BUDGET_MS] and a socket timeout: call it off the main thread. */
@@ -47,11 +82,8 @@ object ZbtPhoneLink {
             ZbtDaemonReachability.observerOpening(keepGoing, diagnostic = true)
         } catch (_: ZbtChannelOpening.ObserverBusy) {
             return Answer.BUSY
-        } ?: return when (carrierReport.takeIf { ZbtDaemonReachability.carrierLive() }) {
-            true -> Answer.PHONE
-            false -> Answer.NO_PHONE
-            null -> Answer.BUSY
-        }
+        } ?: return carrierAnswer()
+        reading = opening
         try {
             var linked: Boolean? = null
             var handsFree: Boolean? = null
@@ -73,11 +105,11 @@ object ZbtPhoneLink {
                 repeat(MAX_FRAMES) {
                     val pump = channel.pumpOnce(deadline) { !opening.wasCancelled() }
                     if (linked == true || handsFree == true) return Answer.PHONE
+                    if (opening.wasCancelled()) return Answer.BUSY
                     if (linked == false) {
                         if (handsFree == false || pump != ZbtByteChannel.Pump.FRAME) return Answer.NO_PHONE
                         socket.soTimeout = HANDS_FREE_WAIT_MS
                     }
-                    if (opening.wasCancelled()) return Answer.BUSY
                     when (pump) {
                         ZbtByteChannel.Pump.FRAME -> Unit
                         ZbtByteChannel.Pump.QUIET -> {
@@ -103,6 +135,7 @@ object ZbtPhoneLink {
         } finally {
             opening.close()
             ZbtDaemonReachability.releaseObserver(opening)
+            reading = null
         }
     }
 }

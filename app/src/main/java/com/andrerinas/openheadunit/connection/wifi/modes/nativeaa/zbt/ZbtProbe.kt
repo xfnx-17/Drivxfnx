@@ -113,9 +113,15 @@ object ZbtProbe {
         // Registration is atomic with a new carrier claim. That claim also closes an observer
         // already connecting/reading, rather than waiting for the next three-second read timeout.
         // Every write after init (reconnect, version, link poll) is admitted against it again.
+        fun register() = ZbtDaemonReachability.observerOpening(keepProbing, diagnostic = true)
         val opening = try {
-            ZbtDaemonReachability.observerOpening(keepProbing, diagnostic = true)
-                ?: return busyCarrierVerdict()
+            try {
+                register()
+            } catch (busy: ZbtChannelOpening.ObserverBusy) {
+                // Drivxfnx: the dashboard icon's short read gives way to the check the user started.
+                if (!ZbtPhoneLink.giveWay()) throw busy
+                register()
+            } ?: return busyCarrierVerdict()
         } catch (_: ZbtChannelOpening.ObserverBusy) {
             return "Another Bluetooth module check is running. Try again when it finishes."
         }

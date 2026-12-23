@@ -233,7 +233,7 @@ class ZbtAaCarrier(
                 warnedNoDaemon = false
                 // An OHU socket is open. Keep our diagnostics from dialing beside it; this does not
                 // prove that the server is processing this client or that the phone has working HFP.
-                ZbtPhoneLink.onCarrierReport(null) // Drivxfnx: the last channel's report says nothing about this one
+                ZbtPhoneLink.onCarrierOpened() // Drivxfnx: the last channel's reports say nothing about this one
                 claim.setLive(true)
                 AppLog.i(
                     "NativeAA: [ZBT] channel open to the Bluetooth module daemon on " +
@@ -470,6 +470,8 @@ class ZbtAaCarrier(
             "NativeAA: [ZBT] [RX] id=0x${Integer.toHexString(msgId)} ${ZbtMessages.describe(msgId, body)}"
         )
         val fields = ZbtMessages.parse(body)
+        // Drivxfnx: for the dashboard's Bluetooth icon, which also counts a phone connected only for calls.
+        if (msgId == ZbtMessages.HFP_LINK_INFO) fields?.int(2)?.let { ZbtPhoneLink.onCarrierReport(handsFree = it == 1) }
         val read = ZbtAttemptPolicy.readPresence(msgId, fields) ?: run {
             if (msgId == ZbtMessages.LINK_INFO || msgId == ZbtMessages.LINK_INFO2) {
                 AppLog.d("NativeAA: [ZBT] incomplete link state ignored; preserving the current observation.")
@@ -481,7 +483,7 @@ class ZbtAaCarrier(
         val previous = reportedPresence
         observed.presence = read
         reportedPresence = read
-        ZbtPhoneLink.onCarrierReport(read.connected) // Drivxfnx: for the dashboard's Bluetooth icon
+        ZbtPhoneLink.onCarrierReport(linked = read.connected) // Drivxfnx: for the dashboard's Bluetooth icon
         // is_connect is field 3 in both LinkInfo variants. A missing field or the
         // separate HFP scalar is not evidence that this RFCOMM link disconnected.
         // Permit a fresh wake only after the daemon explicitly reports is_connect=0.
