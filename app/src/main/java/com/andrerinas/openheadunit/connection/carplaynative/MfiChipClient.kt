@@ -16,6 +16,7 @@ class MfiChipClient(
     private val transport: I2cTransport,
     private val nanoClock: () -> Long,
     private val sleepNanos: (Long) -> Unit,
+    private val addresses: IntArray = ADDRESS_CANDIDATES,
 ) {
     private var address = -1
 
@@ -23,7 +24,7 @@ class MfiChipClient(
     fun probe(): Boolean {
         val deadline = nanoClock() + PROBE_TIMEOUT
         while (nanoClock() < deadline) {
-            for (candidate in ADDRESS_CANDIDATES) {
+            for (candidate in addresses) {
                 if (transport.read(candidate, 1) != null) {
                     address = candidate
                     AppLog.i("CarPlayNative: MFi chip answers at 0x${candidate.toString(16)}")

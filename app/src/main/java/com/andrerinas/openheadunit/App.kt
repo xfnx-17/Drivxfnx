@@ -153,13 +153,13 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
         val settings = Settings(this) // Create a Settings instance
         AppLog.init(settings, this) // Initialize AppLog with settings for conditional logging
 
-        // Drivxfnx: with "Advanced / experimental" off, wireless is Headunit Server on the phone's
-        // hotspot, set before the service reads the mode.
         // Drivxfnx: release a Google Maps widget the removed map card left bound (v0.2.4-0.2.7).
         settings.takeLegacyMapWidgetId().takeIf { it >= 0 }?.let { id ->
             com.andrerinas.openheadunit.main.HomeWidgets.forget(this, id)
             AppLog.i("App: released the old map card's widget $id")
         }
+        // Drivxfnx: with "Advanced / experimental" off, wireless is Headunit Server on the phone's
+        // hotspot, set before the service reads the mode.
         if (settings.applyBasicWireless()) {
             AppLog.i("App: Advanced / experimental is off; wireless set to Headunit Server on the phone's hotspot (own choices kept aside)")
         }

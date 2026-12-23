@@ -19,8 +19,6 @@ object MfiDeepProbe {
     private const val RETRY_MS = 15L
     private val running = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    val isRunning: Boolean get() = running.get()
-
     /** Null when a probe is already running. */
     fun run(): MfiProbePolicy.Result? = exclusive { probe() }
 

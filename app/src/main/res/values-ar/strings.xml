@@ -1790,7 +1790,6 @@
     <string name="home_add_favorite">إضافة تطبيق</string>
     <string name="home_favorite_change">تغيير</string>
     <string name="home_add_to_favorites">إضافة إلى المفضلة</string>
-    <string name="home_favorites_full">المفضلات الأربع ممتلئة. اضغط مطولًا على أحدها في الشاشة الرئيسية لتغييره.</string>
     <string name="home_choose_favorite_app">اختر تطبيقًا أو اختصارًا</string>
     <string name="home_shortcut_badge">اختصار</string>
     <string name="app_drawer_tab_shortcuts">الاختصارات</string>

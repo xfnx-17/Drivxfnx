@@ -1790,7 +1790,6 @@
     <string name="home_add_favorite">Thêm ứng dụng</string>
     <string name="home_favorite_change">Đổi</string>
     <string name="home_add_to_favorites">Thêm vào yêu thích</string>
-    <string name="home_favorites_full">Đã đủ bốn ứng dụng yêu thích. Nhấn giữ một ứng dụng trên màn hình chính để đổi.</string>
     <string name="home_choose_favorite_app">Chọn ứng dụng hoặc lối tắt</string>
     <string name="home_shortcut_badge">Lối tắt</string>
     <string name="app_drawer_tab_shortcuts">Lối tắt</string>

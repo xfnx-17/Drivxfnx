@@ -1785,7 +1785,6 @@
     <string name="home_add_favorite">Alkalmazás hozzáadása</string>
     <string name="home_favorite_change">Csere</string>
     <string name="home_add_to_favorites">Hozzáadás a kedvencekhez</string>
-    <string name="home_favorites_full">Mind a négy kedvenc foglalt. Tarts lenyomva egyet a kezdőképernyőn a cseréjéhez.</string>
     <string name="home_choose_favorite_app">Válassz alkalmazást vagy parancsikont</string>
     <string name="home_shortcut_badge">Parancsikon</string>
     <string name="app_drawer_tab_shortcuts">Parancsikonok</string>

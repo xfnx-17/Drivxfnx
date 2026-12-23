@@ -1792,7 +1792,6 @@
     <string name="home_add_favorite">Aggiungi app</string>
     <string name="home_favorite_change">Cambia</string>
     <string name="home_add_to_favorites">Aggiungi ai preferiti</string>
-    <string name="home_favorites_full">I quattro preferiti sono già occupati. Tieni premuto uno nella schermata iniziale per cambiarlo.</string>
     <string name="home_choose_favorite_app">Scegli un\'app o una scorciatoia</string>
     <string name="home_shortcut_badge">Scorciatoia</string>
     <string name="app_drawer_tab_shortcuts">Scorciatoie</string>

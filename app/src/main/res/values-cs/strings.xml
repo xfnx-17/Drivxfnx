@@ -1789,7 +1789,6 @@
     <string name="home_add_favorite">Přidat aplikaci</string>
     <string name="home_favorite_change">Změnit</string>
     <string name="home_add_to_favorites">Přidat do oblíbených</string>
-    <string name="home_favorites_full">Všechny čtyři oblíbené jsou obsazené. Podržte jednu na domovské obrazovce a změňte ji.</string>
     <string name="home_choose_favorite_app">Vyberte aplikaci nebo zkratku</string>
     <string name="home_shortcut_badge">Zkratka</string>
     <string name="app_drawer_tab_shortcuts">Zkratky</string>

@@ -2016,7 +2016,6 @@
     <string name="home_add_favorite">Add app</string>
     <string name="home_favorite_change">Change</string>
     <string name="home_add_to_favorites">Add to favorites</string>
-    <string name="home_favorites_full">All four favorites are taken. Long-press one on the home screen to change it.</string>
     <string name="home_choose_favorite_app">Choose an app or shortcut</string>
     <string name="home_shortcut_badge">Shortcut</string>
     <string name="app_drawer_tab_shortcuts">Shortcuts</string>
@@ -2279,6 +2278,7 @@
     <string name="dash_no_gps">No GPS</string>
     <string name="dash_kmh">km/h</string>
     <string name="favorites_full_n">All %1$d favorites are taken</string>
+    <string name="favorites_full_stored_n">Already a favorite, but this home screen shows only the first %1$d. Free one of them first.</string>
     <string name="mfi_chip_check">CarPlay: chip certificate and signing test</string>
     <string name="mfi_chip_check_value">Reads the Apple chip certificate and signs a test challenge (auth protocol only)</string>
     <string name="mfi_chip_check_running">Talking to the Apple chip…</string>

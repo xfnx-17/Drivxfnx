@@ -1790,7 +1790,6 @@
     <string name="home_add_favorite">App toevoegen</string>
     <string name="home_favorite_change">Wijzigen</string>
     <string name="home_add_to_favorites">Toevoegen aan favorieten</string>
-    <string name="home_favorites_full">Alle vier favorieten zijn bezet. Houd er een ingedrukt op het startscherm om hem te wijzigen.</string>
     <string name="home_choose_favorite_app">Kies een app of snelkoppeling</string>
     <string name="home_shortcut_badge">Snelkoppeling</string>
     <string name="app_drawer_tab_shortcuts">Snelkoppelingen</string>

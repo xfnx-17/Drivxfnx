@@ -1783,7 +1783,6 @@
     <string name="home_add_favorite">Uygulama ekle</string>
     <string name="home_favorite_change">Değiştir</string>
     <string name="home_add_to_favorites">Favorilere ekle</string>
-    <string name="home_favorites_full">Dört favorinin hepsi dolu. Değiştirmek için ana ekranda birine basılı tut.</string>
     <string name="home_choose_favorite_app">Bir uygulama veya kısayol seç</string>
     <string name="home_shortcut_badge">Kısayol</string>
     <string name="app_drawer_tab_shortcuts">Kısayollar</string>

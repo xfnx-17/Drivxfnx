@@ -1838,7 +1838,6 @@
     <string name="home_add_favorite">Adicionar app</string>
     <string name="home_favorite_change">Alterar</string>
     <string name="home_add_to_favorites">Adicionar aos favoritos</string>
-    <string name="home_favorites_full">Os quatro favoritos já estão ocupados. Mantenha premido um no ecrã inicial para o alterar.</string>
     <string name="home_choose_favorite_app">Escolha uma app ou atalho</string>
     <string name="home_shortcut_badge">Atalho</string>
     <string name="app_drawer_tab_shortcuts">Atalhos</string>

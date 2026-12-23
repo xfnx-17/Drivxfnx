@@ -53,6 +53,7 @@ object MfiChipCheck {
             ChipOnlyI2cTransport(chip.bus, chip.address),
             nanoClock = System::nanoTime,
             sleepNanos = { ns -> Thread.sleep(ns / 1_000_000, (ns % 1_000_000).toInt()) },
+            addresses = intArrayOf(chip.address),
         )
         return try {
             if (!client.probe()) return Report(false, lines + "The chip did not answer the client").also { say("The chip did not answer the client") }

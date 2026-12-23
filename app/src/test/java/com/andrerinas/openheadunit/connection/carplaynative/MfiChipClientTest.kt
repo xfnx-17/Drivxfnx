@@ -61,6 +61,18 @@ class MfiChipClientTest {
     }
 
     @Test
+    fun `a client told where the chip is asks no other address`() {
+        val asked = ArrayList<Int>()
+        val bus = object : I2cTransport {
+            override fun write(address: Int, bytes: ByteArray) = false
+            override fun read(address: Int, count: Int): ByteArray? { asked.add(address); return null }
+        }
+        var now = 0L
+        assertFalse(MfiChipClient(bus, { now }, { now += it }, intArrayOf(0x11)).probe())
+        assertEquals(setOf(0x11), asked.toSet())
+    }
+
+    @Test
     fun `a sleeping chip is woken by the retries`() {
         val chip = FakeChip(0x11, refusals = 5)
         val clock = Clock()

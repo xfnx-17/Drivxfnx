@@ -609,7 +609,9 @@ class AppDrawerFragment : DialogFragment() {
         val visible = if (settings.homeDashboard) FavoriteAppsPolicy.SLOT_COUNT else FavoriteAppsPolicy.CLASSIC_SLOTS
         val updated = FavoriteAppsPolicy.add(settings.homeFavoriteApps, item.favoriteTarget(), visible)
         if (updated == null) {
-            ToastUtils.showToast(ctx, getString(R.string.favorites_full_n, visible), Toast.LENGTH_LONG)
+            // Not in a visible slot, or add() would have kept it: it sits in one only the dashboard shows.
+            val stored = item.favoriteTarget() in settings.homeFavoriteApps
+            ToastUtils.showToast(ctx, getString(if (stored) R.string.favorites_full_stored_n else R.string.favorites_full_n, visible), Toast.LENGTH_LONG)
         } else {
             settings.homeFavoriteApps = updated
         }

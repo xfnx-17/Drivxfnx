@@ -1786,7 +1786,6 @@
     <string name="home_add_favorite">Adaugă aplicație</string>
     <string name="home_favorite_change">Schimbă</string>
     <string name="home_add_to_favorites">Adaugă la favorite</string>
-    <string name="home_favorites_full">Toate cele patru favorite sunt ocupate. Ține apăsat pe una în ecranul principal pentru a o schimba.</string>
     <string name="home_choose_favorite_app">Alege o aplicație sau o comandă rapidă</string>
     <string name="home_shortcut_badge">Comandă rapidă</string>
     <string name="app_drawer_tab_shortcuts">Comenzi rapide</string>

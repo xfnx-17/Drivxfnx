@@ -1818,7 +1818,6 @@
     <string name="home_add_favorite">Додати</string>
     <string name="home_favorite_change">Змінити</string>
     <string name="home_add_to_favorites">Додати в улюблені</string>
-    <string name="home_favorites_full">Усі чотири місця зайняті. Утримуйте одну з програм на головному екрані, щоб змінити її.</string>
     <string name="home_choose_favorite_app">Виберіть програму або ярлик</string>
     <string name="home_shortcut_badge">Ярлик</string>
     <string name="app_drawer_tab_shortcuts">Ярлики</string>

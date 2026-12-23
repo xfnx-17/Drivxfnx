@@ -1837,7 +1837,6 @@
     <string name="home_add_favorite">Tambah aplikasi</string>
     <string name="home_favorite_change">Ganti</string>
     <string name="home_add_to_favorites">Tambahkan ke favorit</string>
-    <string name="home_favorites_full">Keempat favorit sudah terisi. Tekan lama salah satunya di layar beranda untuk menggantinya.</string>
     <string name="home_choose_favorite_app">Pilih aplikasi atau pintasan</string>
     <string name="home_shortcut_badge">Pintasan</string>
     <string name="app_drawer_tab_shortcuts">Pintasan</string>
