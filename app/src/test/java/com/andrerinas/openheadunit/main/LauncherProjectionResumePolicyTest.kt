@@ -48,7 +48,8 @@ class LauncherProjectionResumePolicyTest {
                 isChangingConfigurations = false,
                 isPiPActive = false,
                 userMovedToHome = false,
-                mainActivityForeground = false
+                mainActivityForeground = false,
+                projectionForeground = false
             )
         )
         assertTrue(
@@ -72,7 +73,8 @@ class LauncherProjectionResumePolicyTest {
                 isChangingConfigurations = false,
                 isPiPActive = false,
                 userMovedToHome = true,
-                mainActivityForeground = false
+                mainActivityForeground = false,
+                projectionForeground = false
             )
         )
         assertFalse(
@@ -103,7 +105,8 @@ class LauncherProjectionResumePolicyTest {
                 isChangingConfigurations = false,
                 isPiPActive = false,
                 userMovedToHome = false,
-                mainActivityForeground = true
+                mainActivityForeground = true,
+                projectionForeground = false
             )
         )
     }
@@ -116,7 +119,8 @@ class LauncherProjectionResumePolicyTest {
                 isChangingConfigurations = false,
                 isPiPActive = false,
                 userMovedToHome = false,
-                mainActivityForeground = false
+                mainActivityForeground = false,
+                projectionForeground = false
             )
         )
         assertFalse(
@@ -125,7 +129,8 @@ class LauncherProjectionResumePolicyTest {
                 isChangingConfigurations = true,
                 isPiPActive = false,
                 userMovedToHome = false,
-                mainActivityForeground = false
+                mainActivityForeground = false,
+                projectionForeground = false
             )
         )
         assertFalse(
@@ -134,8 +139,27 @@ class LauncherProjectionResumePolicyTest {
                 isChangingConfigurations = false,
                 isPiPActive = true,
                 userMovedToHome = false,
-                mainActivityForeground = false
+                mainActivityForeground = false,
+                projectionForeground = false
             )
         )
+    }
+
+    @Test
+    fun `the first Home press stays on the home, also when the home is created by it`() {
+        fun created(home: Boolean, launcher: Boolean) = LauncherProjectionResumePolicy.shouldResumeOnMainCreate(
+            isConnected = true, isPiPActive = false, openedByHome = home, isDefaultLauncher = launcher)
+        assertFalse(created(home = true, launcher = true))
+        assertTrue("opened from its icon", created(home = false, launcher = true))
+        assertTrue(created(home = true, launcher = false))
+        assertFalse(LauncherProjectionResumePolicy.shouldResumeOnMainCreate(
+            isConnected = false, isPiPActive = false, openedByHome = false, isDefaultLauncher = true))
+    }
+
+    @Test
+    fun `an old projection screen stopping under a new one is not covered by another app`() {
+        assertFalse(LauncherProjectionResumePolicy.shouldMarkCoveredOnStop(
+            isFinishing = false, isChangingConfigurations = false, isPiPActive = false,
+            userMovedToHome = false, mainActivityForeground = false, projectionForeground = true))
     }
 }

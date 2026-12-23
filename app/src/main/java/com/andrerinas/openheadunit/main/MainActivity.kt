@@ -166,7 +166,13 @@ class MainActivity : BaseActivity() {
         clearBootLoopGuardIfOpenedByHand()
 
         // If an Android Auto session is active, bring the projection activity to front
-        if (App.provide(this).commManager.isConnected && !App.isPiPActive) {
+        if (LauncherProjectionResumePolicy.shouldResumeOnMainCreate(
+                isConnected = App.provide(this).commManager.isConnected,
+                isPiPActive = App.isPiPActive,
+                openedByHome = isHomeButton(intent),
+                isDefaultLauncher = CarLauncherManager.isDefaultLauncher(this)
+            )
+        ) {
             AppLog.i("MainActivity: Active session detected in onCreate, bringing projection to front")
             bringProjectionToFront()
 
@@ -1129,9 +1135,11 @@ class MainActivity : BaseActivity() {
         findViewById<View>(R.id.auto_connect_pill)?.visibility = View.GONE
     }
 
+    private fun isHomeButton(intent: Intent?) = intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+        if (isHomeButton(intent)) {
             // Like any launcher, Home leaves whatever inner screen was open (USB list, network
             // list, app drawer) for the home itself. The home then shows its first page.
             returnToHomeRoot()

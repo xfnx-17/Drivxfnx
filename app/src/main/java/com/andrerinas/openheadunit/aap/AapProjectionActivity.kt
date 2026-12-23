@@ -1565,7 +1565,8 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
                 isChangingConfigurations = isChangingConfigurations,
                 isPiPActive = App.isPiPActive,
                 userMovedToHome = userMovedToHome,
-                mainActivityForeground = MainActivity.isForeground
+                mainActivityForeground = MainActivity.isForeground,
+                projectionForeground = isForeground
             )
         ) {
             coveredByOtherApp = true

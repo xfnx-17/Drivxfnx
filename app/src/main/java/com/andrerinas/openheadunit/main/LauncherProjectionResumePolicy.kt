@@ -21,12 +21,23 @@ object LauncherProjectionResumePolicy {
         isChangingConfigurations: Boolean,
         isPiPActive: Boolean,
         userMovedToHome: Boolean,
-        mainActivityForeground: Boolean
+        mainActivityForeground: Boolean,
+        projectionForeground: Boolean
     ): Boolean {
         if (isFinishing || isChangingConfigurations || isPiPActive) return false
         if (userMovedToHome || mainActivityForeground) return false
+        // An old projection screen that stops late, under a newer one: nothing covers the projection.
+        if (projectionForeground) return false
         return true
     }
+
+    /**
+     * Decides whether a new [MainActivity] brings the active projection to the front at once. One
+     * created by the Home button does not: the driver asked for the home. `onResume` still hands
+     * back when another app had covered the projection.
+     */
+    fun shouldResumeOnMainCreate(isConnected: Boolean, isPiPActive: Boolean, openedByHome: Boolean, isDefaultLauncher: Boolean): Boolean =
+        isConnected && !isPiPActive && !(openedByHome && isDefaultLauncher)
 
     /**
      * Decides whether `MainActivity.onResume` should bring the active projection back to the front.
