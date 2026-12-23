@@ -37,6 +37,8 @@ class MirrorLink(
     private var jobs: List<Job> = emptyList()
 
     private val replies = Messenger(Handler(Looper.getMainLooper()) { message ->
+        // Also after the unbinding, as the screen leaves only then.
+        if (message.what == MSG_SCREEN) screenShown = message.arg1 == 1
         if (message.what == MSG_MIRRORING && bound) {
             val running = message.arg1 == 1
             AppLog.i("MirrorLink: AirPlay mirroring ${if (running) "started" else "ended"}")
@@ -52,6 +54,7 @@ class MirrorLink(
             // Android starts the bound process again by itself.
             AppLog.w("MirrorLink: the AirPlay receiver process ended")
             mirroringFlow.value = false
+            screenShown = false
         }
     }
 
@@ -94,8 +97,13 @@ class MirrorLink(
         internal const val EXTRA_REPLY = "reply"
         internal const val EXTRA_ONLY_WHEN_PARKED = "only_when_parked"
         internal const val MSG_MIRRORING = 1
+        internal const val MSG_SCREEN = 2
 
         private val mirroringFlow = MutableStateFlow(false)
+
+        /** Whether the picture is on screen. `App` cannot see it, as it is in the other process. */
+        @Volatile var screenShown = false
+            private set
 
         /** Whether an iPhone is mirroring now, for the dashboard. */
         val mirroring: StateFlow<Boolean> = mirroringFlow

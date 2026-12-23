@@ -36,9 +36,9 @@ class MirrorService : Service() {
     override fun onBind(intent: Intent): IBinder {
         @Suppress("DEPRECATION")
         val reply = intent.getParcelableExtra<Messenger>(MirrorLink.EXTRA_REPLY)
-        receiver = MirrorReceiver(applicationContext) { mirroring ->
+        receiver = MirrorReceiver(applicationContext) { what, on ->
             try {
-                reply?.send(Message.obtain(null, MirrorLink.MSG_MIRRORING, if (mirroring) 1 else 0, 0))
+                reply?.send(Message.obtain(null, what, if (on) 1 else 0, 0))
             } catch (_: RemoteException) {
                 // The app's own process is gone, and its binding with it.
             }
@@ -64,7 +64,8 @@ class MirrorService : Service() {
 @RequiresApi(MirrorPolicy.MIN_SDK)
 internal class MirrorReceiver(
     private val context: Context,
-    private val onMirroringChanged: (Boolean) -> Unit,
+    /** Sends one of [MirrorLink]'s messages to the app's own process. */
+    private val tell: (what: Int, on: Boolean) -> Unit,
 ) {
     private val sizeFlow = MutableStateFlow<Pair<Int, Int>?>(null)
     private val mirroringFlow = MutableStateFlow(false)
@@ -73,6 +74,9 @@ internal class MirrorReceiver(
 
     val video = MirrorVideo { w, h -> sizeFlow.value = w to h }
     val audio = MirrorAudio(context)
+
+    /** What the iPhone last said, set on its own thread: the worker follows it a moment later. */
+    @Volatile private var wanted = false
 
     /** Everything below is touched on [worker] only, except the heartbeat. */
     private var server = 0L
@@ -90,6 +94,9 @@ internal class MirrorReceiver(
     }
 
     fun open() { worker.post(tick) }
+
+    /** The picture came on or left the screen. */
+    fun screenShown(shown: Boolean) = tell(MirrorLink.MSG_SCREEN, shown)
 
     fun close() {
         worker.post {
@@ -127,6 +134,7 @@ internal class MirrorReceiver(
         address = null
         multicast?.release()
         multicast = null
+        wanted = false
         setMirroring(false)
     }
 
@@ -136,7 +144,7 @@ internal class MirrorReceiver(
         if (running) sizeFlow.value = null
         mirroringFlow.value = running
         if (!running) { audio.stop(); video.stop() }
-        onMirroringChanged(running)
+        tell(MirrorLink.MSG_MIRRORING, running)
     }
 
     private val listener = object : MirrorNative.Listener {
@@ -149,7 +157,11 @@ internal class MirrorReceiver(
         override fun onHeartbeat() { lastHeartbeatMs = SystemClock.elapsedRealtime() }
         override fun onMirroring(running: Boolean) {
             lastHeartbeatMs = SystemClock.elapsedRealtime()
-            worker.post { if (!closed) setMirroring(running) }
+            wanted = running
+            // Here and not on the worker: a new stream can follow at once, and its only key frame
+            // must not meet the old decoder or be thrown away with it.
+            if (!running) video.stop()
+            worker.post { if (!closed) setMirroring(wanted) }
         }
         override fun onReset() { worker.post { if (!closed) { stopServer(); keepServer() } } }
     }

@@ -92,11 +92,13 @@ class MirrorActivity : SurfaceActivity(), SurfaceHolder.Callback {
         super.onStart()
         if (receiver == null) return
         receiver?.audio?.claimFocus()
+        receiver?.screenShown(true)
         startSpeed()
     }
 
     override fun onStop() {
         stopSpeed()
+        receiver?.screenShown(false)
         super.onStop()
     }
 

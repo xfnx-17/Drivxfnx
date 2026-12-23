@@ -13,7 +13,10 @@ object MirrorPolicy {
     fun available(builtIn: Boolean, sdk: Int, abis: List<String>): Boolean =
         builtIn && sdk >= MIN_SDK && abis.any { it in ABIS }
 
-    /** Android Auto and CarPlay always win: mirroring is not even advertised beside them. */
+    /**
+     * Android Auto and CarPlay always win: mirroring is not even advertised beside them. Android Auto
+     * counts from its handshake on, as a phone that never answers is dialled again and again.
+     */
     fun shouldRun(available: Boolean, enabled: Boolean, androidAutoLive: Boolean, carPlayActive: Boolean): Boolean =
         available && enabled && !androidAutoLive && !carPlayActive
 
