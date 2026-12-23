@@ -7,7 +7,7 @@ package com.andrerinas.openheadunit.utils
  */
 object BluetoothAppPolicy {
 
-    data class App(val packageName: String, val label: String)
+    data class App(val packageName: String, val label: String, val activity: String = "")
 
     private val SEGMENTS = setOf("bt", "bluetooth", "btphone", "btcall", "btapp")
     /** Android's own Bluetooth screens, which is where the fallback goes anyway. */

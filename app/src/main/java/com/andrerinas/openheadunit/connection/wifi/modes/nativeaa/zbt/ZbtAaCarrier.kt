@@ -233,6 +233,7 @@ class ZbtAaCarrier(
                 warnedNoDaemon = false
                 // An OHU socket is open. Keep our diagnostics from dialing beside it; this does not
                 // prove that the server is processing this client or that the phone has working HFP.
+                ZbtPhoneLink.onCarrierReport(null) // Drivxfnx: the last channel's report says nothing about this one
                 claim.setLive(true)
                 AppLog.i(
                     "NativeAA: [ZBT] channel open to the Bluetooth module daemon on " +

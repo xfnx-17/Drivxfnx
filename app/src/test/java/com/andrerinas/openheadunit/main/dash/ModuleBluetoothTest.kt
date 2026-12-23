@@ -9,15 +9,22 @@ import org.junit.Test
 class ModuleBluetoothTest {
 
     @Test fun clearAnswersCount() {
-        assertEquals(State.PHONE, ModuleBluetooth.next(Answer.PHONE, State.NONE, 0))
-        assertEquals(State.NO_PHONE, ModuleBluetooth.next(Answer.NO_PHONE, State.PHONE, 0))
+        assertEquals(State.PHONE, ModuleBluetooth.next(Answer.PHONE, State.NONE, 0, certain = false))
+        assertEquals(State.NO_PHONE, ModuleBluetooth.next(Answer.NO_PHONE, State.PHONE, 0, certain = true))
     }
 
     @Test fun unclearAnswersKeepTheLastOneForAWhile() {
         for (answer in listOf(Answer.SILENT, Answer.REFUSED, Answer.BUSY)) {
-            assertEquals(State.PHONE, ModuleBluetooth.next(answer, State.PHONE, ModuleBluetooth.KEEP_MS - 1))
-            assertEquals(State.UNKNOWN, ModuleBluetooth.next(answer, State.PHONE, ModuleBluetooth.KEEP_MS))
-            assertEquals(State.UNKNOWN, ModuleBluetooth.next(answer, State.NONE, 0))
+            assertEquals(State.PHONE, ModuleBluetooth.next(answer, State.PHONE, ModuleBluetooth.KEEP_MS - 1, true))
+            assertEquals(State.UNKNOWN, ModuleBluetooth.next(answer, State.PHONE, ModuleBluetooth.KEEP_MS, true))
+            assertEquals(State.UNKNOWN, ModuleBluetooth.next(answer, State.NONE, 0, true))
+        }
+    }
+
+    @Test fun aGuessedModuleHasToAnswerOnce() {
+        for (answer in listOf(Answer.SILENT, Answer.REFUSED, Answer.BUSY)) {
+            assertEquals(State.NONE, ModuleBluetooth.next(answer, State.NONE, 0, certain = false))
+            assertEquals(State.PHONE, ModuleBluetooth.next(answer, State.PHONE, 0, certain = false))
         }
     }
 

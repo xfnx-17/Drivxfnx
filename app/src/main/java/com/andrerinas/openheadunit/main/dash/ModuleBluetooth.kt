@@ -20,24 +20,32 @@ object ModuleBluetooth {
     }
 
     /** How long the last clear answer stands in for an unclear one. */
-    const val KEEP_MS = 2 * 60_000L
+    const val KEEP_MS = 3 * 60_000L
+
+    /** [state], and when it stops counting because nothing confirmed it. */
+    private class Known(val state: State, val untilMs: Long = Long.MAX_VALUE)
 
     @Volatile
-    var state = State.NONE
-        private set
+    private var known = Known(State.NONE)
+    val state: State get() = known.let { if (SystemClock.elapsedRealtime() < it.untilMs) it.state else State.UNKNOWN }
     private var clearAtMs = 0L
     private var lastAnswer: ZbtPhoneLink.Answer? = null
 
-    /** The state after [answer], with [last] the state before it and [ageMs] since a clear answer. */
-    fun next(answer: ZbtPhoneLink.Answer, last: State, ageMs: Long): State = when (answer) {
-        ZbtPhoneLink.Answer.PHONE -> State.PHONE
-        ZbtPhoneLink.Answer.NO_PHONE -> State.NO_PHONE
-        else -> if (last != State.NONE && ageMs < KEEP_MS) last else State.UNKNOWN
+    /**
+     * The state after [answer], with [last] the state before it and [ageMs] since a clear answer.
+     * Where only the firmware hints at a module ([certain] false), it has to answer once to count.
+     */
+    fun next(answer: ZbtPhoneLink.Answer, last: State, ageMs: Long, certain: Boolean): State = when {
+        answer == ZbtPhoneLink.Answer.PHONE -> State.PHONE
+        answer == ZbtPhoneLink.Answer.NO_PHONE -> State.NO_PHONE
+        last == State.NONE && !certain -> State.NONE
+        last != State.NONE && ageMs < KEEP_MS -> last
+        else -> State.UNKNOWN
     }
 
     /** When to ask again. A silent daemon has another client, so it is left alone for longer. */
     fun askAgainMs(answer: ZbtPhoneLink.Answer?): Long = when (answer) {
-        ZbtPhoneLink.Answer.SILENT -> 5 * 60_000L
+        ZbtPhoneLink.Answer.SILENT -> 2 * 60_000L
         ZbtPhoneLink.Answer.REFUSED, null -> 60_000L
         else -> 30_000L
     }
@@ -45,12 +53,21 @@ object ModuleBluetooth {
     /** Asks the module, if this unit shows signs of one. Blocking: off the main thread. Returns the wait until the next ask. */
     @Synchronized
     fun poll(keepGoing: () -> Boolean): Long {
-        val evidence = ZbtDiscovery.snapshot().decision.evidence
-        val answer = if (evidence == null) null else ZbtPhoneLink.read(keepGoing = keepGoing)
+        val found = ZbtDiscovery.snapshot()
+        val evidence = found.decision.evidence
+        val certain = !found.decision.requiresIdentity
+        // The route discovery already found that what listens there is not this daemon.
+        val rejected = !certain && found.reachable == false
+        // A module that is still being asked is not a module that is off.
+        if (evidence != null && certain && state == State.NONE) known = Known(State.UNKNOWN)
+        val answer = if (evidence == null || rejected) null else ZbtPhoneLink.read(keepGoing = keepGoing)
         if (!keepGoing()) return 0L
         val now = SystemClock.elapsedRealtime()
-        state = if (answer == null) State.NONE else next(answer, state, now - clearAtMs)
-        if (answer == ZbtPhoneLink.Answer.PHONE || answer == ZbtPhoneLink.Answer.NO_PHONE) clearAtMs = now
+        val clear = answer == ZbtPhoneLink.Answer.PHONE || answer == ZbtPhoneLink.Answer.NO_PHONE
+        if (clear) clearAtMs = now
+        val next = if (answer == null) State.NONE else next(answer, state, now - clearAtMs, certain)
+        val kept = !clear && (next == State.PHONE || next == State.NO_PHONE)
+        known = if (kept) Known(next, clearAtMs + KEEP_MS) else Known(next)
         if (answer != lastAnswer) {
             lastAnswer = answer
             AppLog.i("Bluetooth icon: vendor module ($evidence) answered $answer, state $state")

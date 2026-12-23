@@ -101,6 +101,13 @@ class ZbtPhoneLinkTest {
         }
     }
 
+    @Test fun `a phone connected only for calls counts`() {
+        val handsFree = ZbtFraming.encodeFrame(
+            ZbtMessages.varintField(1, ZbtMessages.HFP_LINK_INFO) + ZbtMessages.varintField(2, 1), ZbtMessages.HFP_LINK_INFO)
+        assertEquals(ZbtPhoneLink.Answer.PHONE, ZbtPhoneLink.read(socketFactory = { Daemon(greeting + gone + handsFree) }))
+        assertEquals(ZbtPhoneLink.Answer.NO_PHONE, ZbtPhoneLink.read(socketFactory = { Daemon(greeting + gone) }))
+    }
+
     @Test fun `a greeting without link state is followed by one read-only question`() {
         val daemon = Daemon(greeting, reply = connected)
         assertEquals(ZbtPhoneLink.Answer.PHONE, ZbtPhoneLink.read(socketFactory = { daemon }))
@@ -132,6 +139,8 @@ class ZbtPhoneLinkTest {
             val noSocket = { error("a second client") }
             assertEquals(ZbtPhoneLink.Answer.BUSY, ZbtPhoneLink.read(socketFactory = noSocket))
             claim.setLive(true)
+            ZbtPhoneLink.onCarrierReport(null)
+            assertEquals(ZbtPhoneLink.Answer.BUSY, ZbtPhoneLink.read(socketFactory = noSocket))
             ZbtPhoneLink.onCarrierReport(true)
             assertEquals(ZbtPhoneLink.Answer.PHONE, ZbtPhoneLink.read(socketFactory = noSocket))
             ZbtPhoneLink.onCarrierReport(false)

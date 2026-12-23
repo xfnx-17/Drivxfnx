@@ -9,7 +9,7 @@ import java.net.Socket
  *
  * Read-only. It never sends RequestInit or RequestReconn, which act on the module: it reads the
  * link state the daemon sends to every new client, and only if that does not come asks for it once
- * with LinkInfoRequest. The daemon serves one client at a time, so the socket is closed as soon as
+ * with LinkInfoRequest. A phone counts when it is linked or connected for calls. The daemon serves one client at a time, so the socket is closed as soon as
  * the answer is in. It registers as a diagnostic observer, so a Native AA carrier or the route
  * discovery takes the slot back at once, and it leaves the route caches alone.
  */
@@ -27,18 +27,19 @@ object ZbtPhoneLink {
 
     private const val BUDGET_MS = 6_000L
     private const val MAX_FRAMES = 32
+    /** After "no phone linked", how long the hands-free report that normally follows may take. */
+    private const val HANDS_FREE_WAIT_MS = 500
 
-    /** What the Native AA carrier last heard on its own connection, which this must not open beside. */
+    /** What the Native AA carrier heard on its open connection, null until it has; beside that one this must not open another. */
     @Volatile
     private var carrierReport: Boolean? = null
 
-    fun onCarrierReport(phoneConnected: Boolean) {
+    fun onCarrierReport(phoneConnected: Boolean?) {
         carrierReport = phoneConnected
     }
 
     /** Blocking, up to [BUDGET_MS] and a socket timeout: call it off the main thread. */
     fun read(
-        port: Int = ZbtByteChannel.PORT,
         keepGoing: () -> Boolean = { true },
         socketFactory: () -> Socket = { Socket() },
     ): Answer {
@@ -52,15 +53,18 @@ object ZbtPhoneLink {
             null -> Answer.BUSY
         }
         try {
-            var phone: Boolean? = null
+            var linked: Boolean? = null
+            var handsFree: Boolean? = null
+            val socket = socketFactory()
             val channel = ZbtByteChannel.open(
-                port = port,
                 onControlFrame = { msgId, body ->
-                    ZbtAttemptPolicy.readPresence(msgId, ZbtMessages.parse(body))?.let { phone = it.connected }
+                    val fields = ZbtMessages.parse(body)
+                    if (msgId == ZbtMessages.HFP_LINK_INFO) fields?.int(2)?.let { handsFree = it == 1 }
+                    else ZbtAttemptPolicy.readPresence(msgId, fields)?.let { linked = it.connected }
                 },
                 bufferRfcommData = false,
                 opening = opening,
-                socketFactory = socketFactory,
+                socketFactory = { socket },
                 initialize = false,
             )
             try {
@@ -68,7 +72,11 @@ object ZbtPhoneLink {
                 var asked = false
                 repeat(MAX_FRAMES) {
                     val pump = channel.pumpOnce(deadline) { !opening.wasCancelled() }
-                    phone?.let { return if (it) Answer.PHONE else Answer.NO_PHONE }
+                    if (linked == true || handsFree == true) return Answer.PHONE
+                    if (linked == false) {
+                        if (handsFree == false || pump != ZbtByteChannel.Pump.FRAME) return Answer.NO_PHONE
+                        socket.soTimeout = HANDS_FREE_WAIT_MS
+                    }
                     if (opening.wasCancelled()) return Answer.BUSY
                     when (pump) {
                         ZbtByteChannel.Pump.FRAME -> Unit

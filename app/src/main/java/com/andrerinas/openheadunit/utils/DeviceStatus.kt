@@ -42,8 +42,18 @@ object DeviceStatus {
         @Suppress("DEPRECATION")
         val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .filter { it.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
-            .map { BluetoothAppPolicy.App(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+            .map { BluetoothAppPolicy.App(it.activityInfo.packageName, it.loadLabel(pm).toString(), it.activityInfo.name) }
         return BluetoothAppPolicy.pick(apps)
+    }
+
+    /** Opens [app]'s own screen. False (and logged) if it will not start. */
+    fun openApp(context: Context, app: BluetoothAppPolicy.App): Boolean = try {
+        context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .setClassName(app.packageName, app.activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: Exception) {
+        AppLog.w("DeviceStatus: cannot open ${app.packageName}/${app.activity}: ${e.message}")
+        false
     }
 
     /** Opens a system settings screen. False (and logged) if this unit doesn't have it. */

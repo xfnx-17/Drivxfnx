@@ -27,6 +27,11 @@ class BluetoothAppPolicyTest {
         assertEquals(bt, BluetoothAppPolicy.pick(listOf(music, bt)))
     }
 
+    @Test fun theScreenThatMatchedIsKept() {
+        val suite = listOf(App("com.maker.suite", "Radio", "RadioActivity"), App("com.maker.suite", "Bluetooth", "PhoneActivity"))
+        assertEquals("PhoneActivity", BluetoothAppPolicy.pick(suite)?.activity)
+    }
+
     @Test fun androidsOwnScreensAndLookalikesDoNotCount() {
         assertNull(BluetoothAppPolicy.pick(listOf(radio, App("com.android.settings", "Bluetooth"), App("com.btv.player", "Subtitles"))))
         assertNull(BluetoothAppPolicy.pick(emptyList()))

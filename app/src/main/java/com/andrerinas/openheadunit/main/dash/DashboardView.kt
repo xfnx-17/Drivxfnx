@@ -23,7 +23,6 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
 import com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
-import com.andrerinas.openheadunit.main.AppDrawerFragment
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.BluetoothHelper
 import kotlinx.coroutines.CoroutineScope
@@ -481,7 +480,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         wifiOn = DeviceStatus.wifiEnabled(context),
         bt = DashStatusPolicy.bluetooth(
             androidOn = DeviceStatus.bluetoothEnabled() == true,
-            androidPhone = try { BluetoothHelper.phoneLinkState(context) == true } catch (e: Exception) { false },
+            androidPhone = BluetoothHelper.phoneLinkState() == true,
             module = ModuleBluetooth.state,
         ),
         netOn = try { LyricsNetworks.pick(context) != null } catch (e: Exception) { false },
@@ -516,7 +515,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** Hotspot & tethering page: not a public action, so the classic component, else wireless settings. */
     private fun openSettingsPage(action: String) {
-        if (action == android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) { openBluetooth(); return }
+        if (action == android.provider.Settings.ACTION_BLUETOOTH_SETTINGS && ModuleBluetooth.state != ModuleBluetooth.State.NONE) { openBluetooth(); return }
         if (action != TETHER_SETTINGS) { DeviceStatus.openSettings(context, action); return }
         val tether = android.content.Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -534,8 +533,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     null
                 }
             }
-            AppLog.i("Bluetooth icon: long-press opens ${app?.let { "${it.label} (${it.packageName})" } ?: "Android's Bluetooth settings, no maker app found"}")
-            if (app == null || !AppDrawerFragment.launchPackage(context, app.packageName)) {
+            AppLog.i("Bluetooth icon: long-press opens ${app?.let { "${it.label} (${it.packageName}/${it.activity})" } ?: "Android's Bluetooth settings, no maker app found"}")
+            if (app == null || !DeviceStatus.openApp(context, app)) {
                 DeviceStatus.openSettings(context, android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
             }
         }
