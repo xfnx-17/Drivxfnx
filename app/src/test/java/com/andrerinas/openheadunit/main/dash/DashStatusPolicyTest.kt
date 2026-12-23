@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.main.dash
 
 import com.andrerinas.openheadunit.main.dash.DashStatusPolicy.Look
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,6 +39,17 @@ class DashStatusPolicyTest {
 
     @Test fun bluetoothCrossedOutOnlyWhenNothingIsOn() {
         assertEquals(Look.OFF, bt(false, false, ModuleBluetooth.State.NONE).look)
+    }
+
+    /** Quick settings keeps Android's switch unless the module answered and Android holds no phone. */
+    @Test fun quickSettingsIsAboutTheCarsModuleOnlyWhenItAnswered() {
+        for (androidOn in listOf(true, false)) {
+            assertTrue(bt(androidOn, false, ModuleBluetooth.State.PHONE).car)
+            assertTrue(bt(androidOn, false, ModuleBluetooth.State.NO_PHONE).car)
+            assertFalse(bt(androidOn, false, ModuleBluetooth.State.UNKNOWN).car)
+            assertFalse(bt(androidOn, false, ModuleBluetooth.State.NONE).car)
+        }
+        for (module in ModuleBluetooth.State.values()) assertFalse(bt(true, true, module).car)
     }
 
     @Test fun touchTargetIsAtLeast64PxAnd48Dp() {

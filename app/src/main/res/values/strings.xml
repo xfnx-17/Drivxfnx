@@ -2314,6 +2314,9 @@
     <string name="dash_qs_brightness_allow">Tap to allow Drivxfnx to change brightness</string>
     <string name="dash_qs_more">More settings</string>
     <string name="dash_qs_on">On</string>
+    <string name="dash_qs_android_bluetooth">Android Bluetooth</string>
+    <string name="dash_qs_bt_phone">Phone connected</string>
+    <string name="dash_qs_bt_no_phone">On, no phone</string>
     <string name="dash_qs_off">Off</string>
     <string name="dash_qs_unavailable">Not available</string>
     <string name="dash_qs_hint">Swipe left or tap outside to close</string>

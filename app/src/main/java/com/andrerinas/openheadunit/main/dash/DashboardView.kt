@@ -107,7 +107,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val forecastViews = ArrayList<View>()
     private var placeView: View? = null
 
-    private val sheet = QuickSheet(context, p, m, backdrop, ::showHome) { hooks.onMoreQuickSettings() }
+    private val sheet = QuickSheet(context, p, m, backdrop, ::showHome, { shownBt }, ::openBluetooth) { hooks.onMoreQuickSettings() }
     /** What makes room for the backdrop while the sheet is open, and what had the focus then. */
     private val homeParts = ArrayList<View>()
     private var focusBefore: View? = null
@@ -474,12 +474,13 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private var shownBt: DashStatusPolicy.Bluetooth? = null
 
     /** Radio states for the status pill and the Android Auto bar, read off the main thread. */
-    private class Radios(val wifiOn: Boolean, val bt: DashStatusPolicy.Bluetooth, val netOn: Boolean, val locOn: Boolean, val wifiJoined: Boolean)
+    private class Radios(val wifiOn: Boolean, val androidBt: Boolean?, val bt: DashStatusPolicy.Bluetooth, val netOn: Boolean, val locOn: Boolean, val wifiJoined: Boolean)
 
-    private fun readRadios(): Radios = Radios(
+    private fun readRadios(androidBt: Boolean? = DeviceStatus.bluetoothEnabled()): Radios = Radios(
         wifiOn = DeviceStatus.wifiEnabled(context),
+        androidBt = androidBt,
         bt = DashStatusPolicy.bluetooth(
-            androidOn = DeviceStatus.bluetoothEnabled() == true,
+            androidOn = androidBt == true,
             androidPhone = BluetoothHelper.phoneLinkState() == true,
             module = ModuleBluetooth.state,
         ),
@@ -508,6 +509,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             shownBt = r.bt
             AppLog.i("Bluetooth icon: ${r.bt.look}, decided by ${r.bt.source}")
         }
+        if (sheet.isOpen) sheet.refreshBluetooth(r.androidBt)
         show("net", DashStatusPolicy.onOff(r.netOn), R.drawable.ic_dash_sensors, R.drawable.ic_dash_sensors)
         show("loc", DashStatusPolicy.onOff(r.locOn), R.drawable.ic_dash_near_me_fill, R.drawable.ic_dash_location_off)
         statusPill.contentDescription = context.getString(R.string.dash_qs_title)

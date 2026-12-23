@@ -37,6 +37,8 @@ import com.andrerinas.openheadunit.utils.Settings
  *
  * Android 10+ lets no normal app switch Wi-Fi, and Android 13+ none switch Bluetooth: those
  * rows then open the system panel or settings instead, and say so.
+ *
+ * Where the car's own module holds the phone, the Bluetooth row shows that and opens the car's app.
  */
 @SuppressLint("ViewConstructor")
 class QuickSheet(
@@ -46,6 +48,10 @@ class QuickSheet(
     private val backdrop: BackdropView,
     /** Home fades out behind the sheet (false) and back in (true). */
     private val showHome: (Boolean) -> Unit,
+    /** The Bluetooth icon as Home draws it now. */
+    private val bluetooth: () -> DashStatusPolicy.Bluetooth?,
+    /** Opens the car's own Bluetooth app. */
+    private val onCarBluetooth: () -> Unit,
     private val onMore: () -> Unit,
 ) : FrameLayout(context) {
 
@@ -57,9 +63,16 @@ class QuickSheet(
     private val night = Row(R.drawable.ic_dash_bedtime_fill, p.indigo, R.string.dash_qs_night)
     private val wifi = Row(R.drawable.ic_sym_wifi_fill, p.blue, R.string.dash_qs_wifi)
     private val bt = Row(R.drawable.ic_dash_bluetooth_fill, p.blue, R.string.dash_qs_bluetooth)
+    /** Android's own radio, shown while the Bluetooth row is about the car's module. */
+    private val androidBt = Row(R.drawable.ic_dash_bluetooth_fill, p.gray, R.string.dash_qs_android_bluetooth)
+    private val androidBtGlass: View
     private val pause = Row(R.drawable.ic_dash_pause_fill, p.gray, R.string.dash_qs_pause_wireless)
     private val brightValue = TextView(context)
     private val slider = Slider(context)
+    private val carBrightness = CarBrightness(onChange = ::onCarBrightness)
+    /** Whether the slider's drag began on the car's night level; null when it began on Android's. */
+    private var dragNight: Boolean? = null
+    private var closing = false
     private val brightHint = TextView(context)
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downX = 0f
@@ -105,11 +118,15 @@ class QuickSheet(
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val scroll = android.widget.ScrollView(context).apply { isVerticalScrollBarEnabled = false; addView(list) }
         panel.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        for (r in listOf(night, wifi, bt, pause)) list.addView(onGlass(r.view, m.radiusWidget), rowParams())
+        for (r in listOf(night, wifi, bt)) list.addView(onGlass(r.view, m.radiusWidget), rowParams())
+        androidBtGlass = onGlass(androidBt.view, m.radiusWidget)
+        list.addView(androidBtGlass, rowParams())
+        list.addView(onGlass(pause.view, m.radiusWidget), rowParams())
         pause.view.setOnClickListener { WirelessPause.set(context, !WirelessPause.isPaused(context)); refresh() }
         night.view.setOnClickListener { toggleNight() }
         wifi.view.setOnClickListener { toggleWifi() }
-        bt.view.setOnClickListener { toggleBluetooth() }
+        bt.view.setOnClickListener { if (bluetooth()?.car == true) onCarBluetooth() else toggleBluetooth() }
+        androidBt.view.setOnClickListener { toggleBluetooth() }
         list.addView(onGlass(buildBrightness(), m.radiusWidget), rowParams())
         list.addView(onGlass(buildMore(), m.radiusWidget), rowParams())
 
@@ -120,6 +137,8 @@ class QuickSheet(
     // ---------------------------------------------------------------- open / close
 
     fun open() {
+        closing = false
+        carBrightness.start()
         refresh()
         showHome(false)
         // Opened again while still closing: go on from where it is.
@@ -143,11 +162,20 @@ class QuickSheet(
 
     fun close() {
         if (visibility != VISIBLE) return
+        // The slider can still be touched while the sheet fades.
+        closing = true
+        slider.dragging = false
+        carBrightness.stop()
         showHome(true)
         if (!DashStyle.animationsEnabled(context)) { visibility = GONE; return }
         animate().alpha(0f).setStartDelay(0).setInterpolator(DashStyle.ease()).setDuration(DashStyle.LEAVE_MS).withEndAction { visibility = GONE }.start()
         // After a swipe it is already further left: never back towards the finger.
         panel.animate().translationX(minOf(panel.translationX, 0f) - dp(AWAY_DP)).setStartDelay(0).setInterpolator(DashStyle.ease()).setDuration(DashStyle.LEAVE_MS).start()
+    }
+
+    override fun onDetachedFromWindow() {
+        carBrightness.stop()
+        super.onDetachedFromWindow()
     }
 
     val isOpen get() = visibility == VISIBLE
@@ -191,20 +219,49 @@ class QuickSheet(
         val paused = WirelessPause.isPaused(context)
         pause.set(paused, context.getString(if (paused) R.string.dash_aa_paused_sub else R.string.dash_qs_off))
 
-        val btState = DeviceStatus.bluetoothEnabled()
-        val btOn = btState == true
-        bt.set(btOn, context.getString(when {
-            btState == null -> R.string.dash_qs_unavailable
-            btOn -> R.string.dash_qs_on
-            else -> R.string.dash_qs_off
-        }))
+        refreshBluetooth(DeviceStatus.bluetoothEnabled())
 
-        val canWrite = AppPermissions.isWriteSettingsGranted(context)
+        showBrightness()
+    }
+
+    private fun onCarBrightness() {
+        // The headlights came on or went off: the finger was setting the other level.
+        if (carBrightness.state?.night != dragNight) slider.dragging = false
+        showBrightness()
+    }
+
+    /** The car's own level where it has one, else Android's. */
+    private fun showBrightness() {
+        if (slider.dragging) return
+        val car = carBrightness.state
+        val canWrite = canSetBrightness()
         val level = try { SystemSettings.System.getInt(context.contentResolver, SystemSettings.System.SCREEN_BRIGHTNESS) } catch (_: Exception) { 128 }
-        slider.fraction = (level / 255f).coerceIn(0f, 1f)
+        slider.fraction = if (car != null) car.level / CarBrightness.MAX.toFloat() else level / 255f
         brightValue.text = "${Math.round(slider.fraction * 100)}%"
-        brightHint.visibility = if (canWrite) GONE else VISIBLE
-        slider.alpha = if (canWrite) 1f else 0.5f
+        brightHint.visibility = if (canWrite || carBrightness.waiting) GONE else VISIBLE
+        slider.alpha = if (canWrite && !carBrightness.waiting) 1f else 0.5f
+    }
+
+    /**
+     * Also called every second while the sheet is open, so a row never says one thing and does another.
+     * [state] is Android's own radio, null without one.
+     */
+    fun refreshBluetooth(state: Boolean?) {
+        val shown = bluetooth()
+        val car = shown?.car == true
+        bt.showSwitch(!car)
+        val android = context.getString(when (state) {
+            null -> R.string.dash_qs_unavailable
+            true -> R.string.dash_qs_on
+            false -> R.string.dash_qs_off
+        })
+        bt.set(state == true, when {
+            !car -> android
+            shown?.look == DashStatusPolicy.Look.CONNECTED -> context.getString(R.string.dash_qs_bt_phone)
+            else -> context.getString(R.string.dash_qs_bt_no_phone)
+        })
+        androidBtGlass.visibility = if (car && state != null) VISIBLE else GONE
+        androidBt.set(state == true, android)
     }
 
     /** On = always dark; off = back to the mode used before (Auto by default). */
@@ -249,7 +306,10 @@ class QuickSheet(
         postDelayed({ refresh() }, 1200)
     }
 
+    private fun canSetBrightness() = carBrightness.state != null || AppPermissions.isWriteSettingsGranted(context)
+
     private fun setBrightness(f: Float) {
+        if (carBrightness.state != null) { carBrightness.set(Math.round(f * CarBrightness.MAX)); return }
         if (!AppPermissions.isWriteSettingsGranted(context)) return
         try {
             val cr = context.contentResolver
@@ -269,6 +329,7 @@ class QuickSheet(
         private val sub = TextView(context)
         private val track = FrameLayout(context)
         private val knob = View(context)
+        private var shown: Pair<Boolean, String>? = null
 
         init {
             view.orientation = LinearLayout.HORIZONTAL
@@ -290,7 +351,12 @@ class QuickSheet(
             view.addView(track, LinearLayout.LayoutParams(dp(51), dp(31)))
         }
 
+        /** Without it the row is a plain button. */
+        fun showSwitch(show: Boolean) { track.visibility = if (show) VISIBLE else GONE }
+
         fun set(on: Boolean, subText: String) {
+            if (shown == on to subText) return
+            shown = on to subText
             sub.text = subText
             view.contentDescription = "${(view.getChildAt(1) as LinearLayout).getChildAt(0).let { (it as TextView).text }}: $subText"
             track.background = DashStyle.pill(context, if (on) p.accent else p.toggleOff)
@@ -370,14 +436,22 @@ class QuickSheet(
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(e: MotionEvent): Boolean {
-            if (!AppPermissions.isWriteSettingsGranted(context)) {
+            if (closing || carBrightness.waiting) return true
+            if (!canSetBrightness()) {
                 if (e.actionMasked == MotionEvent.ACTION_UP) askWriteSettings()
                 return true
             }
             val knob = dp(14).toFloat()
-            fraction = (e.x - knob) / (width - 2 * knob)
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+                dragging = true
+                dragNight = carBrightness.state?.night
+            }
+            if (!dragging) return true
+            val at = (e.x - knob) / (width - 2 * knob)
+            // The car has whole steps only.
+            fraction = if (carBrightness.state != null) Math.round(at * CarBrightness.MAX) / CarBrightness.MAX.toFloat() else at
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { dragging = true; parent.requestDisallowInterceptTouchEvent(true); onChange?.invoke(fraction, false) }
+                MotionEvent.ACTION_DOWN -> { parent.requestDisallowInterceptTouchEvent(true); onChange?.invoke(fraction, false) }
                 MotionEvent.ACTION_MOVE -> onChange?.invoke(fraction, false)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { dragging = false; onChange?.invoke(fraction, true) }
             }
