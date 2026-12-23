@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
@@ -34,6 +35,16 @@ object DeviceStatus {
             cm?.allNetworks?.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true } == true
         else cm?.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true
     } catch (e: Exception) { false }
+
+    /** The head unit maker's own Bluetooth app, or null. Lists the installed apps: off the main thread. */
+    fun makerBluetoothApp(context: Context): BluetoothAppPolicy.App? {
+        val pm = context.packageManager
+        @Suppress("DEPRECATION")
+        val apps = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .filter { it.activityInfo.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+            .map { BluetoothAppPolicy.App(it.activityInfo.packageName, it.loadLabel(pm).toString()) }
+        return BluetoothAppPolicy.pick(apps)
+    }
 
     /** Opens a system settings screen. False (and logged) if this unit doesn't have it. */
     fun openSettings(context: Context, action: String): Boolean = try {

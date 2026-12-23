@@ -18,6 +18,28 @@ class DashStatusPolicyTest {
         assertEquals(Look.PAUSED, DashStatusPolicy.wifi(enabled = false, joined = false, paused = true))
     }
 
+    private fun bt(androidOn: Boolean, androidPhone: Boolean, module: ModuleBluetooth.State) =
+        DashStatusPolicy.bluetooth(androidOn, androidPhone, module)
+
+    @Test fun bluetoothPhoneFromEitherSource() {
+        for (module in ModuleBluetooth.State.values()) assertEquals(Look.CONNECTED, bt(true, true, module).look)
+        // The car this was reported on: Android's Bluetooth is off and the module holds the phone.
+        val car = bt(false, false, ModuleBluetooth.State.PHONE)
+        assertEquals(Look.CONNECTED, car.look)
+        assertTrue(car.source.contains("vendor module"))
+        assertTrue(bt(true, true, ModuleBluetooth.State.NONE).source.contains("Android"))
+    }
+
+    @Test fun bluetoothOnWithoutAPhone() {
+        assertEquals(Look.ON, bt(true, false, ModuleBluetooth.State.NONE).look)
+        assertEquals(Look.ON, bt(false, false, ModuleBluetooth.State.NO_PHONE).look)
+        assertEquals(Look.ON, bt(false, false, ModuleBluetooth.State.UNKNOWN).look)
+    }
+
+    @Test fun bluetoothCrossedOutOnlyWhenNothingIsOn() {
+        assertEquals(Look.OFF, bt(false, false, ModuleBluetooth.State.NONE).look)
+    }
+
     @Test fun touchTargetIsAtLeast64PxAnd48Dp() {
         assertEquals(64, DashStatusPolicy.touchTargetPx(1f))
         assertEquals(96, DashStatusPolicy.touchTargetPx(2f))

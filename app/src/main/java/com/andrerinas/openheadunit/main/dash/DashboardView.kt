@@ -23,7 +23,9 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
 import com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
+import com.andrerinas.openheadunit.main.AppDrawerFragment
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.BluetoothHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -470,12 +472,18 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         post { fitBand() }
     }
 
+    private var shownBt: DashStatusPolicy.Bluetooth? = null
+
     /** Radio states for the status pill and the Android Auto bar, read off the main thread. */
-    private class Radios(val wifiOn: Boolean, val btOn: Boolean, val netOn: Boolean, val locOn: Boolean, val wifiJoined: Boolean)
+    private class Radios(val wifiOn: Boolean, val bt: DashStatusPolicy.Bluetooth, val netOn: Boolean, val locOn: Boolean, val wifiJoined: Boolean)
 
     private fun readRadios(): Radios = Radios(
         wifiOn = DeviceStatus.wifiEnabled(context),
-        btOn = DeviceStatus.bluetoothEnabled() == true,
+        bt = DashStatusPolicy.bluetooth(
+            androidOn = DeviceStatus.bluetoothEnabled() == true,
+            androidPhone = try { BluetoothHelper.phoneLinkState(context) == true } catch (e: Exception) { false },
+            module = ModuleBluetooth.state,
+        ),
         netOn = try { LyricsNetworks.pick(context) != null } catch (e: Exception) { false },
         locOn = try {
             val lm = context.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
@@ -490,12 +498,17 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 DashStatusPolicy.Look.OFF -> offRes to p.label3
                 DashStatusPolicy.Look.ON -> onRes to p.glassLabel2
                 DashStatusPolicy.Look.JOINED -> joinedRes to p.label
+                DashStatusPolicy.Look.CONNECTED -> joinedRes to p.accent
                 DashStatusPolicy.Look.PAUSED -> onRes to p.accent
             }
             statusIcons[key]?.setImageDrawable(tinted(res, color))
         }
         show("wifi", DashStatusPolicy.wifi(r.wifiOn, r.wifiJoined, paused), R.drawable.ic_sym_wifi, R.drawable.ic_dash_wifi_off, R.drawable.ic_sym_wifi_fill)
-        show("bt", DashStatusPolicy.onOff(r.btOn), R.drawable.ic_dash_bluetooth, R.drawable.ic_dash_bluetooth_disabled)
+        show("bt", r.bt.look, R.drawable.ic_dash_bluetooth, R.drawable.ic_dash_bluetooth_disabled, R.drawable.ic_dash_bluetooth_fill)
+        if (r.bt != shownBt) {
+            shownBt = r.bt
+            AppLog.i("Bluetooth icon: ${r.bt.look}, decided by ${r.bt.source}")
+        }
         show("net", DashStatusPolicy.onOff(r.netOn), R.drawable.ic_dash_sensors, R.drawable.ic_dash_sensors)
         show("loc", DashStatusPolicy.onOff(r.locOn), R.drawable.ic_dash_near_me_fill, R.drawable.ic_dash_location_off)
         statusPill.contentDescription = context.getString(R.string.dash_qs_title)
@@ -503,11 +516,28 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** Hotspot & tethering page: not a public action, so the classic component, else wireless settings. */
     private fun openSettingsPage(action: String) {
+        if (action == android.provider.Settings.ACTION_BLUETOOTH_SETTINGS) { openBluetooth(); return }
         if (action != TETHER_SETTINGS) { DeviceStatus.openSettings(context, action); return }
         val tether = android.content.Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         try { context.startActivity(tether) } catch (e: Exception) {
             DeviceStatus.openSettings(context, android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+        }
+    }
+
+    /** The maker's own Bluetooth app, which holds the phone on units with a separate module, else Android's settings. */
+    private fun openBluetooth() {
+        scope?.launch {
+            val app = withContext(Dispatchers.IO) {
+                try { DeviceStatus.makerBluetoothApp(context) } catch (e: Exception) {
+                    AppLog.w("Bluetooth icon: cannot list apps: ${e.message}")
+                    null
+                }
+            }
+            AppLog.i("Bluetooth icon: long-press opens ${app?.let { "${it.label} (${it.packageName})" } ?: "Android's Bluetooth settings, no maker app found"}")
+            if (app == null || !AppDrawerFragment.launchPackage(context, app.packageName)) {
+                DeviceStatus.openSettings(context, android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
+            }
         }
     }
 
@@ -655,6 +685,13 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             while (isActive) {
                 nowPlaying.tick()
                 delay(100)
+            }
+        }
+        s.launch {
+            while (isActive) {
+                // The vendor daemon serves one client: ask only while someone can see the icon.
+                if (windowVisibility != VISIBLE) { delay(1_000); continue }
+                delay(withContext(Dispatchers.IO) { ModuleBluetooth.poll { s.isActive } })
             }
         }
         s.launch {

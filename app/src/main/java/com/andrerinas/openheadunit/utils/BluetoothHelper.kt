@@ -142,6 +142,13 @@ object BluetoothHelper {
     fun gatewayHandsFreeLinkState(context: Context): Boolean? =
         profileLinkState(context, intArrayOf(BluetoothProfile.HEADSET), "gateway hands-free")
 
+    /**
+     * Drivxfnx: whether a phone is connected to this unit's own Bluetooth for calls or music; null
+     * when the adapter will not say. Only the roles a head unit plays, so a headset does not count.
+     */
+    fun phoneLinkState(context: Context): Boolean? =
+        profileLinkState(context, intArrayOf(PROFILE_HEADSET_CLIENT, PROFILE_A2DP_SINK), "phone")
+
     private fun profileLinkState(context: Context, roles: IntArray, what: String): Boolean? {
         val resolved = try {
             getBluetoothAdapter(context)

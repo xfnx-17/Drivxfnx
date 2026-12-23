@@ -480,6 +480,7 @@ class ZbtAaCarrier(
         val previous = reportedPresence
         observed.presence = read
         reportedPresence = read
+        ZbtPhoneLink.onCarrierReport(read.connected) // Drivxfnx: for the dashboard's Bluetooth icon
         // is_connect is field 3 in both LinkInfo variants. A missing field or the
         // separate HFP scalar is not evidence that this RFCOMM link disconnected.
         // Permit a fresh wake only after the daemon explicitly reports is_connect=0.
