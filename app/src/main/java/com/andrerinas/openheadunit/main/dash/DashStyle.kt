@@ -102,6 +102,9 @@ object DashStyle {
 
     /** How Home, quick settings and All apps change places (res/anim/dash_open and dash_close say the same). */
     const val OPEN_MS = 300L
+    /** The song card giving way to an app, and taking its room back. */
+    const val SPLIT_MS = 700L
+    const val UNSPLIT_MS = 600L
     const val CLOSE_MS = 220L
     const val AWAY_SCALE = 0.96f
     /** What leaves is gone this soon, and what comes waits this long, so their texts do not mix. */

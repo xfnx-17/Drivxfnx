@@ -79,6 +79,8 @@
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="s" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Drivxfnx: moves an open app into the window on the home screen. Normal permission, no prompt. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Lights the screen while a Native AA phone joins (JoinScreenWake): newer Android only lets
          ACQUIRE_CAUSES_WAKEUP turn it on for an app that holds this. -->

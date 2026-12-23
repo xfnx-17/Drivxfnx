@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An app's window appears in its frame on the home screen (AppWindow). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@android:interpolator/decelerate_quad">
+    <alpha android:duration="240" android:fromAlpha="0" android:toAlpha="1" />
+</set>

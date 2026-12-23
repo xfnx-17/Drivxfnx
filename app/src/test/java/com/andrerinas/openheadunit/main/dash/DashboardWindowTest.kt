@@ -1,0 +1,211 @@
+package com.andrerinas.openheadunit.main.dash
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
+import java.io.File
+import java.time.Duration
+
+/** The split view of the home screen: song card left, app window right. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = App::class, qualifiers = "w1280dp-h720dp-land-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DashboardWindowTest {
+
+    private class FakeHooks : DashboardView.Hooks {
+        val log = ArrayList<String>()
+        var bounds = Rect()
+        var windows = true
+        override fun onUsb() = Unit
+        override fun onWifi() = Unit
+        override fun onOpenProjection() { log += "projection" }
+        override fun onSettings() { log += "settings" }
+        override fun onAllApps() = Unit
+        override fun onAddFavorite() = Unit
+        override fun onFavorite(slot: Int) { log += "full:$slot" }
+        override fun canWindow() = windows
+        override fun onOpenWindow(packageName: String, bounds: Rect): Boolean { log += "open:$packageName"; this.bounds = bounds; return true }
+        override fun onWindowFullScreen() { log += "fill" }
+        override fun onWindowClose() { log += "close" }
+        override fun onFavoriteLongPress(slot: Int, anchor: View) = true
+        override fun onFavoriteRemove(slot: Int) = Unit
+        override fun onFavoriteMove(fromSlot: Int, toSlot: Int) = Unit
+        override fun onMoreQuickSettings() = Unit
+    }
+
+    private val hooks = FakeHooks()
+    private val activity = Robolectric.buildActivity(android.app.Activity::class.java)
+        .also { it.get().setTheme(R.style.AppTheme) }.setup().get()
+    private val apps = listOf(
+        DashboardView.RailApp(0, "Maps", null, "maps"),
+        DashboardView.RailApp(1, "YouTube", null, "youtube"),
+        DashboardView.RailApp(2, "Shortcut", null),
+    )
+    private val home = DashboardView(activity, night = true, hooks = hooks).also {
+        activity.setContentView(it, FrameLayout.LayoutParams(-1, -1))
+        it.setFavorites(apps, hasFreeSlot = true)
+        settle()
+    }
+
+    private fun settle() = repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100)) }
+
+    private fun views(root: View = home): List<View> =
+        listOf(root) + if (root is ViewGroup) (0 until root.childCount).flatMap { views(root.getChildAt(it)) } else emptyList()
+
+    private fun tap(description: String) {
+        views().first { it.contentDescription == description && it.hasOnClickListeners() && it.isShown }.performClick()
+        settle()
+    }
+
+    private val card get() = views().first { it is NowPlayingCard }
+
+    private fun picture(name: String) {
+        val root = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        root.draw(Canvas(bitmap))
+        File("build/dash-pictures").apply { mkdirs() }.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun `an app opens beside the song card, and apps change places in the same frame`() {
+        val full = card.width
+        picture("home")
+        tap("Maps")
+        assertEquals(listOf("open:maps"), hooks.log)
+        assertTrue("card ${card.width} of $full", card.width in 300 until full / 2)
+        val first = Rect(hooks.bounds)
+        val cardAt = IntArray(2).also { card.getLocationOnScreen(it) }
+        assertTrue("$first right of the card", first.left > cardAt[0] + card.width)
+        assertTrue("$first on screen", first.right <= activity.window.decorView.width && first.bottom <= activity.window.decorView.height)
+        assertTrue("$first big enough", first.width() > 500 && first.height() > 300)
+        picture("split")
+
+        tap("YouTube")
+        assertEquals("open:youtube", hooks.log.last())
+        assertEquals(first, hooks.bounds)
+    }
+
+    @Test
+    fun `the glass stays on screen while the card changes size`() {
+        // As on the head unit, where the maker switched them off.
+        android.provider.Settings.Global.putFloat(activity.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        fun frames(name: String, start: () -> Unit) {
+            val glass = card.parent as GlassHost
+            val before = glass.shownWidth
+            start()
+            val widths = ArrayList<Int>()
+            repeat(60) {
+                shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16))
+                widths += glass.shownWidth
+                assertEquals(1f, glass.alpha)
+                if (it % 6 == 2) picture("$name-$it")
+            }
+            val steps = listOf(before) + widths
+            assertTrue("$name moves in steps: $steps", steps.zipWithNext { a, b -> Math.abs(a - b) }.max()!! < 200)
+            assertTrue("$name takes several frames: $steps", steps.distinct().size > 8)
+            assertEquals(glass.width, widths.last())
+        }
+        frames("open") { views().first { it.contentDescription == "Maps" }.performClick() }
+        frames("close") { card.performClick() }
+    }
+
+    @Test
+    fun `a tap on the song card or on close gives the full card back`() {
+        val full = card.width
+        tap("Maps")
+        card.performClick(); settle()
+        assertEquals(listOf("open:maps", "close"), hooks.log)
+        assertEquals(full, card.width)
+        assertEquals("the full card is not a button", false, card.hasOnClickListeners())
+
+        tap("YouTube")
+        tap(activity.getString(R.string.app_window_close))
+        assertEquals("close", hooks.log.last())
+        assertEquals(full, card.width)
+    }
+
+    @Test
+    fun `full screen leaves the app open and the full card behind it`() {
+        val full = card.width
+        tap("YouTube")
+        tap(activity.getString(R.string.app_window_full))
+        assertEquals(listOf("open:youtube", "fill"), hooks.log)
+        assertEquals(full, card.width)
+    }
+
+    @Test
+    fun `a quick close does not open the app afterwards`() {
+        val full = card.width
+        views().first { it.contentDescription == "Maps" }.performClick()
+        home.closeWindow()
+        settle()
+        assertEquals(listOf("close"), hooks.log)
+        assertEquals(full, card.width)
+    }
+
+    @Test
+    fun `taps on the frame while it slides do nothing, and the app opens once`() {
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        views().first { it.contentDescription == "Maps" && it.hasOnClickListeners() }.performClick()
+        repeat(10) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) }
+        views().first { it.contentDescription == activity.getString(R.string.app_window_full) }.performClick()
+        views().last { it.contentDescription == "Maps" && it.hasOnClickListeners() }.performClick()
+        assertEquals(emptyList<String>(), hooks.log)
+        settle()
+        assertEquals(listOf("open:maps"), hooks.log)
+    }
+
+    @Test
+    fun `loading the same favorites again keeps their views, edit mode closes the window`() {
+        fun maps() = views().first { it.contentDescription == "Maps" && it.hasOnClickListeners() }
+        val before = maps()
+        home.setFavorites(apps.map { DashboardView.RailApp(it.slot, it.label, null, it.packageName) }, hasFreeSlot = true)
+        assertTrue(before === maps())
+        home.setFavorites(apps.take(2), hasFreeSlot = true)
+        assertTrue(before !== maps())
+
+        tap("Maps")
+        maps().performLongClick(); settle()
+        assertEquals(listOf("open:maps", "close"), hooks.log)
+        assertTrue("Back leaves edit mode", home.onBack())
+    }
+
+    @Test
+    fun `settings closes the window, and what cannot be windowed opens as before`() {
+        tap("Maps")
+        tap(activity.getString(R.string.dash_settings))
+        assertEquals(listOf("open:maps", "close", "settings"), hooks.log)
+        hooks.log.clear()
+        tap("Shortcut")
+        hooks.windows = false
+        tap("Maps")
+        assertEquals(listOf("full:2", "full:0"), hooks.log)
+    }
+
+    @Test
+    fun `a rebuilt dashboard takes its window back`() {
+        home.restoreWindow("youtube")
+        home.setFavorites(apps, hasFreeSlot = true)
+        settle()
+        assertEquals(listOf("open:youtube"), hooks.log)
+    }
+}

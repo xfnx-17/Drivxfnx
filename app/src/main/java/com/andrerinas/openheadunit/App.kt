@@ -108,7 +108,7 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
 
         AppLog.d( "native library dir ${applicationInfo.nativeLibraryDir}")
 
-        File(applicationInfo.nativeLibraryDir).listFiles()?.forEach { file ->
+        applicationInfo.nativeLibraryDir?.let { File(it).listFiles() }?.forEach { file ->
             AppLog.d( "   ${file.name}")
         }
 

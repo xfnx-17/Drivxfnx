@@ -18,12 +18,14 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.view.doOnNextLayout
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.ConnectedPhone
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
 import com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
+import com.andrerinas.openheadunit.main.appwindow.AppWindow
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.BluetoothHelper
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +59,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         fun onAllApps()
         fun onAddFavorite()
         fun onFavorite(slot: Int)
+        /** Whether apps can open in a window beside the song card on this unit. */
+        fun canWindow(): Boolean
+        /** Shows the app in a window at [bounds] (screen pixels). @return false when it cannot. */
+        fun onOpenWindow(packageName: String, bounds: android.graphics.Rect): Boolean
+        fun onWindowFullScreen()
+        fun onWindowClose()
         /** Edit mode: tap on a favorite (change / remove menu). */
         fun onFavoriteLongPress(slot: Int, anchor: View): Boolean
         fun onFavoriteRemove(slot: Int)
@@ -67,6 +75,15 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     companion object {
         private const val TETHER_SETTINGS = "drivxfnx.tether"
+        /** The song card's and the app window's share of the row. */
+        private const val LEFT_PART = 440f
+        /** The most the slide goes on in one frame. */
+        private const val MAX_STEP_MS = 32L
+        private const val PANEL_PART = 664f
+        /** How long an app may take to show up before its window counts as closed. */
+        private const val WINDOW_SETTLE_MS = 5_000L
+        /** How long the window needs to fill the screen; the split view goes away behind it. */
+        private const val FULL_SCREEN_MS = 700L
 
         /** 0 morning (05–11), 1 afternoon (12–17), 2 evening (18–21), 3 night (22–04), from the local hour. */
         fun greetingFor(hour: Int): Int = when (hour) {
@@ -77,8 +94,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }
     }
 
-    /** A filled favorite slot for the rail. */
-    class RailApp(val slot: Int, val label: String, val icon: Drawable?)
+    /** A filled favorite slot for the rail. [packageName] is null when it can only open full screen (a shortcut). */
+    class RailApp(val slot: Int, val label: String, val icon: Drawable?, val packageName: String? = null)
 
 
     private val p = DashTokens.palette(night)
@@ -121,6 +138,35 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private val nowPlaying = NowPlayingCard(context, p, m) { hooks.onOpenProjection() }
 
+    /** Song card and Android Auto bar; beside it, while an app is open, the frame its window sits in. */
+    private val leftColumn = LinearLayout(context)
+    private val cardGlass by lazy { buildMiddle() }
+    private val aaGlass by lazy { buildAaBar() }
+    private val body = object : FrameLayout(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val room = MeasureSpec.getSize(widthMeasureSpec) - dp(m.gap)
+            val panelWidth = (room * PANEL_PART / (LEFT_PART + PANEL_PART)).toInt()
+            panelGlass.layoutParams.width = panelWidth
+            leftColumn.layoutParams.width = if (windowApp != null) room - panelWidth else LayoutParams.MATCH_PARENT
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
+    /** The change between the full card and the split view, from its first layout to its last frame. */
+    private var moving = false
+    private var moveId = 0
+    private val panel = LinearLayout(context)
+    private val panelGlass = onGlass(panel, m.radiusCard)
+    private val panelTitle = TextView(context)
+    private val panelSlot = FrameLayout(context)
+    private val panelIcon = ImageView(context)
+    /** The app in the window, or null for the full song card. */
+    private var windowApp: RailApp? = null
+    private var windowSince = 0L
+    private var windowGoneTicks = 0
+    private var windowWasHidden = false
+    /** An app whose window outlived the last dashboard: taken back once the favorites are here. */
+    private var restorePackage: String? = null
+
     private var scope: CoroutineScope? = null
     private var shownAa: DashAaStatusPolicy.State? = null
     private var shownPhone: String? = null
@@ -136,8 +182,16 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val main = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         row.addView(main, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { leftMargin = dp(m.gap) })
         main.addView(buildBand(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.band)))
-        main.addView(buildMiddle(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(m.gap) })
-        main.addView(buildAaBar(), LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.aaBar)).apply { topMargin = dp(m.gap) })
+        leftColumn.orientation = LinearLayout.VERTICAL
+        leftColumn.addView(cardGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        leftColumn.addView(aaGlass, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(m.aaBar)).apply { topMargin = dp(m.gap) })
+        buildPanel()
+        body.addView(leftColumn, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        body.addView(panelGlass, LayoutParams(0, LayoutParams.MATCH_PARENT, Gravity.END))
+        // The song card is drawn wider than its place while it gives way.
+        listOf(this, row, main, body).forEach { it.clipChildren = false } // the frame slides in from the screen edge
+        leftColumn.clipChildren = false
+        main.addView(body, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(m.gap) })
         val grabber = buildGrabber()
         homeParts += listOf(row, grabber)
         addView(grabber, LayoutParams(dp(44), dp(88)).apply {
@@ -158,7 +212,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** Fades Home out for the quick settings sheet, or back in. */
     private fun showHome(show: Boolean) {
-        if (!show) focusBefore = findFocus()
+        if (!show) { closeWindow(animate = false); focusBefore = findFocus() } // the window would cover the sheet
         val move = DashStyle.animationsEnabled(context)
         for (v in homeParts) {
             v.animate().cancel()
@@ -184,6 +238,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     fun onBack(): Boolean = when {
         sheet.isOpen -> { sheet.close(); true }
         editing -> { setEditing(false); true }
+        windowApp != null -> { closeWindow(); true }
         else -> false
     }
 
@@ -205,6 +260,17 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** Favorites, then Settings, All apps and (if a slot is free) Add. */
     fun setFavorites(apps: List<RailApp>, hasFreeSlot: Boolean) {
+        fun look(list: List<RailApp>) = list.map { listOf(it.slot, it.label, it.packageName, it.icon == null) }
+        // Every return to Home loads them again; new views under a finger would lose its tap.
+        if (editing || railApps.childCount == 0 || hasFreeSlot != shownHasFree || look(apps) != look(shownApps)) showFavorites(apps, hasFreeSlot)
+        restorePackage?.let { pkg ->
+            restorePackage = null
+            val app = apps.firstOrNull { it.packageName == pkg }
+            if (app != null && windowApp == null && hooks.canWindow()) showWindow(app, animate = false) else hooks.onWindowClose()
+        }
+    }
+
+    private fun showFavorites(apps: List<RailApp>, hasFreeSlot: Boolean) {
         shownApps = apps
         shownHasFree = hasFreeSlot
         wiggles.forEach { it.cancel() }
@@ -212,7 +278,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         railApps.removeAllViews()
         for (a in apps) {
             val item = railItem(a.label, a.icon, tint = false).apply {
-                setOnClickListener { if (editing) hooks.onFavoriteLongPress(a.slot, this) else hooks.onFavorite(a.slot) }
+                setOnClickListener { if (editing) hooks.onFavoriteLongPress(a.slot, this) else onRailApp(a) }
                 // Long-press starts edit mode, like a phone home screen.
                 setOnLongClickListener { if (!editing) setEditing(true); true }
             }
@@ -237,19 +303,20 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             railApps.addView(box, railParams())
         }
         railApps.addView(railItem(context.getString(R.string.dash_settings), icon(R.drawable.ic_sym_tune), tint = true).apply {
-            setOnClickListener { hooks.onSettings() }
+            setOnClickListener { closeWindow(animate = false); hooks.onSettings() }
         }, railParams())
         railApps.addView(railItem(context.getString(R.string.dash_all_apps), icon(R.drawable.ic_dash_apps), tint = true).apply {
-            setOnClickListener { hooks.onAllApps() }
+            setOnClickListener { closeWindow(animate = false); hooks.onAllApps() }
         }, railParams())
         if (hasFreeSlot) {
             railApps.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
             railApps.addView(railItem(context.getString(R.string.dash_add), icon(R.drawable.ic_dash_add), tint = true).apply {
                 background = dashed(if (editing) p.accent else p.label3)
-                setOnClickListener { hooks.onAddFavorite() }
+                setOnClickListener { closeWindow(animate = false); hooks.onAddFavorite() }
             }, railParams())
         }
         post { fitRail() }
+        markOpenApp()
     }
 
     /**
@@ -271,6 +338,212 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             labelOf(v)?.visibility = if (withLabel) VISIBLE else GONE
         }
     }
+
+    // ---------------------------------------------------------------- app window
+
+    private fun buildPanel() {
+        panel.orientation = LinearLayout.VERTICAL
+        val side = dp(12)
+        val button = dp(if (m === DashTokens.Regular) 56 else 48)
+        val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        DashStyle.text(panelTitle, T.aaTitle, m.aaTitle, p.label)
+        panelTitle.maxLines = 1
+        panelTitle.ellipsize = TextUtils.TruncateAt.END
+        head.addView(panelTitle, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = side })
+        fun headButton(icon: Int, label: Int, onClick: () -> Unit) = head.addView(FrameLayout(context).apply {
+            background = DashStyle.pill(context, p.select)
+            isClickable = true
+            contentDescription = context.getString(label)
+            DashStyle.focusable(this, p, 999)
+            setOnClickListener { onClick() }
+            addView(ImageView(context).apply { setImageDrawable(tinted(icon, p.label)) }, LayoutParams(dp(24), dp(24)).apply { gravity = Gravity.CENTER })
+        }, LinearLayout.LayoutParams(button, button).apply { leftMargin = dp(8) })
+        headButton(R.drawable.ic_dash_fullscreen, R.string.app_window_full) { windowFullScreen() }
+        headButton(R.drawable.ic_sym_close, R.string.app_window_close) { closeWindow() }
+        panel.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, button + dp(8)).apply { leftMargin = side; rightMargin = dp(8) })
+        // Seen while the app starts, and when its window is gone though the app still runs: a tap brings it back.
+        panelSlot.setBackgroundColor(DashTokens.rgba(0, 0, 0, 0.6))
+        panelSlot.setOnClickListener { launchWindow() }
+        panelSlot.addView(panelIcon, LayoutParams(dp(64), dp(64)).apply { gravity = Gravity.CENTER })
+        panel.addView(panelSlot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { leftMargin = side; rightMargin = side; bottomMargin = side })
+        panelGlass.visibility = GONE
+    }
+
+    private fun onRailApp(app: RailApp) {
+        if (app.packageName != null && hooks.canWindow()) showWindow(app) else { closeWindow(animate = false); hooks.onFavorite(app.slot) }
+    }
+
+    /** Takes back the window of [packageName], which was open when the last dashboard went away. */
+    fun restoreWindow(packageName: String) { restorePackage = packageName }
+
+    private fun showWindow(app: RailApp, animate: Boolean = true) {
+        val switching = windowApp != null && panelGlass.visibility == VISIBLE
+        windowApp = app
+        panelTitle.text = app.label
+        panelIcon.setImageDrawable(app.icon)
+        panelSlot.contentDescription = app.label
+        markOpenApp()
+        if (!switching) arrange(animate) else if (!moving) launchWindow() // else it opens when the frame is in place
+    }
+
+    /** Closes the app window, if there is one, and gives the row back to the song card. */
+    fun closeWindow(animate: Boolean = true) {
+        if (windowApp == null) return
+        hooks.onWindowClose()
+        dropWindow(animate)
+    }
+
+    private fun dropWindow(animate: Boolean) {
+        if (windowApp == null) return
+        windowApp = null
+        markOpenApp()
+        arrange(animate)
+    }
+
+    /** Marks the open app in the rail, without building the rail again. */
+    private fun markOpenApp() {
+        for (i in 0 until railApps.childCount) {
+            val box = railApps.getChildAt(i) as? FrameLayout ?: continue
+            val app = shownApps.firstOrNull { it.slot == box.tag } ?: continue
+            val open = app.packageName != null && app.packageName == windowApp?.packageName
+            box.getChildAt(0).background = if (open) selected() else ripple()
+        }
+    }
+
+    private fun windowFullScreen() {
+        val app = windowApp ?: return
+        if (moving) return // no window yet
+        hooks.onWindowFullScreen()
+        // Behind the app, so the song card is back when the driver returns.
+        postDelayed({ if (windowApp === app) dropWindow(animate = false) }, FULL_SCREEN_MS)
+    }
+
+    /**
+     * Changes the row between the full card and the split view. The glass stays: its edge moves to the
+     * new width while the old words fade out and the new ones in. The views are laid out once, before
+     * the first frame, and only drawing changes after that. The app starts last, as that takes the
+     * unit's whole processor.
+     */
+    private fun arrange(animate: Boolean) {
+        val id = ++moveId
+        val open = windowApp != null
+        moving = animate && body.width > 0
+        val from = cardGlass.shownWidth
+        val old = if (moving) cardGlass.picture() else null
+        panelGlass.visibility = if (open || moving) VISIBLE else GONE
+        nowPlaying.onCardTap = if (open) { { closeWindow() } } else null
+        fitAaBar()
+        if (!moving) endMove()
+        leftColumn.requestLayout()
+        body.requestLayout()
+        body.doOnNextLayout {
+            if (id != moveId) return@doOnNextLayout
+            if (!moving) { if (open) post { launchWindow() }; return@doOnNextLayout }
+            drawMove(0f, from, old)
+            listOf(nowPlaying, panelGlass).forEach { it.setLayerType(LAYER_TYPE_HARDWARE, null) }
+            // The frame of the layout is a long one: the clock starts after it.
+            postOnAnimation { postOnAnimation { if (id == moveId) move(id, from, old) } }
+        }
+    }
+
+    /**
+     * Runs the change on its own clock: Android's animator does nothing on units whose maker switched
+     * animations off, and there the cards only jumped. A late frame makes the slide longer, not jumpier.
+     */
+    private fun move(id: Int, from: Int, old: android.graphics.Bitmap?) {
+        val duration = if (windowApp != null) DashStyle.SPLIT_MS else DashStyle.UNSPLIT_MS
+        val started = android.os.SystemClock.uptimeMillis()
+        var last = started
+        var played = 0L
+        var frames = 0
+        var longest = 0L
+        postOnAnimation(object : Runnable {
+            override fun run() {
+                if (id != moveId) return // another change took over
+                val now = android.os.SystemClock.uptimeMillis()
+                longest = maxOf(longest, now - last)
+                played += (now - last).coerceAtMost(MAX_STEP_MS)
+                last = now
+                frames++
+                if (played < duration) {
+                    drawMove(played / duration.toFloat(), from, old)
+                    postOnAnimation(this)
+                    return
+                }
+                AppLog.i("Dashboard: cards moved in ${now - started} ms, $frames frames, longest $longest ms, " +
+                    "Android animations ${if (DashStyle.animationsEnabled(context)) "on" else "off"}")
+                endMove()
+                launchWindow()
+            }
+        })
+    }
+
+    /** The row at [t] (0..1) of the change that began with a card [from] wide. */
+    private fun drawMove(t: Float, from: Int, old: android.graphics.Bitmap?) {
+        fun part(start: Float, end: Float) = ((t - start) / (end - start)).coerceIn(0f, 1f)
+        val open = windowApp != null
+        // Starts and stops gently, so the eye can follow the cards.
+        val eased = t * t * t * (t * (t * 6f - 15f) + 10f)
+        val width = (from + (cardGlass.width - from) * eased).toInt()
+        cardGlass.drawAt(width, old, oldAlpha = 1f - part(0f, 0.35f), newAlpha = part(0.3f, 0.9f))
+        aaGlass.drawAt(width, null, 0f, 1f)
+        aaRight.alpha = part(0.4f, 1f)
+        // The frame keeps its distance from the card's edge.
+        panelGlass.translationX = (width + dp(m.gap) - panelGlass.left).toFloat()
+        // Solid while it slides, like a card; clear only at the very edge of the screen.
+        panelGlass.alpha = if (open) part(0f, 0.15f) else 1f - part(0.85f, 1f)
+    }
+
+    private fun endMove() {
+        moving = false
+        cardGlass.drawAtSize()
+        aaGlass.drawAtSize()
+        aaRight.alpha = 1f
+        panelGlass.alpha = 1f
+        panelGlass.translationX = 0f
+        panelGlass.visibility = if (windowApp != null) VISIBLE else GONE
+        listOf(nowPlaying, panelGlass).forEach { it.setLayerType(LAYER_TYPE_NONE, null) }
+    }
+
+    private fun launchWindow() {
+        val app = windowApp ?: return
+        val pkg = app.packageName ?: return
+        // While the frame slides, the end of the slide opens the app.
+        if (moving || !isAttachedToWindow || panelSlot.width <= 0) return
+        val at = IntArray(2).also { panelSlot.getLocationOnScreen(it) }
+        val bounds = android.graphics.Rect(at[0], at[1], at[0] + panelSlot.width, at[1] + panelSlot.height)
+        windowSince = android.os.SystemClock.elapsedRealtime()
+        windowGoneTicks = 0
+        AppLog.i("Dashboard: $pkg in a window at $bounds")
+        if (!hooks.onOpenWindow(pkg, bounds)) { dropWindow(animate = false); hooks.onFavorite(app.slot) }
+    }
+
+    /** Once a second: an app that ended (Back in its window) leaves no empty frame. */
+    private fun checkWindow() {
+        val pkg = windowApp?.packageName ?: return
+        val settled = android.os.SystemClock.elapsedRealtime() - windowSince > WINDOW_SETTLE_MS
+        val gone = settled && windowVisibility == VISIBLE && hasWindowFocus() && !AppWindow.isOpen(context, pkg)
+        windowGoneTicks = if (gone) windowGoneTicks + 1 else 0
+        if (windowGoneTicks < 2) return
+        AppLog.i("Dashboard: $pkg ended, its window is closed")
+        closeWindow()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) { windowWasHidden = true; return }
+        // Back from a full screen app, which may have left the window behind Home.
+        if (windowWasHidden && windowApp != null) post { launchWindow() }
+        windowWasHidden = false
+    }
+
+    /** Beside a window the bar is short: only the big Open button fits, and the bar itself does the rest. */
+    private fun fitAaBar() {
+        val room = windowApp == null || shownAa == DashAaStatusPolicy.State.CONNECTED || shownAa == DashAaStatusPolicy.State.MIRRORING
+        aaRight.visibility = if (room) VISIBLE else GONE
+    }
+
+    private fun selected(): Drawable = GradientDrawable().apply { cornerRadius = dp(m.radiusWidget).toFloat(); setColor(p.select) }
 
     private fun labelOf(v: View): View? = when (v) {
         is FrameLayout -> v.getChildAt(0)?.let(::labelOf)
@@ -519,6 +792,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** Hotspot & tethering page: not a public action, so the classic component, else wireless settings. */
     private fun openSettingsPage(action: String) {
+        closeWindow(animate = false)
         if (action == android.provider.Settings.ACTION_BLUETOOTH_SETTINGS && ModuleBluetooth.state != ModuleBluetooth.State.NONE) { openBluetooth(); return }
         if (action != TETHER_SETTINGS) { DeviceStatus.openSettings(context, action); return }
         val tether = android.content.Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
@@ -553,17 +827,18 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     // ---------------------------------------------------------------- middle
 
     /** The song card across the whole middle row. */
-    private fun buildMiddle(): View = onGlass(nowPlaying, m.radiusCard)
+    private fun buildMiddle(): GlassHost = onGlass(nowPlaying, m.radiusCard)
 
     // ---------------------------------------------------------------- phone bar
 
-    private fun buildAaBar(): View {
+    private fun buildAaBar(): GlassHost {
         aaBar.orientation = LinearLayout.HORIZONTAL
         aaBar.gravity = Gravity.CENTER_VERTICAL
         aaBar.setPadding(dp(16), 0, dp(16), 0)
         aaBar.isClickable = true
         DashStyle.focusable(aaBar, p, 999)
         aaBar.setOnClickListener {
+            closeWindow(animate = false)
             when (shownAa) {
                 DashAaStatusPolicy.State.CONNECTED -> hooks.onOpenProjection()
                 DashAaStatusPolicy.State.MIRRORING -> openMirroring()
@@ -586,6 +861,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val text = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         DashStyle.text(aaTitle, T.aaTitle, m.aaTitle, p.label)
         DashStyle.text(aaSub, T.date, m.date, p.glassLabel2)
+        aaTitle.maxLines = 1
+        aaTitle.ellipsize = TextUtils.TruncateAt.END
         aaSub.maxLines = 1
         aaSub.ellipsize = TextUtils.TruncateAt.END
         text.addView(aaTitle); text.addView(aaSub)
@@ -602,6 +879,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         shownPhone = phone
         aaRight.removeAllViews()
         aaDot.visibility = if (state == DashAaStatusPolicy.State.CONNECTED) VISIBLE else GONE
+        fitAaBar()
         when (state) {
             DashAaStatusPolicy.State.WAITING -> {
                 aaTitle.setText(R.string.dash_aa_waiting); aaSub.setText(R.string.dash_aa_waiting_sub)
@@ -631,11 +909,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             }
             DashAaStatusPolicy.State.CONNECTED -> {
                 aaTitle.setText(R.string.dash_aa_connected); aaSub.text = listOfNotNull(context.getString(R.string.dash_aa_connected_sub), phone).joinToString(" - ")
-                addOpenButton { hooks.onOpenProjection() }
+                addOpenButton { closeWindow(animate = false); hooks.onOpenProjection() }
             }
             DashAaStatusPolicy.State.MIRRORING -> {
                 aaTitle.setText(R.string.dash_aa_mirroring); aaSub.setText(R.string.dash_aa_mirroring_sub)
-                addOpenButton { openMirroring() }
+                addOpenButton { closeWindow(animate = false); openMirroring() }
             }
         }
     }
@@ -717,6 +995,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     mirroring = MirrorLink.mirroring.value,
                 ), phone)
                 if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
+                checkWindow()
                 tickClock()
                 applyWeatherSetting()
                 refreshStatus(radios, showsWifi && settings.wirelessPaused)
@@ -770,11 +1049,12 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private fun setEditing(on: Boolean) {
         if (editing == on) return
+        if (on) closeWindow(animate = false) // it would cover the app picker
         editing = on
         AppLog.i("Dashboard: edit mode ${if (on) "on" else "off"}")
         editGlass.visibility = if (on) VISIBLE else GONE
         statusGlass.visibility = if (on) GONE else VISIBLE
-        setFavorites(shownApps, shownHasFree)
+        showFavorites(shownApps, shownHasFree)
         post { fitBand() }
     }
 

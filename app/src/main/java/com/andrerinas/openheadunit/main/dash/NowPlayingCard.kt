@@ -49,7 +49,20 @@ class NowPlayingCard(
     private val settings: Settings = App.provide(context).settings
 
     private val art = ImageView(context)
-    private val artBox = FrameLayout(context)
+    private val artBox = object : FrameLayout(context) {
+        private val round = android.graphics.Path()
+        // Android rounds views on the screen only, and [GlassHost.picture] needs the corners too.
+        override fun draw(canvas: Canvas) {
+            if (canvas.isHardwareAccelerated) return super.draw(canvas)
+            val r = dp(18).toFloat()
+            round.reset()
+            round.addRoundRect(android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat()), r, r, android.graphics.Path.Direction.CW)
+            val save = canvas.save()
+            canvas.clipPath(round)
+            super.draw(canvas)
+            canvas.restoreToCount(save)
+        }
+    }
     private val title = TextView(context)
     private val artist = TextView(context)
     private val prevBtn = FrameLayout(context)
@@ -80,6 +93,14 @@ class NowPlayingCard(
     private var shownArt: Bitmap? = null
     private var connected = false
 
+    /** Beside an app window: a tap anywhere but the buttons. Null when the card has the row to itself. */
+    var onCardTap: (() -> Unit)? = null
+        set(value) {
+            field = value
+            setOnClickListener(value?.let { tap -> OnClickListener { tap() } })
+            isClickable = value != null
+        }
+
     init {
         DashStyle.clipToRounded(this, m.radiusCard)
         content.setPadding(dp(m.heroPad), dp(m.heroPad), dp(m.heroPad), dp(m.heroPad))
@@ -91,12 +112,6 @@ class NowPlayingCard(
 
     /** Below this width the card stacks (half of the middle row beside the map). */
     private fun stackBelowPx() = dp(720)
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        val want = w in 1 until stackBelowPx()
-        if (want != stacked) post { arrange(want) }
-    }
 
     private fun detach(v: View) { (v.parent as? android.view.ViewGroup)?.removeView(v) }
 
@@ -154,7 +169,7 @@ class NowPlayingCard(
         art.scaleType = ImageView.ScaleType.CENTER_CROP
         artBox.addView(art, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         artBox.isClickable = true
-        artBox.setOnClickListener { if (connected) onOpen() }
+        artBox.setOnClickListener { onCardTap?.invoke() ?: run { if (connected) onOpen() } }
 
         DashStyle.text(title, T.title, m.title, p.label)
         oneLine(title)
@@ -324,6 +339,9 @@ class NowPlayingCard(
     // ---------------------------------------------------------------- layout
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // Here and not after the layout, so that no frame shows the old arrangement in the new size.
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        if (w > 0) arrange(stacked = w < stackBelowPx())
         // Art is the first thing to give up height on short screens.
         val h = MeasureSpec.getSize(heightMeasureSpec)
         if (h > 0 && stacked == false) {

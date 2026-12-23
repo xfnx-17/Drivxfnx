@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.main.dash
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
@@ -71,6 +72,56 @@ object Glass {
 @SuppressLint("ViewConstructor")
 class GlassHost(context: Context, private val underlay: View, private val content: View) : ViewGroup(context) {
 
+    /** The width drawn while the card changes size, or -1; the views already have their new size then. */
+    private var drawnWidth = -1
+    /** The content's old look, which fades out over the new one. */
+    private var old: Bitmap? = null
+    private val oldPaint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+    /** The width on screen now, in the middle of a change too. */
+    val shownWidth: Int get() = if (drawnWidth >= 0) drawnWidth else width
+
+    /** A picture of the content as it looks now, or null when it can't be drawn into one. */
+    fun picture(): Bitmap? = try {
+        Bitmap.createBitmap(content.width, content.height, Bitmap.Config.ARGB_8888).also { content.draw(Canvas(it)) }
+    } catch (e: Exception) { // no size yet, or a cover that lives in graphics memory
+        AppLog.w("Dashboard: no picture of the card (${e.message})")
+        null
+    } catch (e: OutOfMemoryError) {
+        null
+    }
+
+    /** One step of a change of size: the glass is [width] wide, [old] shows at [oldAlpha] and the content at [newAlpha]. */
+    fun drawAt(width: Int, old: Bitmap?, oldAlpha: Float, newAlpha: Float) {
+        clipChildren = false // the glass may still be wider than this view
+        drawnWidth = width
+        this.old = old
+        oldPaint.alpha = (oldAlpha * 255).toInt()
+        content.alpha = newAlpha
+        underlay.right = width
+        invalidate()
+    }
+
+    /** The change is over: everything is drawn at its own size again. */
+    fun drawAtSize() {
+        if (drawnWidth < 0) return
+        drawnWidth = -1
+        old = null
+        content.alpha = 1f
+        underlay.right = width
+        invalidate()
+    }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (child !== content || drawnWidth < 0) return super.drawChild(canvas, child, drawingTime)
+        val save = canvas.save()
+        canvas.clipRect(0, 0, drawnWidth, height)
+        val more = super.drawChild(canvas, child, drawingTime)
+        old?.let { if (oldPaint.alpha > 0) canvas.drawBitmap(it, 0f, 0f, oldPaint) }
+        canvas.restoreToCount(save)
+        return more
+    }
+
     init {
         underlay.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         addView(underlay)
@@ -92,7 +143,7 @@ class GlassHost(context: Context, private val underlay: View, private val conten
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        underlay.layout(0, 0, r - l, b - t)
+        underlay.layout(0, 0, if (drawnWidth >= 0) drawnWidth else r - l, b - t)
         content.layout(0, 0, r - l, b - t)
         // Moved, so there is another part of the picture behind it.
         if (changed) redrawGlass()

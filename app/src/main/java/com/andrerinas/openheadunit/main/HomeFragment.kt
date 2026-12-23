@@ -265,6 +265,8 @@ class HomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // Before the first frame: onResume comes after the change from All apps, which showed the classic home until then.
+        syncDashboard()
         renderHome()
 
         activity?.findViewById<View>(R.id.status_notices)?.let { notices ->
@@ -1270,6 +1272,7 @@ class HomeFragment : Fragment() {
     private fun syncDashboard(homePressed: Boolean = false) {
         val container = view as? FrameLayout ?: return
         val classic = container.getChildAt(0) ?: return
+        if (homePressed && com.andrerinas.openheadunit.main.appwindow.AppWindow.supported(requireActivity())) com.andrerinas.openheadunit.main.appwindow.AppWindow.close(requireContext())
         val d = dashboard
         val seen = com.andrerinas.openheadunit.main.dash.DashboardHealthPolicy.Seen(
             wanted = App.provide(requireContext()).settings.homeDashboard,
@@ -1304,6 +1307,8 @@ class HomeFragment : Fragment() {
                 val fresh = com.andrerinas.openheadunit.main.dash.DashboardView(requireContext(), night, dashboardHooks)
                 container.addView(fresh, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
                 dashboard = fresh
+                // Home starts with the full song card; a rebuild for any other reason keeps the app window.
+                if (!homePressed) com.andrerinas.openheadunit.main.appwindow.AppWindow.front?.let { fresh.restoreWindow(it) }
                 classic.visibility = View.INVISIBLE
                 AppLog.i("HomeFragment: dashboard home shown (night=$night)")
             }
@@ -1355,7 +1360,8 @@ class HomeFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val apps = withContext(Dispatchers.IO) { targets.map { loadFavorite(ctx, ctx.packageManager, it) } }
             val rail = apps.mapIndexedNotNull { slot, app ->
-                app?.let { com.andrerinas.openheadunit.main.dash.DashboardView.RailApp(slot, it.label.toString(), it.icon) }
+                app?.let { com.andrerinas.openheadunit.main.dash.DashboardView.RailApp(slot, it.label.toString(), it.icon,
+                    (targets[slot] as? FavoriteTarget.App)?.packageName?.takeIf { pkg -> pkg != ctx.packageName }) }
             }
             if (dashboard === d) d.setFavorites(rail, hasFreeSlot = targets.size < FavoriteAppsPolicy.SLOT_COUNT || targets.any { it == FavoriteTarget.Empty } || rail.size < FavoriteAppsPolicy.SLOT_COUNT)
         }
@@ -1373,6 +1379,13 @@ class HomeFragment : Fragment() {
             openAppDrawer(favoriteSlot = free)
         }
         override fun onFavorite(slot: Int) = onFavoriteClicked(slot)
+        override fun canWindow(): Boolean = activity?.let { com.andrerinas.openheadunit.main.appwindow.AppWindow.supported(it) } == true
+        override fun onOpenWindow(packageName: String, bounds: android.graphics.Rect): Boolean {
+            val host = activity ?: return false
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && com.andrerinas.openheadunit.main.appwindow.AppWindow.open(host, packageName, bounds)
+        }
+        override fun onWindowFullScreen() { context?.let { com.andrerinas.openheadunit.main.appwindow.AppWindow.fullScreen(it) } }
+        override fun onWindowClose() { context?.let { com.andrerinas.openheadunit.main.appwindow.AppWindow.close(it) } }
         override fun onFavoriteLongPress(slot: Int, anchor: View): Boolean = showFavoriteMenu(slot, anchor)
         override fun onFavoriteRemove(slot: Int) {
             val appSettings = App.provide(requireContext()).settings
@@ -2066,7 +2079,7 @@ class HomeFragment : Fragment() {
         }
         val ctx = requireContext()
         if (wireless) {
-            if (!com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.enabled(ctx)) {
+            if (!com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.wirelessEnabled(ctx)) {
                 startActivity(Intent(ctx, SettingsActivity::class.java))
                 return
             }
@@ -2351,7 +2364,7 @@ class HomeFragment : Fragment() {
                 } else {
                     val appSettings = App.provide(requireContext()).settings
                     val carPlayWirelessEnabled = appSettings.showsCarPlay() &&
-                        com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.enabled(requireContext())
+                        com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.wirelessEnabled(requireContext())
                     val carPlayKnownMacs = if (carPlayWirelessEnabled) {
                         com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager.knownPhoneMacs(requireContext())
                     } else emptySet()
@@ -2920,7 +2933,7 @@ class HomeFragment : Fragment() {
         if (adapter == null || !adapter.isEnabled) return false
 
         val carPlayWirelessEnabled = appSettings.showsCarPlay() &&
-            com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.enabled(requireContext())
+            com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.wirelessEnabled(requireContext())
         val carPlayKnownMacs = if (carPlayWirelessEnabled) {
             com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager.knownPhoneMacs(requireContext())
         } else emptySet()
@@ -2997,7 +3010,7 @@ class HomeFragment : Fragment() {
 
         val appSettings = App.provide(requireContext()).settings
         val carPlayWirelessEnabled = appSettings.showsCarPlay() &&
-            com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.enabled(requireContext())
+            com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.wirelessEnabled(requireContext())
         val carPlayKnownMacs = if (carPlayWirelessEnabled) {
             com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager.knownPhoneMacs(requireContext())
         } else emptySet()
