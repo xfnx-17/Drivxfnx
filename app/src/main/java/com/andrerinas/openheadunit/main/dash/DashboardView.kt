@@ -19,6 +19,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.aap.ConnectedPhone
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
 import com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink
@@ -122,6 +123,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private var scope: CoroutineScope? = null
     private var shownAa: DashAaStatusPolicy.State? = null
+    private var shownPhone: String? = null
 
     init {
         val pad = dp(m.pad)
@@ -594,9 +596,10 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         return onGlass(aaBar, 999)
     }
 
-    private fun renderAa(state: DashAaStatusPolicy.State) {
-        if (state == shownAa) return
+    private fun renderAa(state: DashAaStatusPolicy.State, phone: String? = null) {
+        if (state == shownAa && phone == shownPhone) return
         shownAa = state
+        shownPhone = phone
         aaRight.removeAllViews()
         aaDot.visibility = if (state == DashAaStatusPolicy.State.CONNECTED) VISIBLE else GONE
         when (state) {
@@ -627,7 +630,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 }, LinearLayout.LayoutParams(dp(200), dp(6)))
             }
             DashAaStatusPolicy.State.CONNECTED -> {
-                aaTitle.setText(R.string.dash_aa_connected); aaSub.setText(R.string.dash_aa_connected_sub)
+                aaTitle.setText(R.string.dash_aa_connected); aaSub.text = listOfNotNull(context.getString(R.string.dash_aa_connected_sub), phone).joinToString(" - ")
                 addOpenButton { hooks.onOpenProjection() }
             }
             DashAaStatusPolicy.State.MIRRORING -> {
@@ -702,14 +705,17 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 val wasConnected = shownAa == DashAaStatusPolicy.State.CONNECTED
                 val settings = App.provide(context).settings
                 val showsWifi = settings.showsWifi()
+                val connected = comm.isConnected
+                val hotspot = if (connected) comm.wifiPeerIp?.let { withContext(Dispatchers.IO) { DeviceStatus.phoneHotspotName(context, it) } } else null
+                val phone = if (connected) DashAaStatusPolicy.phoneName(hotspot, ConnectedPhone.model) else null
                 renderAa(DashAaStatusPolicy.state(
-                    connected = comm.isConnected,
+                    connected = connected,
                     paused = showsWifi && settings.wirelessPaused,
                     phoneHotspotServer = DashAaStatusPolicy.phoneHotspotServer(showsWifi, settings.wifiConnectionMode, settings.headunitServerNetwork),
                     wifiJoined = radios.wifiJoined,
                     stage = ConnectionStageTracker.stage.value,
                     mirroring = MirrorLink.mirroring.value,
-                ))
+                ), phone)
                 if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
                 tickClock()
                 applyWeatherSetting()

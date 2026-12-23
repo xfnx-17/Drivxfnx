@@ -72,6 +72,10 @@ class SocketProjectionConnection(
     internal val isLoopbackPeer: Boolean
         get() = !singleMessage && !LoopbackBindPolicy.needsNetworkBinding(ip)
 
+    /** Drivxfnx: the phone's address, or null for a tunnel or this device itself. */
+    internal val peerIp: String?
+        get() = if (singleMessage || isLoopbackPeer) null else ip
+
     internal val localInetAddress: java.net.InetAddress?
         get() = try { transport.localAddress } catch (e: Exception) { null }
 

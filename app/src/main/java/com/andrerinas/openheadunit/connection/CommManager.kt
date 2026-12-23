@@ -470,6 +470,10 @@ class CommManager(
     val isLoopbackSession: Boolean
         get() = (_connection as? SocketProjectionConnection)?.isLoopbackPeer == true
 
+    /** Drivxfnx: the phone's address when this session runs over Wi-Fi. */
+    val wifiPeerIp: String?
+        get() = (_connection as? SocketProjectionConnection)?.peerIp
+
     /**
      * Returns `true` if the current USB connection is to [device].
      * Used by AapService to decide whether a USB detach event should trigger a disconnect.

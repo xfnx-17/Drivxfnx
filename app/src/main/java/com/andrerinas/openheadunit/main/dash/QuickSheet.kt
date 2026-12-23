@@ -63,9 +63,6 @@ class QuickSheet(
     private val night = Row(R.drawable.ic_dash_bedtime_fill, p.indigo, R.string.dash_qs_night)
     private val wifi = Row(R.drawable.ic_sym_wifi_fill, p.blue, R.string.dash_qs_wifi)
     private val bt = Row(R.drawable.ic_dash_bluetooth_fill, p.blue, R.string.dash_qs_bluetooth)
-    /** Android's own radio, shown while the Bluetooth row is about the car's module. */
-    private val androidBt = Row(R.drawable.ic_dash_bluetooth_fill, p.gray, R.string.dash_qs_android_bluetooth)
-    private val androidBtGlass: View
     private val pause = Row(R.drawable.ic_dash_pause_fill, p.gray, R.string.dash_qs_pause_wireless)
     private val brightValue = TextView(context)
     private val slider = Slider(context)
@@ -118,15 +115,11 @@ class QuickSheet(
         val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val scroll = android.widget.ScrollView(context).apply { isVerticalScrollBarEnabled = false; addView(list) }
         panel.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        for (r in listOf(night, wifi, bt)) list.addView(onGlass(r.view, m.radiusWidget), rowParams())
-        androidBtGlass = onGlass(androidBt.view, m.radiusWidget)
-        list.addView(androidBtGlass, rowParams())
-        list.addView(onGlass(pause.view, m.radiusWidget), rowParams())
+        for (r in listOf(night, wifi, bt, pause)) list.addView(onGlass(r.view, m.radiusWidget), rowParams())
         pause.view.setOnClickListener { WirelessPause.set(context, !WirelessPause.isPaused(context)); refresh() }
         night.view.setOnClickListener { toggleNight() }
         wifi.view.setOnClickListener { toggleWifi() }
         bt.view.setOnClickListener { if (bluetooth()?.car == true) onCarBluetooth() else toggleBluetooth() }
-        androidBt.view.setOnClickListener { toggleBluetooth() }
         list.addView(onGlass(buildBrightness(), m.radiusWidget), rowParams())
         list.addView(onGlass(buildMore(), m.radiusWidget), rowParams())
 
@@ -250,18 +243,13 @@ class QuickSheet(
         val shown = bluetooth()
         val car = shown?.car == true
         bt.showSwitch(!car)
-        val android = context.getString(when (state) {
-            null -> R.string.dash_qs_unavailable
-            true -> R.string.dash_qs_on
-            false -> R.string.dash_qs_off
-        })
-        bt.set(state == true, when {
-            !car -> android
-            shown?.look == DashStatusPolicy.Look.CONNECTED -> context.getString(R.string.dash_qs_bt_phone)
-            else -> context.getString(R.string.dash_qs_bt_no_phone)
-        })
-        androidBtGlass.visibility = if (car && state != null) VISIBLE else GONE
-        androidBt.set(state == true, android)
+        bt.set(state == true, context.getString(when {
+            car && shown?.look == DashStatusPolicy.Look.CONNECTED -> R.string.dash_qs_bt_phone
+            car -> R.string.dash_qs_bt_no_phone
+            state == null -> R.string.dash_qs_unavailable
+            state -> R.string.dash_qs_on
+            else -> R.string.dash_qs_off
+        }))
     }
 
     /** On = always dark; off = back to the mode used before (Auto by default). */

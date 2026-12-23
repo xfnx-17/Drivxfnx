@@ -488,7 +488,8 @@ internal class AapControlService(
 
 
     private fun serviceDiscoveryRequest(request: Control.ServiceDiscoveryRequest): Int {
-        AppLog.i("Service Discovery Request: %s", request.phoneName)
+        AppLog.i("Service Discovery Request: %s, %s", request.phoneName, request.phoneBrand)
+        ConnectedPhone.model = request.phoneBrand
 
         val msg = discoveryResponse ?: run {
             val contract = checkNotNull(aapTransport.galContract) { "Service discovery before GAL agreement" }

@@ -850,6 +850,8 @@ class AapTransport(
     }
 
     init {
+        // Drivxfnx: the last phone's name must not show for this one.
+        ConnectedPhone.model = null
         // Nothing is wired when the microphone is the phone's, so AudioRecord is never constructed
         // and a Bluetooth intercom keeps the physical microphone.
         if (!MicrophonePolicy.shouldCapture(settings.useHeadUnitMicrophone, micRecorder.isAvailable)) {

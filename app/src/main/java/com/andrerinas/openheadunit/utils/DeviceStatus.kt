@@ -9,6 +9,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
+import com.andrerinas.openheadunit.connection.wifi.DhcpGatewayFormat
+import java.nio.ByteOrder
 
 /**
  * Drivxfnx: the radio states the dashboard, its quick settings and the lyrics hint read, in one
@@ -35,6 +37,17 @@ object DeviceStatus {
             cm?.allNetworks?.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true } == true
         else cm?.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true
     } catch (e: Exception) { false }
+
+    /**
+     * The name of the Wi-Fi network this unit is on, when the phone at [phoneIp] is the one providing
+     * it, else null. Android tells the name only with the location allowed and on.
+     */
+    @Suppress("DEPRECATION")
+    fun phoneHotspotName(context: Context, phoneIp: String): String? = try {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val gateway = wifi?.dhcpInfo?.let { DhcpGatewayFormat.toDottedQuad(it.gateway, ByteOrder.nativeOrder() == ByteOrder.BIG_ENDIAN) }
+        if (gateway == phoneIp) wifi.connectionInfo?.ssid else null
+    } catch (e: Exception) { null }
 
     /** The head unit maker's own Bluetooth app, or null. Lists the installed apps: off the main thread. */
     fun makerBluetoothApp(context: Context): BluetoothAppPolicy.App? {
