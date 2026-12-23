@@ -88,7 +88,8 @@ class WifiManager(val service: Service) {
     fun restartDiscovery() {}
 }
 class UnitManager { fun stop() {}; fun onSessionEnded() {}; fun setSwitchingToProjection(b: Boolean) {} }
-class MediaSession { var isActive=true }
+class MediaSession { var isActive=true; fun setActiveGently(active: Boolean, why: String) { isActive=active } }
+object YouTubeHandoff { fun stop() {} }
 class ReconnectPlayback { var records=0; fun onDisconnected(b: Boolean?, now: Long, deliberate: Boolean) { records++ } }
 class MediaNotification { fun cancel() {} }
 object App { fun provide(s: Service)=s }

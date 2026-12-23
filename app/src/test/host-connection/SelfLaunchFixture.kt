@@ -182,7 +182,7 @@ class Home(private val service: Service) {
     fun requestSelf(needsVpn: Boolean) = startSelfModeInternal(needsVpn)
     // HOME_COMMAND
 }
-class FixtureMedia { var isActive = false; fun setMetadata(value: Any?) {} }
+class FixtureMedia { var isActive = false; fun setActiveGently(active: Boolean, why: String, reassert: Boolean = false) { isActive = active }; fun setMetadata(value: Any?) {} }
 class WifiLauncherManual(manager: WifiLauncherManager)
 class WifiLauncherManager {
     private val generation = WirelessCleanupGeneration()
