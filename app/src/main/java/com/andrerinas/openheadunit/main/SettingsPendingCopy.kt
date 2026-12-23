@@ -70,6 +70,8 @@ class SettingsPendingCopy {
     var keepDummyVpnDuringSession: Boolean? = null
     var carPlayBoxEnabled: Boolean? = null
     var carPlayNativeEnabled: Boolean? = null
+    var airPlayMirroring: Boolean? = null
+    var airPlayOnlyWhenParked: Boolean? = null
     var wifiConnectionMode: WifiLauncherMode? = null
     var helperConnectionStrategy: HelperStrategy? = null
     var autoEnableHotspot: Boolean? = null
@@ -211,6 +213,8 @@ class SettingsPendingCopy {
         keepDummyVpnDuringSession = settings.keepDummyVpnDuringSession
         carPlayBoxEnabled = settings.carPlayBoxEnabled
         carPlayNativeEnabled = settings.carPlayNativeEnabled
+        airPlayMirroring = settings.airPlayMirroring
+        airPlayOnlyWhenParked = settings.airPlayOnlyWhenParked
         wifiConnectionMode = settings.wifiConnectionMode
         helperConnectionStrategy = settings.helperConnectionStrategy
         autoEnableHotspot = settings.autoEnableHotspot
@@ -332,6 +336,8 @@ class SettingsPendingCopy {
         keepDummyVpnDuringSession != settings.keepDummyVpnDuringSession ||
         carPlayBoxEnabled != settings.carPlayBoxEnabled ||
         carPlayNativeEnabled != settings.carPlayNativeEnabled ||
+        airPlayMirroring != settings.airPlayMirroring ||
+        airPlayOnlyWhenParked != settings.airPlayOnlyWhenParked ||
         wifiConnectionMode != settings.wifiConnectionMode ||
         helperConnectionStrategy != settings.helperConnectionStrategy ||
         autoEnableHotspot != settings.autoEnableHotspot ||

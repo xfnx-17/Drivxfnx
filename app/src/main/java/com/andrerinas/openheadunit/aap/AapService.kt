@@ -307,6 +307,19 @@ class AapService : Service() {
     val carPlayWirelessManagerIfMade: com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager?
         get() = if (carPlayWirelessLazy.isInitialized()) carPlayWirelessLazy.value else null
     private val selfLauncherManager = SelfLauncherManager(this, wifiLauncherManager)
+
+    /** Drivxfnx: AirPlay mirroring, which gives way to Android Auto and CarPlay. */
+    private val mirrorLink by lazy {
+        com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink(
+            this, App.provide(this).settings,
+            androidAutoLive = { commManager.isConnected || commManager.connectionState.value is CommManager.ConnectionState.Connecting },
+            carPlayActive = {
+                (carPlayBoxLazy.isInitialized() && carPlayBoxLazy.value.isLive) ||
+                    carPlayNativeManagerIfMade?.isLive == true || carPlayWirelessManagerIfMade?.isLive == true
+            },
+            raise = { raiseCarPlayScreen(it, "AirPlay mirroring") },
+        )
+    }
     private val carKeysManager by lazy { App.provide(this).carKeysManager }
 
     /**
@@ -1427,6 +1440,7 @@ class AapService : Service() {
         }
         com.andrerinas.openheadunit.connection.bluetooth.xyauto.XyAutoMediaSession.open(this, this)
         observeConnectionState()
+        mirrorLink.start(serviceScope, commManager.connectionState) // Drivxfnx
         // ESP32 relay PROJECTION_UP must keep landing; 10s without a recorded write ends the session.
         // Only when this session is on the relay transport (not USB / other modes with a saved board).
         Esp32RelaySession.onProjectionRecordFailed = {
@@ -3879,6 +3893,7 @@ class AapService : Service() {
         deviceHackManager = null
         com.andrerinas.openheadunit.connection.bluetooth.xyauto.XyAutoMediaSession.close(this)
         if (Build.VERSION.SDK_INT >= 26) WifiScanControl.end(this)
+        mirrorLink.stop() // Drivxfnx
         if (carPlayBoxLazy.isInitialized()) carPlayBoxLazy.value.stop("service ending")
         if (carPlayNativeLazy.isInitialized()) carPlayNativeLazy.value?.stop("service ending")
         if (carPlayWirelessLazy.isInitialized()) carPlayWirelessLazy.value?.stopAll()

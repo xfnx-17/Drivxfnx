@@ -20,6 +20,7 @@ import androidx.core.graphics.drawable.DrawableCompat
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
+import com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
 import com.andrerinas.openheadunit.utils.AppLog
 import kotlinx.coroutines.CoroutineScope
@@ -471,6 +472,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaBar.setOnClickListener {
             when (shownAa) {
                 DashAaStatusPolicy.State.CONNECTED -> hooks.onOpenProjection()
+                DashAaStatusPolicy.State.MIRRORING -> openMirroring()
                 DashAaStatusPolicy.State.WAITING, DashAaStatusPolicy.State.WAIT_HOTSPOT,
                 DashAaStatusPolicy.State.START_SERVER -> hooks.onWifi()
                 DashAaStatusPolicy.State.PAUSED -> WirelessPause.set(context, false)
@@ -534,16 +536,26 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             }
             DashAaStatusPolicy.State.CONNECTED -> {
                 aaTitle.setText(R.string.dash_aa_connected); aaSub.setText(R.string.dash_aa_connected_sub)
-                aaRight.addView(FrameLayout(context).apply {
-                    background = DashStyle.pill(context, p.accent)
-                    isClickable = true
-                    setOnClickListener { hooks.onOpenProjection() }
-                    addView(ImageView(context).apply { setImageDrawable(tinted(R.drawable.ic_sym_chevron_right, DashTokens.hex(0x000000))) },
-                        LayoutParams(dp(28), dp(28)).apply { gravity = Gravity.CENTER })
-                }, LinearLayout.LayoutParams(dp(80), dp(54)))
+                addOpenButton { hooks.onOpenProjection() }
+            }
+            DashAaStatusPolicy.State.MIRRORING -> {
+                aaTitle.setText(R.string.dash_aa_mirroring); aaSub.setText(R.string.dash_aa_mirroring_sub)
+                addOpenButton { openMirroring() }
             }
         }
     }
+
+    private fun addOpenButton(onClick: () -> Unit) {
+        aaRight.addView(FrameLayout(context).apply {
+            background = DashStyle.pill(context, p.accent)
+            isClickable = true
+            setOnClickListener { onClick() }
+            addView(ImageView(context).apply { setImageDrawable(tinted(R.drawable.ic_sym_chevron_right, DashTokens.hex(0x000000))) },
+                LayoutParams(dp(28), dp(28)).apply { gravity = Gravity.CENTER })
+        }, LinearLayout.LayoutParams(dp(80), dp(54)))
+    }
+
+    private fun openMirroring() = context.startActivity(MirrorLink.screenIntent(context, App.provide(context).settings))
 
     private fun chip(label: Int, iconRes: Int, onClick: () -> Unit): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -590,6 +602,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     phoneHotspotServer = DashAaStatusPolicy.phoneHotspotServer(showsWifi, settings.wifiConnectionMode, settings.headunitServerNetwork),
                     wifiJoined = radios.wifiJoined,
                     stage = ConnectionStageTracker.stage.value,
+                    mirroring = MirrorLink.mirroring.value,
                 ))
                 if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
                 tickClock()

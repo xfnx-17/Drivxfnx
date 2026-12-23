@@ -24,6 +24,15 @@ class DashAaStatusPolicyTest {
         assertEquals(State.CONNECTED, hotspot(wifi = true, connected = true, paused = true))
     }
 
+    @Test fun mirroringShowsUntilAndroidAutoConnects() {
+        fun mirroring(connected: Boolean = false, stage: ConnectionStage? = null, paused: Boolean = false) =
+            DashAaStatusPolicy.state(connected, paused, phoneHotspotServer = true, wifiJoined = true, stage = stage, mirroring = true)
+        assertEquals(State.MIRRORING, mirroring(stage = ConnectionStage.SEARCHING))
+        assertEquals(State.MIRRORING, mirroring(paused = true))
+        assertEquals(State.MIRRORING, mirroring(stage = ConnectionStage.CONNECTING))
+        assertEquals(State.CONNECTED, mirroring(connected = true))
+    }
+
     @Test fun usbConnectingWhilePausedShowsConnecting() {
         val s = DashAaStatusPolicy.state(connected = false, paused = true, phoneHotspotServer = false,
             wifiJoined = false, stage = ConnectionStage.USB_SWITCHING)
