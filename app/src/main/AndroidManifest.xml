@@ -71,6 +71,7 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission
@@ -146,6 +147,22 @@
             android:hardwareAccelerated="true"
             android:launchMode="singleTask"
             android:theme="@style/AppTheme" />
+
+        <!-- Drivxfnx: AirPlay mirroring, in its own process as the library may end it. -->
+        <activity
+            android:name=".connection.airplaymirror.MirrorActivity"
+            android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:launchMode="singleTask"
+            android:process=":airplay"
+            android:theme="@style/AppTheme"
+            tools:targetApi="24" />
+        <service
+            android:name=".connection.airplaymirror.MirrorService"
+            android:exported="false"
+            android:process=":airplay"
+            tools:targetApi="24" />
 
         <activity
             android:name=".aap.AapProjectionActivity"

@@ -153,6 +153,7 @@ class SettingsFragment : Fragment() {
         "autoOptimize", "projectionPlatform", "connectionMode", "appLanguage", "listenForUsbDevices", "autoRequestUsbPermission", "usbWirelessDongle",
         // Apple CarPlay
         "carPlayBoxEnabled", "carPlayNativeEnabled", "carPlayNativeStatus", "carPlayIdentityImport", "carPlayBluetoothAddress",
+        "airPlayMirroring", "airPlayOnlyWhenParked", // Drivxfnx
         // Wireless (shown in Basic only when WiFi is among the selected connection modes).
         // The hotspot entries come along with the transport choice: they only render once Hotspot
         // is picked, and on a device that will not let an app read its hotspot configuration the
@@ -255,6 +256,8 @@ class SettingsFragment : Fragment() {
     private var pendingKeepDummyVpnDuringSession by pending::keepDummyVpnDuringSession
     private var pendingCarPlayBoxEnabled by pending::carPlayBoxEnabled
     private var pendingCarPlayNativeEnabled by pending::carPlayNativeEnabled
+    private var pendingAirPlayMirroring by pending::airPlayMirroring
+    private var pendingAirPlayOnlyWhenParked by pending::airPlayOnlyWhenParked
 
     private var pendingWifiConnectionMode by pending::wifiConnectionMode
     private var pendingHelperConnectionStrategy by pending::helperConnectionStrategy
@@ -856,6 +859,8 @@ class SettingsFragment : Fragment() {
         pendingKeepDummyVpnDuringSession?.let { if (it != settings.keepDummyVpnDuringSession) settings.keepDummyVpnDuringSession = it }
         pendingCarPlayBoxEnabled?.let { if (it != settings.carPlayBoxEnabled) settings.carPlayBoxEnabled = it }
         pending.saveCarPlayNativeTo(settings)
+        pendingAirPlayMirroring?.let { if (it != settings.airPlayMirroring) settings.airPlayMirroring = it }
+        pendingAirPlayOnlyWhenParked?.let { if (it != settings.airPlayOnlyWhenParked) settings.airPlayOnlyWhenParked = it }
 
         // From the start of the save: the Advanced toggle above may already have written wireless.
         val wirelessConfigBefore = wirelessAtStart
@@ -1253,6 +1258,36 @@ class SettingsFragment : Fragment() {
                 updateSettingsList()
             }
         ))
+
+        // Drivxfnx: AirPlay mirroring. Hidden on units and builds that have no receiver.
+        if (com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink.available()) {
+            items.add(SettingItem.ToggleSettingEntry(
+                stableId = "airPlayMirroring",
+                nameResId = R.string.airplay_mirroring_title,
+                descriptionResId = R.string.airplay_mirroring_description,
+                isChecked = pendingAirPlayMirroring ?: false,
+                searchKeywords = "airplay iphone screen mirroring cast apple",
+                onCheckedChanged = { isChecked ->
+                    pendingAirPlayMirroring = isChecked
+                    checkChanges()
+                    updateSettingsList()
+                }
+            ))
+            if (pendingAirPlayMirroring == true) {
+                items.add(SettingItem.ToggleSettingEntry(
+                    stableId = "airPlayOnlyWhenParked",
+                    nameResId = R.string.airplay_parked_title,
+                    descriptionResId = R.string.airplay_parked_description,
+                    isChecked = pendingAirPlayOnlyWhenParked ?: true,
+                    searchKeywords = "airplay iphone video parked driving speed safety",
+                    onCheckedChanged = { isChecked ->
+                        pendingAirPlayOnlyWhenParked = isChecked
+                        checkChanges()
+                        updateSettingsList()
+                    }
+                ))
+            }
+        }
 
         items.add(SettingItem.SubHeader("carPlayNative", R.string.carplay_native_header))
         val nativeUnavailable = carPlayNativeUnavailable()

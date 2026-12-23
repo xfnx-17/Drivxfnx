@@ -2332,4 +2332,14 @@
     <string name="dash_qs_pause_wireless">Pause wireless</string>
     <string name="dash_aa_resume">Resume</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
+    <string name="airplay_mirroring_title">AirPlay mirroring</string>
+    <string name="airplay_mirroring_description">Shows an iPhone\'s screen. iPhone: Control Centre, Screen Mirroring, Drivxfnx.</string>
+    <string name="airplay_parked_title">Video only when parked</string>
+    <string name="airplay_parked_description">Hides the picture above 5 km/h or without GPS speed. The sound keeps playing.</string>
+    <string name="airplay_hidden_driving">Picture hidden while driving.\nThe sound keeps playing.</string>
+    <string name="airplay_hidden_checking">Checking by GPS that the car is parked.\nThe sound keeps playing.\n\nIf it never appears, check that Location is on, or turn off “Video only when parked” in Settings.</string>
+    <string name="airplay_go_home">Home</string>
+    <string name="dash_aa_mirroring">iPhone mirroring</string>
+    <string name="dash_aa_mirroring_sub">Tap to show the iPhone\'s screen</string>
+    <string name="about_airplay_credit" translatable="false">AirPlay mirroring is based on UxPlay (GPL-3.0, https://github.com/FDH2/UxPlay), with libplist (LGPL-2.1+) and OpenSSL (Apache-2.0)</string>
 </resources>

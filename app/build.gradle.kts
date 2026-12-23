@@ -121,10 +121,14 @@ android {
         create("playstore") {
             dimension = "distribution"
             minSdk = 21
+            buildConfigField("boolean", "AIRPLAY_MIRRORING", "false")
         }
         create("github") {
             dimension = "distribution"
             // Default minSdk 16 from defaultConfig is used
+            // Drivxfnx: UxPlay speaks Apple's pairing without a licence from Apple, so no store build has it.
+            buildConfigField("boolean", "AIRPLAY_MIRRORING", "true")
+            externalNativeBuild { cmake { arguments("-DDRIVXFNX_AIRPLAY=ON") } }
         }
     }
 
