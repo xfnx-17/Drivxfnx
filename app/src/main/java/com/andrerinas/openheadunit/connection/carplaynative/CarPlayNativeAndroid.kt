@@ -113,7 +113,7 @@ object CarPlayNativeWiring {
                     sdk = Build.VERSION.SDK_INT,
                     // Userspace IPv6/TCP/UDP stack runs directly over USB CDC-NCM without VpnService.
                     tunAvailable = true,
-                    signer = CarPlayIdentityFile.signer(context, base64),
+                    signer = CarPlayIdentityFile.signer(context, base64).let { file -> MfiChipStore.signer(context, file) ?: file },
                     aaSessionLive = aaSessionLive(),
                 )
             },
@@ -166,8 +166,12 @@ object CarPlayNativeWiring {
         if (!settings.showsCarPlay() || !settings.carPlayNativeEnabled) return false
         val sdk = android.os.Build.VERSION.SDK_INT
         // A file stat, not a parse: the session parses the identity when it starts.
-        val signer = CarPlaySignerPolicy.choose(chipConfirmed = false, linkReachable = false, identityFileValid = CarPlayIdentityFile.present(context, sdk))
+        val signer = CarPlaySignerPolicy.choose(chipConfirmed = MfiChipStore.location(context) != null, linkReachable = false, identityFileValid = CarPlayIdentityFile.present(context, sdk))
         val unavailable = CarPlayNativeAvailability.check(sdk, tunAvailable = true, signerChoice = signer)
         return CarPlayNativeAvailability.effectiveEnabled(true, unavailable)
     }
+
+    /** Drivxfnx: wireless CarPlay signs with an imported identity only, so the unit's chip alone starts nothing wireless. */
+    fun wirelessEnabled(context: Context): Boolean =
+        enabled(context) && CarPlayIdentityFile.present(context, android.os.Build.VERSION.SDK_INT)
 }

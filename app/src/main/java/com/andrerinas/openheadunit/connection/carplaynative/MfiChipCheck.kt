@@ -36,25 +36,25 @@ class ChipOnlyI2cTransport(private val bus: String, private val chipAddress: Int
  */
 object MfiChipCheck {
 
-    class Report(val ok: Boolean, val lines: List<String>)
+    /** [chip] is where the verified chip sits; set only when [ok]. */
+    class Report(val ok: Boolean, val lines: List<String>, val chip: MfiChipStore.Location? = null)
 
-    fun run(): Report = MfiDeepProbe.exclusive { check() } ?: Report(false, listOf("The chip probe or check is already running"))
+    /** [known] is a chip verified before: used when the plain read no longer shows it (its register pointer moved). */
+    fun run(known: MfiChipStore.Location? = null): Report = MfiDeepProbe.exclusive { check(known) } ?: Report(false, listOf("The chip probe or check is already running"))
 
-    private fun check(): Report {
+    private fun check(known: MfiChipStore.Location?): Report {
         val lines = mutableListOf<String>()
         fun say(s: String) { lines += s; AppLog.i("MfiChip: $s") }
 
         val probe = MfiDeepProbe.probe()
         val chip = probe.answers.firstOrNull { it.bytes != null && MfiProbePolicy.looksApple(it.bytes) }
+            ?.let { MfiChipStore.Location(it.bus, it.address) }
+            // Never an address a kernel driver owns: the probe left it alone for a reason.
+            ?: known?.takeIf { k -> probe.answers.any { it.bus == k.bus && it.address == k.address && it.owner == null } }
             ?: return Report(false, listOf("No Apple MFi chip found (probe verdict ${probe.verdict})")).also { say(it.lines[0]) }
         say("Apple chip at ${chip.bus} 0x${chip.address.toString(16)}")
 
-        val client = MfiChipClient(
-            ChipOnlyI2cTransport(chip.bus, chip.address),
-            nanoClock = System::nanoTime,
-            sleepNanos = { ns -> Thread.sleep(ns / 1_000_000, (ns % 1_000_000).toInt()) },
-            addresses = intArrayOf(chip.address),
-        )
+        val client = MfiChipStore.client(chip)
         return try {
             if (!client.probe()) return Report(false, lines + "The chip did not answer the client").also { say("The chip did not answer the client") }
             // The same signer native CarPlay uses, so the check proves what a session will do.
@@ -84,7 +84,7 @@ object MfiChipCheck {
                 false -> "Signature did NOT verify with the certificate's public key"
                 null -> "Signature not checked (no parsed certificate)"
             })
-            Report(verified == true, lines)
+            Report(verified == true, lines, chip.takeIf { verified == true })
         } catch (e: Exception) {
             say("Failed: ${e.javaClass.simpleName}: ${e.message}")
             Report(false, lines)

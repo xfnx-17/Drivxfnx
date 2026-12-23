@@ -1573,7 +1573,8 @@ class OnboardingActivity : BaseActivity() {
     }
 
     private fun updateCarPlayStep() {
-        val hasIdentity = com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityFile.present(this, Build.VERSION.SDK_INT)
+        val hasIdentity = com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityFile.present(this, Build.VERSION.SDK_INT) ||
+            com.andrerinas.openheadunit.connection.carplaynative.MfiChipStore.location(this) != null
         val nativeSwitch = findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(R.id.onb_carplay_native_switch)
         val status = findViewById<TextView>(R.id.onb_carplay_import_status)
         status?.text = getString(

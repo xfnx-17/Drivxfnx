@@ -2945,7 +2945,7 @@ class NativeAaHandshakeManager(
                 val unplannedPick = HandsFreeRefusalPolicy.unplannedAsk(refusingPick.reference, plannedDevices.map { it.address })
                     ?.let { mac -> try { adapter.getRemoteDevice(mac) } catch (_: Exception) { null } }
                 val carPlayEnabled = settings.showsCarPlay() &&
-                    com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.enabled(context)
+                    com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring.wirelessEnabled(context)
                 val knownCarPlayMacs = if (carPlayEnabled) {
                     com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager.knownPhoneMacs(context)
                 } else emptySet()

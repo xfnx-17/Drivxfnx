@@ -1524,7 +1524,7 @@ class AapService : Service() {
         scheduleBootLoopStrikeClear()
         registerNetworkMonitor()
         FloatingButtonManager.update(this)
-        if (appSettings.showsCarPlay() && appSettings.showsWifi() && CarPlayNativeWiring.enabled(this)) {
+        if (appSettings.showsCarPlay() && appSettings.showsWifi() && CarPlayNativeWiring.wirelessEnabled(this)) {
             val manualOnly = appSettings.showsAndroidAuto() &&
                 appSettings.wifiConnectionMode == WifiLauncherMode.NATIVE &&
                 appSettings.nativeDriverSelectionMode == com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.NativeDriverSelectionPolicy.Mode.ALWAYS
