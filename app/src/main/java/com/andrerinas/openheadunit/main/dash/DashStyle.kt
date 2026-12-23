@@ -125,8 +125,22 @@ object DashStyle {
         true
     }
 
-    /** Clips [v] (and its children) to rounded corners of [radiusDp]. */
+    /** Lifts [v] by [elevationDp] with a shadow, from Android 5 on. */
+    fun elevate(v: android.view.View, elevationDp: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) v.elevation = dp(v.context, elevationDp.toFloat())
+    }
+
+    private val barShape = android.graphics.RectF()
+
+    /** A bar with round ends, [thickness] high around [cy]. For onDraw, so on the main thread only. */
+    fun drawBar(canvas: android.graphics.Canvas, left: Float, right: Float, cy: Float, thickness: Float, paint: android.graphics.Paint) {
+        barShape.set(left, cy - thickness / 2, right, cy + thickness / 2)
+        canvas.drawRoundRect(barShape, thickness / 2, thickness / 2, paint)
+    }
+
+    /** Clips [v] (and its children) to rounded corners of [radiusDp]; below Android 5 they stay square. */
     fun clipToRounded(v: android.view.View, radiusDp: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
         val r = dp(v.context, radiusDp.toFloat())
         v.outlineProvider = object : android.view.ViewOutlineProvider() {
             override fun getOutline(view: android.view.View, outline: android.graphics.Outline) =

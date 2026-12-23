@@ -417,9 +417,9 @@ class NowPlayingCard(
             val right = width - knob
             val x = left + (right - left) * fraction
             paint.color = p.track
-            canvas.drawRoundRect(left, cy - h / 2, right, cy + h / 2, h / 2, h / 2, paint)
+            DashStyle.drawBar(canvas, left, right, cy, h, paint)
             paint.color = p.accent
-            canvas.drawRoundRect(left, cy - h / 2, x, cy + h / 2, h / 2, h / 2, paint)
+            DashStyle.drawBar(canvas, left, x, cy, h, paint)
             paint.color = DashTokens.hex(0xFFFFFF)
             paint.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), DashTokens.rgba(0, 0, 0, 0.4))
             canvas.drawCircle(x, cy, knob, paint)

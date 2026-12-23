@@ -285,7 +285,7 @@ class QuickSheet(
             text.addView(sub)
             view.addView(text, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { leftMargin = dp(16); rightMargin = dp(8) })
             knob.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(DashTokens.hex(0xFFFFFF)) }
-            knob.elevation = dp(2).toFloat()
+            DashStyle.elevate(knob, 2)
             track.addView(knob, LayoutParams(dp(27), dp(27)).apply { gravity = Gravity.CENTER_VERTICAL; leftMargin = dp(2) })
             view.addView(track, LinearLayout.LayoutParams(dp(51), dp(31)))
         }
@@ -390,9 +390,9 @@ class QuickSheet(
             val cy = height / 2f
             val x = knob + (width - 2 * knob) * fraction
             paint.color = p.track
-            canvas.drawRoundRect(knob, cy - h / 2, width - knob, cy + h / 2, h / 2, h / 2, paint)
+            DashStyle.drawBar(canvas, knob, width - knob, cy, h, paint)
             paint.color = p.accent
-            canvas.drawRoundRect(knob, cy - h / 2, x, cy + h / 2, h / 2, h / 2, paint)
+            DashStyle.drawBar(canvas, knob, x, cy, h, paint)
             paint.color = DashTokens.hex(0xFFFFFF)
             paint.setShadowLayer(dp(3).toFloat(), 0f, dp(1).toFloat(), DashTokens.rgba(0, 0, 0, 0.3))
             canvas.drawCircle(x, cy, knob, paint)

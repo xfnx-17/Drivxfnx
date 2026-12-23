@@ -218,7 +218,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             if (editing) {
                 if (apps.size > 1) dragToReorder(box, item)
                 box.addView(FrameLayout(context).apply {
-                    elevation = dp(4).toFloat()
+                    DashStyle.elevate(this, 4)
                     isClickable = true
                     contentDescription = context.getString(R.string.dash_remove_app, a.label)
                     setOnClickListener { hooks.onFavoriteRemove(a.slot) }
@@ -381,7 +381,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             val cell = FrameLayout(context).apply {
                 isClickable = true
                 isLongClickable = true
-                foreground = rippleOrNull()
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) foreground = rippleOrNull()
                 contentDescription = context.getString(name)
                 DashStyle.focusable(this, p, 22)
                 minimumWidth = target
@@ -740,7 +740,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                         dragging = true
                         item.cancelLongPress()
                         box.parent.requestDisallowInterceptTouchEvent(true)
-                        box.elevation = dp(8).toFloat()
+                        DashStyle.elevate(box, 8)
                         box.scaleX = 1.06f; box.scaleY = 1.06f
                         // Cancel the press so lifting the finger is not a tap.
                         item.onTouchEvent(android.view.MotionEvent.obtain(e).also { it.action = android.view.MotionEvent.ACTION_CANCEL })
@@ -754,7 +754,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     val center = box.top + box.translationY + box.height / 2f
                     val boxes = (0 until railApps.childCount).map { railApps.getChildAt(it) }.filter { it.tag is Int }
                     val target = boxes.minByOrNull { Math.abs(it.top + it.height / 2f - center) }
-                    box.translationY = 0f; box.elevation = 0f; box.scaleX = 1f; box.scaleY = 1f
+                    box.translationY = 0f; DashStyle.elevate(box, 0); box.scaleX = 1f; box.scaleY = 1f
                     val from = box.tag as Int
                     val to = target?.tag as? Int
                     if (to != null && to != from) hooks.onFavoriteMove(from, to)

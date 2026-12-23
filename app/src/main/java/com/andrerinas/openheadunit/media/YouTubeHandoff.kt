@@ -47,15 +47,12 @@ object YouTubeHandoff {
     private var pauseRetries = 0
     private val retryLook = Runnable { youtubeState() }
 
-    /** Media sessions of other apps can be read from Android 5 (API 21). */
-    private val supported get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
-
     fun hasAccess(context: Context): Boolean =
         NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
 
-    /** Called when an Android Auto session connects. */
+    /** Called when an Android Auto session connects. Media sessions of other apps can be read from Android 5. */
     fun start(context: Context) {
-        if (!supported) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
         stop()
         val app = context.applicationContext
         if (!App.provide(app).settings.pauseMusicForYouTube) {
@@ -90,7 +87,7 @@ object YouTubeHandoff {
 
     /** Called when the Android Auto session ends. */
     fun stop() {
-        if (!supported) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
         main.removeCallbacks(resumeDue)
         main.removeCallbacks(retryLook)
         pauseRetries = 0
@@ -106,6 +103,7 @@ object YouTubeHandoff {
     }
 
     private fun attach(list: List<MediaController>) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
         val youtube = list.filter { it.packageName in YouTubeHandoffPolicy.YOUTUBE_PACKAGES }
         val keys = youtube.map { SessionKey(it.sessionToken) }.toSet()
         // Sessions that went away: a closed YouTube counts as stopped.
@@ -134,6 +132,7 @@ object YouTubeHandoff {
     }
 
     private fun youtubeState() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
         val playing = watched.values.any { it.playbackState?.state == PlaybackState.STATE_PLAYING }
         val enabled = context?.let { App.provide(it).settings.pauseMusicForYouTube } ?: false
         decide(policy.onYouTube(playing, enabled, connected(), phonePlaying(), SystemClock.elapsedRealtime()))
