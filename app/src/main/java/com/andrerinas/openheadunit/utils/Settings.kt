@@ -307,6 +307,11 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean(KEY_HOME_DASHBOARD, true)
         set(value) { prefs.edit().putBoolean(KEY_HOME_DASHBOARD, value).apply() }
 
+    /** Drivxfnx: weather on the dashboard. Off: the unit's location is not sent to Open-Meteo. */
+    var dashboardWeather: Boolean
+        get() = prefs.getBoolean(KEY_DASHBOARD_WEATHER, true)
+        set(value) { prefs.edit().putBoolean(KEY_DASHBOARD_WEATHER, value).apply() }
+
     // --- Drivxfnx lyrics ---
     /** 0 = off, 1 = current line, 2 = current + next line. */
     var lyricsMode: Int
@@ -2490,6 +2495,7 @@ class Settings(private val context: Context) {
         const val KEY_SYNC_MEDIA_SESSION_AA_METADATA = "sync-media-session-aa-metadata"
         const val KEY_LYRICS_MODE = "drivxfnx-lyrics-mode"
         const val KEY_HOME_DASHBOARD = "drivxfnx-home-dashboard"
+        const val KEY_DASHBOARD_WEATHER = "drivxfnx-dashboard-weather"
         const val KEY_LYRICS_POSITION = "drivxfnx-lyrics-position"
         const val KEY_LYRICS_OFFSET_MS = "drivxfnx-lyrics-offset-ms"
         const val KEY_LYRICS_VISIBLE = "drivxfnx-lyrics-visible"

@@ -24,6 +24,7 @@ class SettingsPendingCopy {
     var syncMediaSessionAaMetadata: Boolean? = null
     var lyricsMode: Int? = null
     var homeDashboard: Boolean? = null
+    var dashboardWeather: Boolean? = null
     var advancedExperimental: Boolean? = null
     var lyricsPosition: Int? = null
     var lyricsOffsetMs: Int? = null
@@ -167,6 +168,7 @@ class SettingsPendingCopy {
         syncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
         lyricsMode = settings.lyricsMode
         homeDashboard = settings.homeDashboard
+        dashboardWeather = settings.dashboardWeather
         advancedExperimental = settings.advancedExperimental
         lyricsPosition = settings.lyricsPosition
         lyricsOffsetMs = settings.lyricsOffsetMs
@@ -290,6 +292,7 @@ class SettingsPendingCopy {
         syncMediaSessionAaMetadata != settings.syncMediaSessionWithAaMetadata ||
         lyricsMode != settings.lyricsMode ||
         homeDashboard != settings.homeDashboard ||
+        dashboardWeather != settings.dashboardWeather ||
         advancedExperimental != settings.advancedExperimental ||
         lyricsPosition != settings.lyricsPosition ||
         lyricsOffsetMs != settings.lyricsOffsetMs ||

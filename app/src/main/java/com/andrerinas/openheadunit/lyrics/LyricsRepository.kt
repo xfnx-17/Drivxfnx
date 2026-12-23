@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.Settings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -128,13 +129,28 @@ object LyricsRepository {
         return true
     }
 
+    /** Lyrics set to Off in Settings: no song is sent to LRCLIB. */
+    private fun switchedOff() = appContext?.let { Settings(it).lyricsMode == Settings.LYRICS_MODE_OFF } ?: false
+
+    /** The lyrics mode was saved: stop looking up when it is off, or look up the current song when it is on again. */
+    fun onModeChanged() {
+        val track = synchronized(lock) { currentTrack } ?: return
+        if (switchedOff() || _state.value == LyricsState.Idle || _state.value is LyricsState.Failed) startLookup(track)
+    }
+
     private fun startLookup(track: TrackInfo) {
         synchronized(lock) { lookupJob?.cancel() }
+        if (switchedOff()) {
+            setState(LyricsState.Idle)
+            return
+        }
         setState(LyricsState.Loading(track))
         lookupJob = scope.launch {
             var attempt = 0
             while (isActive) {
                 val result = lookup(track, willRetry = attempt < RETRY_DELAYS_MS.size)
+                // A blocking request outlives cancel(), so its late answer is dropped here.
+                if (!isActive || switchedOff()) return@launch
                 if (result !is LyricsState.Failed) {
                     synchronized(lock) { cache[track] = result }
                     publish(track, result)
@@ -144,6 +160,7 @@ object LyricsRepository {
                 if (!result.willRetry) return@launch
                 delay(RETRY_DELAYS_MS[attempt++])
                 synchronized(lock) { if (track != currentTrack) return@launch }
+                if (switchedOff()) return@launch
                 setState(LyricsState.Loading(track))
             }
         }
@@ -219,7 +236,7 @@ object LyricsRepository {
     private fun lookup(track: TrackInfo, willRetry: Boolean): LyricsState = try {
         val exact = client.get(track.title, track.artist, track.album, track.durationSec)
         val picked = LyricsMatchPolicy.pick(listOfNotNull(exact), track.durationSec, track.album)
-            ?: LyricsMatchPolicy.pick(client.search(track.title, track.artist), track.durationSec, track.album)
+            ?: if (switchedOff()) null else LyricsMatchPolicy.pick(client.search(track.title, track.artist), track.durationSec, track.album)
         when {
             picked == null -> LyricsState.NotFound(track)
             picked.instrumental -> LyricsState.Instrumental(track)

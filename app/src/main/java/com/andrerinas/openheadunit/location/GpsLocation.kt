@@ -98,7 +98,8 @@ class GpsLocation constructor(private val context: Context): LocationListener {
                 LocationManager.GPS_PROVIDER, UPDATE_INTERVAL_MS, 0f, this
             )
             val location = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            AppLog.i("Last known location:  ${location?.toString() ?: "Unknown"}")
+            // Drivxfnx: only its age. Logs get shared, and this is often the owner's home.
+            AppLog.i("Last known location: ${location?.let { "${(System.currentTimeMillis() - it.time) / 1000}s old" } ?: "Unknown"}")
             requested = true
             subscribedAtMs = SystemClock.elapsedRealtime()
             handler.postDelayed(periodicResend, RESEND_INTERVAL_MS)

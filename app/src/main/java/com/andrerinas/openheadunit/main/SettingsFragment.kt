@@ -210,6 +210,7 @@ class SettingsFragment : Fragment() {
     private var pendingSyncMediaSessionAaMetadata by pending::syncMediaSessionAaMetadata
     private var pendingLyricsMode by pending::lyricsMode
     private var pendingHomeDashboard by pending::homeDashboard
+    private var pendingDashboardWeather by pending::dashboardWeather
     private var pendingAdvancedExperimental by pending::advancedExperimental
     private var pendingLyricsPosition by pending::lyricsPosition
     private var pendingLyricsOffsetMs by pending::lyricsOffsetMs
@@ -741,8 +742,9 @@ class SettingsFragment : Fragment() {
         pendingShowNavigationNotifications?.let { if (it != settings.showNavigationNotifications) settings.showNavigationNotifications = it }
         pendingNavigationUpdateSharePackages?.let { if (it != settings.navigationUpdateSharePackages) settings.navigationUpdateSharePackages = it }
         pendingSyncMediaSessionAaMetadata?.let { if (it != settings.syncMediaSessionWithAaMetadata) settings.syncMediaSessionWithAaMetadata = it }
-        pendingLyricsMode?.let { if (it != settings.lyricsMode) settings.lyricsMode = it }
+        pendingLyricsMode?.let { if (it != settings.lyricsMode) { settings.lyricsMode = it; com.andrerinas.openheadunit.lyrics.LyricsRepository.onModeChanged() } }
         pendingHomeDashboard?.let { if (it != settings.homeDashboard) settings.homeDashboard = it }
+        pendingDashboardWeather?.let { if (it != settings.dashboardWeather) settings.dashboardWeather = it }
         pendingLyricsPosition?.let { if (it != settings.lyricsPosition) { settings.lyricsPosition = it; settings.lyricsDrag = "" } }
         pendingLyricsOffsetMs?.let { if (it != settings.lyricsOffsetMs) settings.lyricsOffsetMs = it }
         pendingAutoResumePlaybackOnReconnect?.let { if (it != settings.autoResumePlaybackOnReconnect) settings.autoResumePlaybackOnReconnect = it }
@@ -2915,6 +2917,17 @@ class SettingsFragment : Fragment() {
             isChecked = pendingHomeDashboard ?: settings.homeDashboard,
             onCheckedChanged = { isChecked ->
                 pendingHomeDashboard = isChecked
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
+        if (pendingHomeDashboard ?: settings.homeDashboard) items.add(SettingItem.ToggleSettingEntry(
+            stableId = "dashboardWeather",
+            nameResId = R.string.dashboard_weather,
+            descriptionResId = R.string.dashboard_weather_desc,
+            isChecked = pendingDashboardWeather ?: settings.dashboardWeather,
+            onCheckedChanged = { isChecked ->
+                pendingDashboardWeather = isChecked
                 checkChanges()
                 updateSettingsList()
             }

@@ -2322,6 +2322,8 @@
     <string name="dash_remove_app">Remove %1$s</string>
     <string name="home_dashboard">New dashboard home</string>
     <string name="home_dashboard_desc">Apple-style home screen. Off: the classic home screen.</string>
+    <string name="dashboard_weather">Weather on the dashboard</string>
+    <string name="dashboard_weather_desc">Sends the location, rounded to about 1 km, to Open-Meteo. Off: nothing is sent.</string>
     <string name="advanced_experimental">Advanced / experimental</string>
     <string name="dash_aa_wait_hotspot">Waiting for phone hotspot</string>
     <string name="dash_aa_wait_hotspot_sub">Android Auto · turn on your phone\'s hotspot; this unit joins it</string>

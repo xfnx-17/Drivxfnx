@@ -26,7 +26,8 @@ android {
     }
 
     val copyRootAssets = tasks.register<Copy>("copyRootAssets") {
-        from("${project.rootDir}/CHANGELOG.md", "${project.rootDir}/LICENSE", "${project.rootDir}/LICENSE-LiquidGlass.txt")
+        from("${project.rootDir}/CHANGELOG.md", "${project.rootDir}/LICENSE", "${project.rootDir}/LICENSE-LiquidGlass.txt",
+            "${project.rootDir}/PRIVACY.md", "${project.rootDir}/TERMS.md")
         into("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
     }
 
@@ -97,8 +98,8 @@ android {
         applicationId = "com.xfnx.drivxfnx"
         minSdk = 16
         targetSdk = 36
-        versionCode = 151
-        versionName = "0.2.14-test"
+        versionCode = 152
+        versionName = "0.2.15-test"
         setProperty("archivesBaseName", "${applicationId}_${versionName}")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
@@ -277,7 +278,7 @@ dependencies {
     "playstoreImplementation"("org.conscrypt:conscrypt-android:2.6.1")
     "githubImplementation"("org.conscrypt:conscrypt-android:2.5.3")
     // Native CarPlay: X25519, Ed25519, HKDF and ChaCha20-Poly1305. Both flavors, so shared code compiles.
-    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
 
     implementation("com.google.protobuf:protobuf-java:3.25.5")
     implementation("androidx.activity:activity-ktx:1.8.2")
@@ -289,9 +290,7 @@ dependencies {
     implementation("androidx.startup:startup-runtime:1.1.1")
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
     // ViewModel and LiveData
-    implementation("androidx.lifecycle:lifecycle-extensions:2.2.0")
     implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.activity:activity-ktx:1.8.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.6.2")
 
     testImplementation("junit:junit:4.13.2")

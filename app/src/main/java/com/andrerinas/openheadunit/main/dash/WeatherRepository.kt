@@ -41,10 +41,13 @@ object WeatherRepository {
     private val _weather = MutableStateFlow<Weather?>(null)
     val weather: StateFlow<Weather?> = _weather
     private var loop: Job? = null
+    /** False once switched off, so a request still under way then is not saved. */
+    private var on = false
 
     /** Start refreshing (dashboard visible). Shows the cached value at once. */
     fun start(context: Context) {
         val app = context.applicationContext
+        synchronized(this) { on = true }
         if (_weather.value == null) _weather.value = loadCached(app)
         if (loop?.isActive == true) return
         loop = scope.launch {
@@ -62,6 +65,16 @@ object WeatherRepository {
         loop = null
     }
 
+    /** Weather switched off: forget the last forecast and the town it was for. */
+    fun clear(context: Context) {
+        stop()
+        synchronized(this) {
+            on = false
+            _weather.value = null
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        }
+    }
+
     private fun refresh(context: Context): Boolean {
         val loc = lastLocation(context)
         if (loc == null) {
@@ -69,12 +82,18 @@ object WeatherRepository {
             return false
         }
         return try {
-            val json = get(context, OpenMeteo.url(loc.latitude, loc.longitude))
-            val place = placeName(context, loc) ?: _weather.value?.place
+            val lat = OpenMeteo.coarse(loc.latitude)
+            val lon = OpenMeteo.coarse(loc.longitude)
+            val json = get(context, OpenMeteo.url(lat, lon))
+            if (!synchronized(this) { on }) return true
+            val place = placeName(context, lat, lon) ?: _weather.value?.place
             val w = OpenMeteo.parse(json, place, System.currentTimeMillis())
-            _weather.value = w
-            saveCached(context, json, place)
-            AppLog.i("$TAG: ${w.tempC}°C code ${w.code} ${place ?: ""}, ${w.hours.size} forecast hours")
+            synchronized(this) {
+                if (!on) return true
+                _weather.value = w
+                saveCached(context, json, place)
+            }
+            AppLog.i("$TAG: ${w.tempC}°C code ${w.code}, ${w.hours.size} forecast hours")
             true
         } catch (e: Exception) {
             AppLog.w("$TAG: refresh failed (${e.javaClass.simpleName}: ${e.message}); showing the last weather")
@@ -113,9 +132,9 @@ object WeatherRepository {
 
     /** Town name, if this unit has a geocoder (many head units without Google services don't). */
     @Suppress("DEPRECATION")
-    private fun placeName(context: Context, loc: Location): String? = try {
+    private fun placeName(context: Context, lat: Double, lon: Double): String? = try {
         if (!Geocoder.isPresent()) null
-        else Geocoder(context, Locale.getDefault()).getFromLocation(loc.latitude, loc.longitude, 1)
+        else Geocoder(context, Locale.getDefault()).getFromLocation(lat, lon, 1)
             ?.firstOrNull()?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
     } catch (e: Exception) {
         null

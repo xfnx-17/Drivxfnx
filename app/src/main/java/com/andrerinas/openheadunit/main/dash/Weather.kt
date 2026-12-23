@@ -24,8 +24,11 @@ data class Weather(
 object OpenMeteo {
     const val FORECAST_HOURS = 3
 
+    /** Two decimals (about 1 km) are enough for a forecast and a town name, so no more of the location is sent. */
+    fun coarse(degrees: Double): Double = Math.round(degrees * 100) / 100.0
+
     fun url(lat: Double, lon: Double): String =
-        "https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f".format(java.util.Locale.US, lat, lon) +
+        "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f".format(java.util.Locale.US, lat, lon) +
             "&current=temperature_2m,weather_code,is_day" +
             "&hourly=temperature_2m,weather_code,is_day" +
             "&forecast_hours=${FORECAST_HOURS + 2}&timezone=auto"

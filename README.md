@@ -49,3 +49,5 @@ Home map: the Google Maps app's own widget, hosted on the home screen (no API ke
 
 Android Auto is a trademark of Google LLC. Drivxfnx is an independent project and is not
 affiliated with or endorsed by Google.
+
+[Privacy policy](PRIVACY.md) · [Terms of use](TERMS.md)

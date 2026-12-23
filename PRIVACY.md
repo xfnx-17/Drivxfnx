@@ -1,73 +1,49 @@
-# Privacy Policy for Open Headunit
+# Privacy Policy for Drivxfnx
 
-**Last updated:** September 1, 2026
+**Last updated:** December 23, 2026
 
-This Privacy Policy applies to the mobile application **Open Headunit** (formerly known as **Headunit Revived**, package name: `com.andrerinas.headunitrevived`), developed and published by **André Rinas** ("we", "our", or "us").
+Drivxfnx (package name `com.xfnx.drivxfnx`) is a free, open-source app published at https://github.com/xfnx-17/Drivxfnx. It is based on Open Headunit by André Rinas, who does not publish this app.
 
-We are committed to protecting your privacy. This document outlines how Open Headunit handles device data and permissions.
+## In short
 
----
+- No account, no ads, no analytics. The Drivxfnx project runs no servers and receives no data from the app.
+- Lyrics and dashboard weather contact outside services, and both can be switched off in Settings. The map for picking a place does too, but only when you open it.
 
-## 1. Developer and Application Identification
+## What leaves the device
 
-- **Application Name:** Open Headunit (formerly Headunit Revived)
-- **Package Name:** `com.andrerinas.headunitrevived`
-- **Developer / Publisher:** André Rinas
-- **Contact Email:** headunit@andrerinas.com
-- **Official Website:** https://headunit.andrerinas.com
+- **Lyrics (LRCLIB, lrclib.net):** the song's title, artist, album and length are sent to look up lyrics. Turn off: Settings, Lyrics, Off.
+- **Weather (Open-Meteo, open-meteo.com):** the unit's location, rounded to about 1 km, is sent every 30 minutes while the dashboard is shown and location permission is granted. Turn off: Settings, Weather on the dashboard.
+- **Town name:** with weather on, Android's own geocoder turns the same rounded location into a town name. On units with Google services, Google provides it.
+- **Map (OpenStreetMap, openstreetmap.org):** when you open the map to pick a place, the map images for the area shown are downloaded, which reveals that area.
+- **Your phone:** Android Auto on the phone receives microphone audio while it asks for it (voice commands, calls), and the unit's GPS position if "GPS for Navigation" is on.
+- **Google Play services:** the optional Nearby connection mode uses Google's Nearby library, under Google's privacy policy.
 
----
+Like any website, these services see the unit's internet address. Lyrics and weather requests carry the app name and version, and the map sends the browser details of Android's web view, which can include the device model. No name, account or device ID is added.
 
-## 2. No Collection of Personal Data
+## What stays on the device
 
-**Open Headunit does NOT collect, store, track, sell, or share any personal user data.**
+- Settings, including names and passwords of the Wi-Fi networks used for wireless Android Auto.
+- The last known location (for sunrise and sunset), any places you save for dark mode, the last forecast and the last song with its cover.
+- Log files. They can contain song titles, lyrics, Wi-Fi names and Bluetooth addresses. They leave the device only when you share them, so check them before posting them publicly.
 
-The application functions strictly as a display and input receiver for your Android smartphone using the Android Auto Protocol (AAP). All data displayed on the screen (such as navigation maps, music metadata, messages, and contacts) remains on your connected phone and is processed directly by the official Android Auto application installed on that phone, subject to Google's Privacy Policy.
+The app is excluded from Android's cloud backup. Voice audio is not saved.
 
----
+## Permissions
 
-## 3. Permissions and Sensitive Data Usage
+- **Microphone:** voice commands and calls through Android Auto.
+- **Location:** weather, sunrise and sunset, dark mode places, GPS for the phone, and Wi-Fi and Bluetooth discovery, for which Android asks for it. "Allow all the time" is optional.
+- **Bluetooth, Wi-Fi, USB:** finding and connecting your phone.
+- **Notification access (optional):** reads which media app is playing. Notifications are not read.
+- **Shizuku or root (optional):** Wi-Fi functions that some head units block for normal apps.
 
-Open Headunit requests specific system permissions exclusively to fulfill its core automotive projection functions:
+## Deleting your data
 
-- **Microphone (`RECORD_AUDIO`, `FOREGROUND_SERVICE_MICROPHONE`):**
-  - **Purpose:** Used solely when you initiate a voice query (e.g. Google Assistant, voice commands, or in-car messaging) to capture your voice via the head unit's microphone and stream it in real-time to Android Auto on your phone.
-  - **No Recording or Storage:** Voice audio is streamed directly through the local protocol connection. Open Headunit **never** saves, records to disk, analyzes, or transmits audio data to any third-party or remote server.
-- **Location (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`):**
-  - **Purpose:** If the "GPS for Navigation" setting is enabled, Open Headunit reads the vehicle/tablet hardware GPS fix and speed to pass it to Android Auto on your phone, providing more accurate navigation in tunnels or poor reception areas.
-  - **Background location (`ACCESS_BACKGROUND_LOCATION`, GitHub builds only):** Declared so that you can choose "Allow all the time" in the system's permission settings. Android 10 and newer otherwise give no location to a session that starts while Open Headunit is not on screen (auto-start at boot, automation). The app never asks for it by itself, and it is used for the same purpose only: passing the GPS fix to Android Auto during a session.
-  - **No Tracking:** Location data is processed strictly in real-time. We **never** store, log, track, or share your location or movement history.
-- **Foreground Service (`FOREGROUND_SERVICE_CONNECTED_DEVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `FOREGROUND_SERVICE_MICROPHONE`):**
-  - Required by Android to maintain the active projection session, audio playback, and temporary microphone capture in the background while in use.
-- **USB / Bluetooth / Wi-Fi (`BLUETOOTH_CONNECT`, `NEARBY_WIFI_DEVICES`, `CHANGE_NETWORK_STATE`):**
-  - Used strictly to discover, pair, and maintain the local hardware connection (USB-OTG, Wi-Fi Direct, or Hotspot) between the head unit and your phone.
+Android Settings, Apps, Drivxfnx, Storage, Clear data removes everything in the app's private storage. So does uninstalling. Delete log files or settings you exported to a shared folder yourself. The project holds no data about you, so there is nothing to request from it.
 
----
+## Children
 
-## 4. Third-Party Services and Tracking
+The app is meant for drivers. It has no accounts and does not knowingly collect data about children.
 
-- **No Analytics:** Open Headunit contains no analytics SDKs (no Google Analytics, Firebase, or third-party telemetry).
-- **No Advertising:** The application is completely ad-free and contains no advertising libraries.
-- **No Data Sharing:** No device information, usage metrics, or user telemetry is ever shared with or sold to third parties.
+## Changes and contact
 
----
-
-## 5. Data Security and Storage
-
-All application settings, display configurations, and user preferences are stored strictly locally on your device in private application storage (`SharedPreferences`). No user data is ever sent to or stored on external servers. Uninstalling the app removes all stored configuration data immediately.
-
----
-
-## 6. Changes to This Policy
-
-We may update this Privacy Policy from time to time to reflect improvements or regulatory changes. Any updates will be published with a revised "Last updated" date.
-
----
-
-## 7. Contact Us
-
-If you have questions, feedback, or concerns regarding this Privacy Policy or the data practices of **Open Headunit**, please contact:
-
-- **Developer:** André Rinas
-- **Email:** headunit@andrerinas.com
-- **Project Repository:** https://github.com/andreknieriem/open-headunit
+Changes appear in this file with a new date. Questions: https://github.com/xfnx-17/Drivxfnx/issues (public, so do not post personal data).

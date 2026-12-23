@@ -39,7 +39,14 @@ class PairRecordTest {
      */
     private fun parse(pem: ByteArray): Certificate {
         val text = String(pem, Charsets.US_ASCII).lines().filter { !it.startsWith("-----") }.joinToString("")
-        return Certificate.getInstance(PlainBase64.decode(text))
+        // Pair records have empty names on purpose, which Bouncy Castle 1.85 and later refuse to parse by default.
+        val allowEmptyIssuer = "org.bouncycastle.x509.allow_empty_issuer_cert"
+        org.bouncycastle.util.Properties.setThreadOverride(allowEmptyIssuer, true)
+        try {
+            return Certificate.getInstance(PlainBase64.decode(text))
+        } finally {
+            org.bouncycastle.util.Properties.removeThreadOverride(allowEmptyIssuer)
+        }
     }
 
     private fun verifies(cert: Certificate, key: java.security.PublicKey): Boolean =

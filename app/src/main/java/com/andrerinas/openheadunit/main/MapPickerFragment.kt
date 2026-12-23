@@ -213,6 +213,10 @@ class MapPickerFragment : Fragment() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.webViewClient = object : WebViewClient() {
+            /** Drivxfnx: the map's credit links stay closed, so no website runs beside [JsBridge]. */
+            @Deprecated("The replacement needs API 24; this one is called on every version")
+            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean = true
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 // Radius circle only for saved places, not for the single sunrise point.
                 val showRadius = if (mode == MODE_GEOFENCE) 1 else 0

@@ -675,7 +675,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         // The once-a-second loop keeps the time; only a time-zone change needs a nudge.
         ContextCompat.registerReceiver(context, timeReceiver,
             android.content.IntentFilter(android.content.Intent.ACTION_TIMEZONE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
-        WeatherRepository.start(context)
+        weatherOn = null
+        applyWeatherSetting()
         NowPlayingRepository.init(context)
         val comm = App.provide(context).commManager
         s.launch { WeatherRepository.weather.collect { setWeather(it) } }
@@ -690,7 +691,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             while (isActive) {
                 // The vendor daemon serves one client: ask only while someone can see the icon.
                 if (windowVisibility != VISIBLE) { delay(1_000); continue }
-                delay(withContext(Dispatchers.IO) { ModuleBluetooth.poll { s.isActive } })
+                delay(withContext(Dispatchers.IO) { ModuleBluetooth.poll { s.isActive && windowVisibility == VISIBLE } })
             }
         }
         s.launch {
@@ -709,10 +710,21 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 ))
                 if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
                 tickClock()
+                applyWeatherSetting()
                 refreshStatus(radios, showsWifi && settings.wirelessPaused)
                 delay(1_000)
             }
         }
+    }
+
+    private var weatherOn: Boolean? = null
+
+    /** Follows the weather setting. Settings opens above this view, which stays attached, so it is read every second. */
+    private fun applyWeatherSetting() {
+        val on = App.provide(context).settings.dashboardWeather
+        if (on == weatherOn) return
+        weatherOn = on
+        if (on) WeatherRepository.start(context) else WeatherRepository.clear(context)
     }
 
     /** The head unit's time zone changed: make sure this process reads it, and redraw now. */

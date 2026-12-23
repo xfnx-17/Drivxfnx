@@ -25,6 +25,14 @@ class OpenMeteoTest {
     """.trimIndent()
 
     @Test
+    fun sendsNoMoreThanTwoDecimalsOfTheLocation() {
+        val url = OpenMeteo.url(3.073456, 101.518765)
+        assertTrue(url, url.contains("latitude=3.07&longitude=101.52&"))
+        assertEquals(101.52, OpenMeteo.coarse(101.518765), 0.0)
+        assertEquals(-3.07, OpenMeteo.coarse(-3.073456), 0.0)
+    }
+
+    @Test
     fun parsesCurrentWeather() {
         val w = OpenMeteo.parse(json, "Kuala Lumpur", 42L)
         assertEquals(31, w.tempC)

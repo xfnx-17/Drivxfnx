@@ -158,6 +158,7 @@ object SettingsBackupManager {
         Settings.KEY_LYRICS_VISIBLE to ValueType.BOOLEAN,
         Settings.KEY_LYRICS_DRAG to ValueType.STRING,
         Settings.KEY_HOME_DASHBOARD to ValueType.BOOLEAN,
+        Settings.KEY_DASHBOARD_WEATHER to ValueType.BOOLEAN,
         Settings.KEY_ADVANCED_EXPERIMENTAL to ValueType.BOOLEAN,
         Settings.KEY_STASH_WIFI_MODE to ValueType.INT,
         Settings.KEY_STASH_SERVER_NETWORK to ValueType.INT,
