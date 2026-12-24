@@ -36,6 +36,11 @@ internal class StartSeen(val address: String, val port: Int, val deviceIdentifie
 internal class FakeIap2Phone(private val stream: BlockingDuplexByteStream, private val availabilities: Int = 1) {
     val seen = CopyOnWriteArrayList<Int>()
     val starts = LinkedBlockingQueue<StartSeen>()
+    /** What the iPhone sends once CarPlay may start. */
+    var afterStart: List<Iap2Frame> = listOf(
+        Iap2Csm.build(0x5001) { bytes(0, byteArrayOf(0, 9, 0)) },
+        Iap2Csm.build(0x5001) { group(0) { string(1, "Song"); string(12, "Artist"); u8(26, 128) }; group(1) { u8(0, 1) } },
+    )
     private val challenge = ByteArray(32) { it.toByte() }
 
     private fun now() = System.nanoTime() / 1_000_000
@@ -47,7 +52,7 @@ internal class FakeIap2Phone(private val stream: BlockingDuplexByteStream, priva
             0xAA01 -> listOf(Iap2Csm.build(0xAA02) { bytes(0, challenge) })
             0xAA03 -> listOf(Iap2Csm.build(0xAA05))
             0x6800 -> List(availabilities) { Iap2Csm.build(0x4300) { group(0) { u8(0, 1); string(1, "usb-1") }; group(1) { u8(0, 0) } } }
-            0x4301 -> { starts.add(parseStart(f)); emptyList() }
+            0x4301 -> { starts.add(parseStart(f)); afterStart }
             else -> emptyList()
         }
     }
@@ -75,7 +80,13 @@ internal class FakeIap2Phone(private val stream: BlockingDuplexByteStream, priva
             while (true) {
                 val event = link.pollEvent() ?: break
                 if (event is Iap2Link.Event.Dead) return
-                if (event is Iap2Link.Event.Control) for (f in framer.offer(event.bytes)) for (reply in script(f)) link.send(Iap2Link.CONTROL_SESSION_ID, reply.encode(), t)
+                if (event is Iap2Link.Event.Control) for (f in framer.offer(event.bytes)) for (reply in script(f)) {
+                    link.send(Iap2Link.CONTROL_SESSION_ID, reply.encode(), t)
+                    if (reply === afterStart.lastOrNull()) link.send(Iap2Link.FILE_TRANSFER_SESSION_ID, byteArrayOf(-128, 4, 0, 0, 0, 0, 0, 0, 0, 2, 0, 2), t)
+                }
+                if (event is Iap2Link.Event.FileTransfer && event.bytes[1].toInt() == 1) {
+                    link.send(Iap2Link.FILE_TRANSFER_SESSION_ID, byteArrayOf(-128, 0xC0.toByte(), 7, 8), t)
+                }
             }
             val out = link.takeOutput()
             if (out.isNotEmpty()) try { stream.send(out) } catch (_: IOException) { return }

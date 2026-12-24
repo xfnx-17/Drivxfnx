@@ -71,10 +71,8 @@ class AirPlayServer(
     }
 
     private val closed = AtomicBoolean(false)
-    private val ended = AtomicBoolean(false)
     private val resources = Resources()
     private val connectionCount = AtomicInteger()
-    private val formats = AudioChannelFormats()
     private val throttle = KeyFrameThrottle()
     @Volatile private var current: Connection? = null
     @Volatile private var server: AirPlayTcpListener? = null
@@ -165,7 +163,8 @@ class AirPlayServer(
             listener.onEndedBeforeSetup(reason)
             return
         }
-        if (ended.compareAndSet(false, true)) listener.onEnded(reason)
+        // Once per connection, by its close. A wireless server outlives its sessions, so each one has to report its end.
+        listener.onEnded(reason)
     }
 
     private inner class Connection(private val socket: AirPlayTcpStream, val peer: InetAddress, private val number: Int) {
@@ -189,6 +188,8 @@ class AirPlayServer(
         @Volatile private var silence: PhoneSilence? = null
         @Volatile private var screen: Resources? = null
         private val audioStreams = HashMap<Int, Resources>()
+        /** Per connection: the sound output closes with the session, so the next one must configure it again. */
+        private val formats = AudioChannelFormats()
         private var sessionOpen = false
         // Rtsp.parse caps a header at 64 KiB and a body at 1 MiB; a record is at most 64 KiB, so both buffers stay bounded.
         private var encrypted = ByteArray(0)

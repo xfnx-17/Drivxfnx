@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.main.dash
 
 import com.andrerinas.openheadunit.connection.ConnectionStage
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import com.andrerinas.openheadunit.connection.wifi.HeadunitServerNetwork
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.main.HomeWifiStatusPolicy
@@ -12,7 +13,7 @@ import com.andrerinas.openheadunit.main.HomeWifiStatusPolicy
  */
 object DashAaStatusPolicy {
 
-    enum class State { WAITING, WAIT_HOTSPOT, START_SERVER, CONNECTING, CONNECTED, PAUSED, MIRRORING }
+    enum class State { WAITING, WAIT_HOTSPOT, START_SERVER, CONNECTING, CONNECTED, PAUSED, CARPLAY_CONNECTING, CARPLAY }
 
     /**
      * Whether the phone-hotspot steps apply: Headunit Server (Auto) on the phone's hotspot, and only
@@ -38,12 +39,11 @@ object DashAaStatusPolicy {
         phoneHotspotServer: Boolean,
         wifiJoined: Boolean,
         stage: ConnectionStage?,
-        /** An iPhone is mirroring over AirPlay; Android Auto ends that as soon as it connects. */
-        mirroring: Boolean = false,
+        carPlay: CarPlayLive.State = CarPlayLive.State.NONE,
     ): State = when {
         connected -> State.CONNECTED
-        // Above the stage: the search for a phone goes on beside mirroring and must not hide the way back.
-        mirroring -> State.MIRRORING
+        carPlay == CarPlayLive.State.CONNECTED -> State.CARPLAY
+        carPlay == CarPlayLive.State.CONNECTING -> State.CARPLAY_CONNECTING
         // A connection under way (USB included) outranks the pause: its bar must not offer to
         // restart wireless in the middle of the handshake. Searching is where Headunit Server
         // sits until the phone's server answers, so it is not "connecting".

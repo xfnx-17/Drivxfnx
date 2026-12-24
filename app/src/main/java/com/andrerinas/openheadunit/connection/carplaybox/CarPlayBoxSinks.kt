@@ -83,12 +83,18 @@ object NoOpBoxAudioFocus : BoxAudioFocus {
  * Acquires Android Audio Focus for CarPlay audio playback so OEM head units (e.g. Geely/Neusoft,
  * Topway, FYT) route amplifier output to Android's audio stream, and releases it on session end.
  */
-class AndroidBoxAudioFocus(context: Context) : BoxAudioFocus {
+class AndroidBoxAudioFocus(
+    context: Context,
+    /** Drivxfnx: hears each focus change, with the call that asks for the focus again. */
+    private val onChange: (change: Int, takeBack: () -> Unit) -> Unit = { _, _ -> },
+) : BoxAudioFocus {
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val lock = Any()
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         AppLog.i("CarPlayAudioFocus: focus change=$change")
+        if (change == AudioManager.AUDIOFOCUS_LOSS) forgetLost()
+        onChange(change) { request(AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) }
     }
     private var activeRequest: Any? = null // AudioFocusRequest on API 26+
     private var activeStream: Int? = null
@@ -133,6 +139,12 @@ class AndroidBoxAudioFocus(context: Context) : BoxAudioFocus {
             AppLog.i("CarPlayAudioFocus: request stream=$stream gain=$focusGain -> ${if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) "GRANTED" else "FAILED ($result)"}")
             TsMainUiAudioChannel.restore(appContext, "CarPlay audio", true)
         }
+    }
+
+    /** The focus is gone for good, so the next request must really ask. */
+    private fun forgetLost() {
+        val am = audioManager ?: return
+        synchronized(lock) { abandonLocked(am) }
     }
 
     override fun abandon() {

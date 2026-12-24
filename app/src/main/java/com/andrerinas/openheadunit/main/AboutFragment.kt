@@ -38,9 +38,6 @@ class AboutFragment : Fragment() {
         sb.append("<b>Special thanks to Mike Reidis for the original idea and android auto protocol and code.</b><br/>")
         sb.append("<a href=\"https://github.com/mikereidis/headunit\">https://github.com/mikereidis/headunit</a><br/><br/>")
         sb.append(getString(R.string.about_carplay_credit)).append("<br/><br/>")
-        if (com.andrerinas.openheadunit.BuildConfig.AIRPLAY_MIRRORING) {
-            sb.append(getString(R.string.about_airplay_credit)).append("<br/><br/>")
-        }
         sb.append("<h3>Issues, bugs, and feedback or questions</h3>")
         sb.append("For help with Drivxfnx, open an issue on its GitHub page:<br/>")
         sb.append("<a href=\"https://github.com/xfnx-17/Drivxfnx/issues\">https://github.com/xfnx-17/Drivxfnx/issues</a><br/><br/>")

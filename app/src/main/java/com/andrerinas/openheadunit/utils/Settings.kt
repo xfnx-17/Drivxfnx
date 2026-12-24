@@ -355,16 +355,6 @@ class Settings(private val context: Context) {
             prefs.edit().putBoolean(KEY_AUTO_RESUME_PLAYBACK_ON_RECONNECT, value).apply()
         }
 
-    /** Drivxfnx: let an iPhone mirror its screen here over AirPlay. */
-    var airPlayMirroring: Boolean
-        get() = prefs.getBoolean("drivxfnx-airplay-mirroring", false)
-        set(value) { prefs.edit().putBoolean("drivxfnx-airplay-mirroring", value).apply() }
-
-    /** Drivxfnx: show the mirrored picture only while the car stands still; the sound always plays. */
-    var airPlayOnlyWhenParked: Boolean
-        get() = prefs.getBoolean("drivxfnx-airplay-only-when-parked", true)
-        set(value) { prefs.edit().putBoolean("drivxfnx-airplay-only-when-parked", value).apply() }
-
     /** Drivxfnx: pause the phone's music through Android Auto while the YouTube app plays. */
     var pauseMusicForYouTube: Boolean
         get() = prefs.getBoolean("drivxfnx-pause-music-for-youtube", true)
@@ -1039,6 +1029,16 @@ class Settings(private val context: Context) {
     var carPlayNativeEnabled: Boolean
         get() = prefs.getBoolean("carplay-native-enabled", false)
         set(value) { prefs.edit().putBoolean("carplay-native-enabled", value).apply() }
+
+    /** Drivxfnx: wireless CarPlay signed by the unit's own Apple chip. Off by default: it opens its own Wi-Fi network. */
+    var carPlayWirelessChip: Boolean
+        get() = prefs.getBoolean("drivxfnx-carplay-wireless-chip", false)
+        set(value) { prefs.edit().putBoolean("drivxfnx-carplay-wireless-chip", value).apply() }
+
+    /** Drivxfnx: password of the Wi-Fi this unit has joined, given to the iPhone for wireless CarPlay. Never logged or backed up. */
+    var carPlayWifiPassword: String
+        get() = prefs.getString("drivxfnx-carplay-wifi-password", "") ?: ""
+        set(value) { prefs.edit().putString("drivxfnx-carplay-wifi-password", value).apply() }
 
     /** Drivxfnx: the Apple chip the chip check verified, as MfiChipStore writes it; empty when none. */
     var mfiChipLocation: String

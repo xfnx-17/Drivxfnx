@@ -20,11 +20,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.lyrics.LrcParser
 import com.andrerinas.openheadunit.lyrics.LyricsRepository
 import com.andrerinas.openheadunit.lyrics.LyricsState
+import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
 
 /**
@@ -90,6 +92,7 @@ class NowPlayingCard(
     private val timeLeft = TextView(context)
 
     private var song: NowPlayingRepository.Song? = null
+    private var carPlay = false
     private var shownArt: Bitmap? = null
     private var connected = false
 
@@ -225,9 +228,11 @@ class NowPlayingCard(
 
     // ---------------------------------------------------------------- data
 
-    fun setSong(s: NowPlayingRepository.Song?, isConnected: Boolean) {
+    /** [isCarPlay]: the connected phone is an iPhone on CarPlay. */
+    fun setSong(s: NowPlayingRepository.Song?, isConnected: Boolean, isCarPlay: Boolean = false) {
         song = s
         connected = isConnected
+        carPlay = isCarPlay
         render()
     }
 
@@ -255,21 +260,24 @@ class NowPlayingCard(
             artist.setText(R.string.dash_nothing_playing_sub)
             setArt(null)
             source.text = ""
-            showEmpty(null, context.getString(R.string.dash_connect_to_play))
+            showEmpty(null, waitingText())
         } else {
             title.text = s.title
             artist.text = s.artist
             setArt(s.art)
             source.setText(if (s.live) R.string.dash_source_phone else R.string.dash_source_last)
-            if (!s.live) showEmpty(null, context.getString(R.string.dash_connect_to_play))
+            if (!s.live) showEmpty(null, waitingText())
         }
-        val live = s?.live == true && connected
+        // An iPhone may name no song yet; its play button starts one.
+        val live = connected && (s?.live == true || carPlay)
         playIcon.setImageDrawable(tinted(if (s?.playing == true) R.drawable.ic_dash_pause_fill else R.drawable.ic_dash_play_arrow_fill, DashTokens.hex(0x000000)))
         playBtn.contentDescription = context.getString(if (s?.playing == true) R.string.dash_pause else R.string.dash_play)
         listOf(prevBtn, playBtn, nextBtn).forEach { it.isEnabled = live; it.alpha = if (live) 1f else 0.4f }
         source.alpha = if (s?.playing == false && s.live) 0.6f else 1f
         tick()
     }
+
+    private fun waitingText() = context.getString(if (carPlay) R.string.dash_carplay_play else R.string.dash_connect_to_play)
 
     private fun renderLyrics(posMs: Long) {
         if (settings.lyricsMode == Settings.LYRICS_MODE_OFF) {
@@ -341,7 +349,8 @@ class NowPlayingCard(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Here and not after the layout, so that no frame shows the old arrangement in the new size.
         val w = MeasureSpec.getSize(widthMeasureSpec)
-        if (w > 0) arrange(stacked = w < stackBelowPx())
+        // Only for a final width: taking the buttons out for a trial one cancels the tap that is on them.
+        if (w > 0 && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) arrange(stacked = w < stackBelowPx())
         // Art is the first thing to give up height on short screens.
         val h = MeasureSpec.getSize(heightMeasureSpec)
         if (h > 0 && stacked == false) {
@@ -381,7 +390,12 @@ class NowPlayingCard(
     // ---------------------------------------------------------------- helpers
 
     private fun key(code: Int) {
+        AppLog.i("NowPlayingCard: button $code tapped (connected=$connected, carPlay=$carPlay)")
         if (!connected) return
+        if (carPlay) {
+            CarPlayLive.tapKey(code)
+            return
+        }
         val comm = App.provide(context).commManager
         val t = SystemClock.uptimeMillis()
         comm.sendKey(code, true, t, "dashboard")

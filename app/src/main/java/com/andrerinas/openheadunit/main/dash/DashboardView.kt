@@ -23,7 +23,7 @@ import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.ConnectedPhone
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
-import com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
 import com.andrerinas.openheadunit.main.appwindow.AppWindow
 import com.andrerinas.openheadunit.utils.AppLog
@@ -54,7 +54,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     interface Hooks {
         fun onUsb()
         fun onWifi()
+        /** Shows the connected phone's screen: Android Auto or CarPlay. */
         fun onOpenProjection()
+        fun carPlay(): CarPlayLive.State = CarPlayLive.state()
         fun onSettings()
         fun onAllApps()
         fun onAddFavorite()
@@ -175,7 +177,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val pad = dp(m.pad)
         setPadding(pad, pad, pad, pad)
         clipToPadding = false // the sheet reaches the screen edges
-        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        // Not aligned by text: that measures the cards twice, first at a trial width, on every layout.
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         buildRail()
         row.addView(onGlass(rail, m.radiusCard), LinearLayout.LayoutParams(dp(m.rail), LinearLayout.LayoutParams.MATCH_PARENT))
@@ -539,7 +542,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     /** Beside a window the bar is short: only the big Open button fits, and the bar itself does the rest. */
     private fun fitAaBar() {
-        val room = windowApp == null || shownAa == DashAaStatusPolicy.State.CONNECTED || shownAa == DashAaStatusPolicy.State.MIRRORING
+        val room = windowApp == null || shownAa == DashAaStatusPolicy.State.CONNECTED || shownAa == DashAaStatusPolicy.State.CARPLAY
         aaRight.visibility = if (room) VISIBLE else GONE
     }
 
@@ -840,8 +843,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         aaBar.setOnClickListener {
             closeWindow(animate = false)
             when (shownAa) {
-                DashAaStatusPolicy.State.CONNECTED -> hooks.onOpenProjection()
-                DashAaStatusPolicy.State.MIRRORING -> openMirroring()
+                DashAaStatusPolicy.State.CONNECTED, DashAaStatusPolicy.State.CARPLAY, DashAaStatusPolicy.State.CARPLAY_CONNECTING -> hooks.onOpenProjection()
                 DashAaStatusPolicy.State.WAITING, DashAaStatusPolicy.State.WAIT_HOTSPOT,
                 DashAaStatusPolicy.State.START_SERVER -> hooks.onWifi()
                 DashAaStatusPolicy.State.PAUSED -> WirelessPause.set(context, false)
@@ -878,7 +880,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         shownAa = state
         shownPhone = phone
         aaRight.removeAllViews()
-        aaDot.visibility = if (state == DashAaStatusPolicy.State.CONNECTED) VISIBLE else GONE
+        aaDot.visibility = if (state == DashAaStatusPolicy.State.CONNECTED || state == DashAaStatusPolicy.State.CARPLAY) VISIBLE else GONE
         fitAaBar()
         when (state) {
             DashAaStatusPolicy.State.WAITING -> {
@@ -903,19 +905,32 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             }
             DashAaStatusPolicy.State.CONNECTING -> {
                 aaTitle.setText(R.string.dash_aa_connecting); aaSub.setText(R.string.dash_aa_connecting_sub)
-                aaRight.addView(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
-                    isIndeterminate = true
-                }, LinearLayout.LayoutParams(dp(200), dp(6)))
+                addProgress()
             }
             DashAaStatusPolicy.State.CONNECTED -> {
                 aaTitle.setText(R.string.dash_aa_connected); aaSub.text = listOfNotNull(context.getString(R.string.dash_aa_connected_sub), phone).joinToString(" - ")
                 addOpenButton { closeWindow(animate = false); hooks.onOpenProjection() }
             }
-            DashAaStatusPolicy.State.MIRRORING -> {
-                aaTitle.setText(R.string.dash_aa_mirroring); aaSub.setText(R.string.dash_aa_mirroring_sub)
-                addOpenButton { closeWindow(animate = false); openMirroring() }
+            DashAaStatusPolicy.State.CARPLAY -> {
+                aaTitle.setText(R.string.dash_aa_connected); aaSub.setText(R.string.projection_platform_carplay)
+                addOpenButton { closeWindow(animate = false); hooks.onOpenProjection() }
+            }
+            DashAaStatusPolicy.State.CARPLAY_CONNECTING -> {
+                aaTitle.setText(R.string.carplay_connecting); aaSub.setText(R.string.dash_carplay_connecting_sub)
+                addProgress()
             }
         }
+    }
+
+    private fun addProgress() {
+        aaRight.addView(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+        }, LinearLayout.LayoutParams(dp(200), dp(6)))
+    }
+
+    private fun refreshSong() {
+        val carPlay = hooks.carPlay() == CarPlayLive.State.CONNECTED
+        nowPlaying.setSong(NowPlayingRepository.song.value, carPlay || App.provide(context).commManager.isConnected, carPlay)
     }
 
     private fun addOpenButton(onClick: () -> Unit) {
@@ -927,8 +942,6 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 LayoutParams(dp(28), dp(28)).apply { gravity = Gravity.CENTER })
         }, LinearLayout.LayoutParams(dp(80), dp(54)))
     }
-
-    private fun openMirroring() = context.startActivity(MirrorLink.screenIntent(context, App.provide(context).settings))
 
     private fun chip(label: Int, iconRes: Int, onClick: () -> Unit): View = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -963,7 +976,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         NowPlayingRepository.init(context)
         val comm = App.provide(context).commManager
         s.launch { WeatherRepository.weather.collect { setWeather(it) } }
-        s.launch { NowPlayingRepository.song.collect { nowPlaying.setSong(it, comm.isConnected) } }
+        s.launch { NowPlayingRepository.song.collect { refreshSong() } }
         s.launch {
             while (isActive) {
                 nowPlaying.tick()
@@ -980,7 +993,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         s.launch {
             while (isActive) {
                 val radios = withContext(Dispatchers.IO) { readRadios() }
-                val wasConnected = shownAa == DashAaStatusPolicy.State.CONNECTED
+                val before = shownAa
                 val settings = App.provide(context).settings
                 val showsWifi = settings.showsWifi()
                 val connected = comm.isConnected
@@ -992,9 +1005,9 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                     phoneHotspotServer = DashAaStatusPolicy.phoneHotspotServer(showsWifi, settings.wifiConnectionMode, settings.headunitServerNetwork),
                     wifiJoined = radios.wifiJoined,
                     stage = ConnectionStageTracker.stage.value,
-                    mirroring = MirrorLink.mirroring.value,
+                    carPlay = hooks.carPlay(),
                 ), phone)
-                if (wasConnected != (shownAa == DashAaStatusPolicy.State.CONNECTED)) nowPlaying.setSong(NowPlayingRepository.song.value, comm.isConnected)
+                if (before != shownAa) refreshSong()
                 checkWindow()
                 tickClock()
                 applyWeatherSetting()

@@ -35,8 +35,8 @@ class Iap2LinkTest {
 
     private fun deviceParams() = SyncParams(8, 1024, 1000, 100, 3, 2, listOf(SessionInfo(control, 0, 1)))
 
-    private fun handshakenWith(params: SyncParams): Iap2Link {
-        val e = Iap2Link()
+    private fun handshakenWith(params: SyncParams, config: Iap2Link.Config = Iap2Link.Config()): Iap2Link {
+        val e = Iap2Link(config)
         e.start(false, 0)
         e.feed(DETECT_MARKER, 0)
         e.feed(frame(CONTROL_SYN, DEVICE_PSN, 0, 0, params.toBytes()), 0)
@@ -182,6 +182,40 @@ class Iap2LinkTest {
         e.advanceTime(4000)
         assertEquals(Iap2Link.State.Dead, e.state)
         assertTrue(events(e).contains("D:packet 1 never acknowledged"))
+    }
+
+    @Test fun aPeerInTheMiddleOfALargePacketIsNotGone() {
+        val e = handshaken()
+        e.send(control, byteArrayOf(1), 0)
+        e.takeOutput()
+        val cover = data(1, 1, Iap2Link.FILE_TRANSFER_SESSION_ID, ByteArray(20_000) { 7 })
+        var now = 0L
+        for (part in cover.toList().chunked(1_000)) {
+            now += 900
+            e.feed(part.toByteArray(), now)
+            e.advanceTime(now)
+        }
+        assertEquals("the ACK came with the packet", Iap2Link.State.Normal, e.state)
+        e.advanceTime(now + 60_000)
+        assertEquals(Iap2Link.State.Normal, e.state)
+
+        e.send(control, byteArrayOf(2), now)
+        e.feed(cover.copyOf(500), now)
+        repeat(10) { now += 1_000; e.advanceTime(now) }
+        assertTrue("silent in the middle of a packet", events(e).any { it.contains("never acknowledged") })
+    }
+
+    @Test fun aSlowLinkWaitsForAPeerThatWasHeardLately() {
+        val e = handshakenWith(deviceParams(), Iap2Link.Config(maxPacketLen = 2048, patienceMs = 30_000))
+        e.send(control, byteArrayOf(1), 0)
+        var now = 0L
+        repeat(20) { now += 1_000; e.advanceTime(now) }
+        assertEquals("a pause of 20 s", Iap2Link.State.Normal, e.state)
+        e.feed(frame(CONTROL_ACK, DEVICE_PSN, 1, 0, null), now)
+        assertNull(e.nextDeadline())
+        e.send(control, byteArrayOf(2), now)
+        repeat(40) { now += 1_000; e.advanceTime(now) }
+        assertTrue("silent for good", events(e).any { it.contains("never acknowledged") })
     }
 
     @Test fun ackClearsRetransmit() {

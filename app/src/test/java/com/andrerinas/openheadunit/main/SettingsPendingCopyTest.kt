@@ -177,18 +177,19 @@ class SettingsPendingCopyTest {
         assertFalse(copy.differsFrom(settings))
     }
 
-    @Test fun `AirPlay mirroring is off by default and its picture waits for a parked car`() {
-        val settings = newSettings()
-        assertFalse(settings.airPlayMirroring)
-        assertTrue(settings.airPlayOnlyWhenParked)
+    @Test fun `wireless CarPlay with the chip is off by default and saved`() {
+        val store = HashMap<String, Any?>()
+        val settings = newSettings(store)
         val copy = SettingsPendingCopy()
         copy.loadFrom(settings)
+        assertFalse(settings.carPlayWirelessChip)
         assertFalse(copy.differsFrom(settings))
-        copy.airPlayMirroring = true
+        copy.carPlayWirelessChip = true
         assertTrue(copy.differsFrom(settings))
-        copy.loadFrom(settings)
-        copy.airPlayOnlyWhenParked = false
-        assertTrue(copy.differsFrom(settings))
+        copy.carPlayWifiPassword = "a password"
+        copy.saveCarPlayNativeTo(settings)
+        assertTrue(settings.carPlayWirelessChip)
+        assertEquals("a password", settings.carPlayWifiPassword)
     }
 
     @Test fun `the native CarPlay switch is off by default and a save writes it only when changed`() {

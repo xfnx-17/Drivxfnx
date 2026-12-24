@@ -1370,7 +1370,7 @@ class HomeFragment : Fragment() {
     private val dashboardHooks = object : com.andrerinas.openheadunit.main.dash.DashboardView.Hooks {
         override fun onUsb() = onUsbClicked()
         override fun onWifi() = onWifiClicked()
-        override fun onOpenProjection() = openProjection()
+        override fun onOpenProjection() = if (isCarPlayLive()) openCarPlayProjection() else openProjection()
         override fun onSettings() { startActivity(Intent(requireContext(), SettingsActivity::class.java)) }
         override fun onAllApps() = openAppDrawer()
         override fun onAddFavorite() {
@@ -2062,11 +2062,8 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun isCarPlayLive(): Boolean {
-        val svc = AapService.instance ?: return false
-        return svc.carPlayNativeManagerIfMade?.isLive == true ||
-            svc.carPlayWirelessManagerIfMade?.isLive == true
-    }
+    private fun isCarPlayLive(): Boolean =
+        com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive.state() != com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive.State.NONE
 
     private fun openCarPlayProjection() {
         startActivity(com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeActivity.intent(requireContext()))

@@ -74,4 +74,71 @@ class YouTubeHandoffPolicyTest {
         play(q); stop(q)
         assertEquals(Action.NONE, q.onResumeDue(connected = true, phonePlaying = true).action)
     }
+
+    @Test
+    fun `any app counts, but not Drivxfnx or the phone's own Bluetooth music`() {
+        fun other(name: String) = YouTubeHandoffPolicy.isOtherApp(name, own = "com.xfnx.drivxfnx")
+        for (app in listOf("com.google.android.youtube", "com.netflix.mediaclient", "org.streaming.lk21official", "com.tw.radio")) assertEquals(app, true, other(app))
+        for (no in listOf("com.xfnx.drivxfnx", "com.tw.bt", "com.android.bluetooth", "com.android.server.telecom", "android")) assertEquals(no, false, other(no))
+    }
+
+    @Test
+    fun `an app with a session frees the speaker when it stops, a web player keeps it`() {
+        val watch = SpeakerWatch()
+        watch.onSpeaker(taken = true)
+        watch.onSessions(playing = true)
+        watch.onSessions(playing = false)
+        assertEquals(false, watch.playing)
+
+        watch.onSpeaker(taken = true)
+        watch.onSessions(playing = false)
+        assertEquals("only the speaker was taken", true, watch.playing)
+        watch.onSpeaker(taken = false)
+        assertEquals(false, watch.playing)
+    }
+
+    @Test
+    fun `an app that keeps the speaker while paused is followed by its player`() {
+        val watch = SpeakerWatch()
+        watch.onPlayers(running = true)
+        assertEquals("nothing took the speaker", false, watch.playing)
+
+        watch.onSpeaker(taken = true)
+        watch.onPlayers(running = false)
+        assertEquals("no player seen yet, so its silence says nothing", true, watch.playing)
+        watch.onPlayers(running = true)
+        watch.onPlayers(running = false)
+        assertEquals("the film was paused", false, watch.playing)
+        watch.onPlayers(running = true)
+        assertEquals("the film goes on", true, watch.playing)
+
+        watch.onSpeaker(taken = false)
+        watch.onPlayers(running = true)
+        assertEquals("CarPlay has the speaker back", false, watch.playing)
+    }
+
+    @Test
+    fun `an app with a session is followed by its session, not its player`() {
+        val watch = SpeakerWatch()
+        watch.onSpeaker(taken = true)
+        watch.onSessions(playing = true)
+        watch.onPlayers(running = true)
+        watch.onSessions(playing = false)
+        watch.onPlayers(running = true)
+        assertEquals(false, watch.playing)
+    }
+
+    @Test
+    fun `Drivxfnx's own sound and system sounds are not another app's player`() {
+        val media = android.media.AudioAttributes.USAGE_MEDIA
+        assertEquals(true, SpeakerWatch.isOtherPlayer(media, android.media.AudioAttributes.CONTENT_TYPE_UNKNOWN))
+        assertEquals(true, SpeakerWatch.isOtherPlayer(media, android.media.AudioAttributes.CONTENT_TYPE_MOVIE))
+        assertEquals(false, SpeakerWatch.isOtherPlayer(media, android.media.AudioAttributes.CONTENT_TYPE_MUSIC))
+        assertEquals(
+            false,
+            SpeakerWatch.isOtherPlayer(
+                android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION, android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION,
+            ),
+        )
+    }
 }

@@ -22,11 +22,15 @@ class Iap2Pump(
         fun onAuthenticated()
         fun onStartSent(count: Int)
         fun onFailed(reason: String)
+
+        /** Drivxfnx: the song or its playback changed; null when the iPhone names none. */
+        fun onNowPlaying(song: CarPlaySong?)
     }
 
     private val lock = Any()
     private val pending = ArrayList<() -> Unit>()
     private val framer = Iap2Csm.Framer()
+    private val songs = Iap2SongFeed(link, clock) { song -> pending += { events.onNowPlaying(song) } }
     private var thread: Thread? = null
     private var controlStarted = false
     private var failed = false
@@ -117,7 +121,7 @@ class Iap2Pump(
                     fail("CarPlayNative: iAP2 framing broke (${e.message})")
                     return
                 }) apply(control.onFrame(frame, now))
-                is Iap2Link.Event.FileTransfer -> Unit
+                is Iap2Link.Event.FileTransfer -> songs.onFile(event.bytes)
                 is Iap2Link.Event.Dead -> { fail("iAP2 link ended (${event.error?.text ?: "closed"})"); return }
             }
         }
@@ -133,7 +137,7 @@ class Iap2Pump(
             is Iap2Control.Action.Fail -> fail(action.reason)
             is Iap2Control.Action.StartSent -> pending += { events.onStartSent(action.count) }
             Iap2Control.Action.Ready -> pending += { events.onAuthenticated() }
-            is Iap2Control.Action.Incoming -> Unit
+            is Iap2Control.Action.Incoming -> if (action.frame.messageId == Iap2Messages.NOW_PLAYING_UPDATE) songs.onUpdate(action.frame)
         }
     }
 

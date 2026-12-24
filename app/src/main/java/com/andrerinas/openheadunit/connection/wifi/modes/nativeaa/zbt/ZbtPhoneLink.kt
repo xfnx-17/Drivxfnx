@@ -52,6 +52,13 @@ object ZbtPhoneLink {
         handsFree?.let { carrierHandsFree = it }
     }
 
+    /** Drivxfnx: what the wireless CarPlay link hears while it holds the daemon's one slot; null when it does not. */
+    @Volatile private var carPlayLinked: Boolean? = null
+
+    fun onCarPlayReport(linked: Boolean?) {
+        carPlayLinked = linked
+    }
+
     private fun carrierAnswer(): Answer = when {
         !ZbtDaemonReachability.carrierLive() -> Answer.BUSY
         carrierLinked == true || carrierHandsFree == true -> Answer.PHONE
@@ -81,7 +88,7 @@ object ZbtPhoneLink {
         val opening = try {
             ZbtDaemonReachability.observerOpening(keepGoing, diagnostic = true)
         } catch (_: ZbtChannelOpening.ObserverBusy) {
-            return Answer.BUSY
+            return when (carPlayLinked) { true -> Answer.PHONE; false -> Answer.NO_PHONE; null -> Answer.BUSY }
         } ?: return carrierAnswer()
         reading = opening
         try {

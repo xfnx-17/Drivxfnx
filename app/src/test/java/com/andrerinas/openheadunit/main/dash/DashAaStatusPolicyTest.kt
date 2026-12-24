@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.main.dash
 
 import com.andrerinas.openheadunit.connection.ConnectionStage
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import com.andrerinas.openheadunit.main.dash.DashAaStatusPolicy.State
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,13 +26,13 @@ class DashAaStatusPolicyTest {
         assertEquals(State.CONNECTED, hotspot(wifi = true, connected = true, paused = true))
     }
 
-    @Test fun mirroringShowsUntilAndroidAutoConnects() {
-        fun mirroring(connected: Boolean = false, stage: ConnectionStage? = null, paused: Boolean = false) =
-            DashAaStatusPolicy.state(connected, paused, phoneHotspotServer = true, wifiJoined = true, stage = stage, mirroring = true)
-        assertEquals(State.MIRRORING, mirroring(stage = ConnectionStage.SEARCHING))
-        assertEquals(State.MIRRORING, mirroring(paused = true))
-        assertEquals(State.MIRRORING, mirroring(stage = ConnectionStage.CONNECTING))
-        assertEquals(State.CONNECTED, mirroring(connected = true))
+    @Test fun carPlayShowsOverEveryWaitingState() {
+        fun carPlay(state: CarPlayLive.State, connected: Boolean = false) = DashAaStatusPolicy.state(connected, paused = true,
+            phoneHotspotServer = true, wifiJoined = true, stage = ConnectionStage.CONNECTING, carPlay = state)
+        assertEquals(State.CARPLAY, carPlay(CarPlayLive.State.CONNECTED))
+        assertEquals(State.CARPLAY_CONNECTING, carPlay(CarPlayLive.State.CONNECTING))
+        assertEquals(State.CONNECTING, carPlay(CarPlayLive.State.NONE))
+        assertEquals(State.CONNECTED, carPlay(CarPlayLive.State.CONNECTED, connected = true))
     }
 
     @Test fun usbConnectingWhilePausedShowsConnecting() {

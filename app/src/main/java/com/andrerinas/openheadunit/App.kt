@@ -46,12 +46,6 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        if (isAirPlayProcess()) {
-            // Drivxfnx: the AirPlay receiver's own process. None of the app's receivers, mirrors or
-            // channels may run twice.
-            AppLog.init(null, this)
-            return
-        }
         registerActivityLifecycleCallbacks(this)
 
         try {
@@ -187,11 +181,6 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
             }
         }
     }
-
-    /** Whether this is the ":airplay" process of `MirrorService`. */
-    private fun isAirPlayProcess(): Boolean = try {
-        File("/proc/self/cmdline").readText().substringBefore('\u0000').endsWith(":airplay")
-    } catch (_: java.io.IOException) { false }
 
     private var unlockedInitDone = false
 

@@ -84,14 +84,14 @@ class AirPlayServerTest {
     /** A paired phone with a session, an open event channel and a timing socket. */
     private class Session(val phone: FakeAirPlayPhone, val ports: FakeAirPlayPhone.Ports, val timing: DatagramSocket)
 
-    private fun session(): Session {
+    private fun session(number: Int = 1): Session {
         val p = phone()
         p.pair(identity)
         assertEquals(200, p.authSetup().status)
         val timing = DatagramSocket(0, loopback).also { toClose.add(it) }
         val ports = p.setupSession(timing)
         p.connectEvents(ports.event)
-        assertTrue(awaitTrue { log.count("event channel open") == 1 })
+        assertTrue(awaitTrue { log.count("event channel open") == number })
         return Session(p, ports, timing)
     }
 
@@ -180,6 +180,19 @@ class AirPlayServerTest {
         assertEquals(Channel.ID_AUD, audio.written.single().first)
         assertArrayEquals(payload, audio.written.single().second)
         assertEquals(CarPlayBoxAudioFormat.Format(44_100, 2, isAac = true), audio.configured.single().second)
+    }
+
+    /** The sound output is closed with each session, so the next one sets it up again even for the same format. */
+    @Test fun everySessionOnOneServerSetsUpItsSound() {
+        repeat(2) { turn ->
+            val phone = session(number = turn + 1).phone
+            val answer = phone.setupStreams(phone.stream(102, 13, "media", 0x40_0000))
+            phone.sendAudio(answer.single()["dataPort"]!!.asLong!!.toInt(), 13, byteArrayOf(0x21, 0x00, 0x03))
+            assertTrue(awaitTrue { audio.written.size == turn + 1 })
+            assertEquals("session ${turn + 1}", turn + 1, audio.configured.size)
+            phone.close()
+            assertTrue(awaitTrue { events.ended.size == turn + 1 })
+        }
     }
 
     @Test fun pcmAudioIsSwappedToLittleEndianOnTheMediaChannelWhateverItsAudioType() {
@@ -321,6 +334,15 @@ class AirPlayServerTest {
         val answer = s.phone.setupStreams(s.phone.stream(110, 5))
         s.phone.connectScreen(answer.single()["dataPort"]!!.asLong!!.toInt()).close()
         assertTrue(awaitTrue { events.ended.size == 1 })
+    }
+
+    @Test fun everySessionOnOneServerReportsItsEnd() {
+        repeat(3) { turn ->
+            val phone = session(number = turn + 1).phone
+            phone.setupStreams(phone.stream(110, 5))
+            phone.close()
+            assertTrue("session ${turn + 1} did not report its end", awaitTrue { events.ended.size == turn + 1 })
+        }
     }
 
     @Test fun aControlConnectionThatEndsBeforeSetupIsReportedOnceAndEndsNothing() {

@@ -105,8 +105,3 @@ target_link_libraries(hur_time_stretch PRIVATE m)
 # Drivxfnx: read-only I2C access for the Apple MFi chip probe (Settings > Debug).
 add_library(hur_mfi_i2c SHARED mfi_i2c.c)
 target_compile_options(hur_mfi_i2c PRIVATE -Wall -Wextra -Werror)
-
-# Drivxfnx: AirPlay mirroring receiver (github flavour only, see airplay/README.md).
-if(DRIVXFNX_AIRPLAY AND NOT ANDROID_ABI STREQUAL "x86")
-    add_subdirectory(airplay)
-endif()

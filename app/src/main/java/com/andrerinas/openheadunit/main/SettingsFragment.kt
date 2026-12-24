@@ -154,8 +154,7 @@ class SettingsFragment : Fragment() {
         // General
         "autoOptimize", "projectionPlatform", "connectionMode", "appLanguage", "listenForUsbDevices", "autoRequestUsbPermission", "usbWirelessDongle",
         // Apple CarPlay
-        "carPlayBoxEnabled", "carPlayNativeEnabled", "carPlayNativeStatus", "carPlayIdentityImport", "carPlayBluetoothAddress",
-        "airPlayMirroring", "airPlayOnlyWhenParked", // Drivxfnx
+        "carPlayBoxEnabled", "carPlayNativeEnabled", "carPlayWirelessChip", "carPlayWifiPassword", "carPlayNativeStatus", "carPlayIdentityImport", "carPlayBluetoothAddress",
         // Wireless (shown in Basic only when WiFi is among the selected connection modes).
         // The hotspot entries come along with the transport choice: they only render once Hotspot
         // is picked, and on a device that will not let an app read its hotspot configuration the
@@ -259,8 +258,8 @@ class SettingsFragment : Fragment() {
     private var pendingKeepDummyVpnDuringSession by pending::keepDummyVpnDuringSession
     private var pendingCarPlayBoxEnabled by pending::carPlayBoxEnabled
     private var pendingCarPlayNativeEnabled by pending::carPlayNativeEnabled
-    private var pendingAirPlayMirroring by pending::airPlayMirroring
-    private var pendingAirPlayOnlyWhenParked by pending::airPlayOnlyWhenParked
+    private var pendingCarPlayWirelessChip by pending::carPlayWirelessChip // Drivxfnx
+    private var pendingCarPlayWifiPassword by pending::carPlayWifiPassword // Drivxfnx
 
     private var pendingWifiConnectionMode by pending::wifiConnectionMode
     private var pendingHelperConnectionStrategy by pending::helperConnectionStrategy
@@ -866,9 +865,10 @@ class SettingsFragment : Fragment() {
         pendingAllowExternalConfiguration?.let { if (it != settings.allowExternalConfiguration) settings.allowExternalConfiguration = it }
         pendingKeepDummyVpnDuringSession?.let { if (it != settings.keepDummyVpnDuringSession) settings.keepDummyVpnDuringSession = it }
         pendingCarPlayBoxEnabled?.let { if (it != settings.carPlayBoxEnabled) settings.carPlayBoxEnabled = it }
+        val carPlayWirelessBefore = CarPlayNativeWiring.wirelessEnabled(requireContext())
+        val carPlayPasswordBefore = settings.carPlayWifiPassword
         pending.saveCarPlayNativeTo(settings)
-        pendingAirPlayMirroring?.let { if (it != settings.airPlayMirroring) settings.airPlayMirroring = it }
-        pendingAirPlayOnlyWhenParked?.let { if (it != settings.airPlayOnlyWhenParked) settings.airPlayOnlyWhenParked = it }
+        applyCarPlayWireless(carPlayWirelessBefore, settings.carPlayWifiPassword != carPlayPasswordBefore)
 
         // From the start of the save: the Advanced toggle above may already have written wireless.
         val wirelessConfigBefore = wirelessAtStart
@@ -1267,36 +1267,6 @@ class SettingsFragment : Fragment() {
             }
         ))
 
-        // Drivxfnx: AirPlay mirroring. Hidden on units and builds that have no receiver.
-        if (com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink.available()) {
-            items.add(SettingItem.ToggleSettingEntry(
-                stableId = "airPlayMirroring",
-                nameResId = R.string.airplay_mirroring_title,
-                descriptionResId = R.string.airplay_mirroring_description,
-                isChecked = pendingAirPlayMirroring ?: false,
-                searchKeywords = "airplay iphone screen mirroring cast apple",
-                onCheckedChanged = { isChecked ->
-                    pendingAirPlayMirroring = isChecked
-                    checkChanges()
-                    updateSettingsList()
-                }
-            ))
-            if (pendingAirPlayMirroring == true) {
-                items.add(SettingItem.ToggleSettingEntry(
-                    stableId = "airPlayOnlyWhenParked",
-                    nameResId = R.string.airplay_parked_title,
-                    descriptionResId = R.string.airplay_parked_description,
-                    isChecked = pendingAirPlayOnlyWhenParked ?: true,
-                    searchKeywords = "airplay iphone video parked driving speed safety",
-                    onCheckedChanged = { isChecked ->
-                        pendingAirPlayOnlyWhenParked = isChecked
-                        checkChanges()
-                        updateSettingsList()
-                    }
-                ))
-            }
-        }
-
         items.add(SettingItem.SubHeader("carPlayNative", R.string.carplay_native_header))
         val nativeUnavailable = carPlayNativeUnavailable()
         items.add(SettingItem.ToggleSettingEntry(
@@ -1318,6 +1288,40 @@ class SettingsFragment : Fragment() {
                 }
             }
         ))
+        // Drivxfnx: an imported certificate turns wireless on by itself, so the switch is for the chip only.
+        if (pendingCarPlayNativeEnabled == true && !carPlayIdentityValid && MfiChipStore.location(requireContext()) != null) {
+            items.add(SettingItem.ToggleSettingEntry(
+                stableId = "carPlayWirelessChip",
+                nameResId = R.string.carplay_wireless_chip,
+                descriptionResId = R.string.carplay_wireless_chip_description,
+                isChecked = pendingCarPlayWirelessChip == true,
+                searchKeywords = "carplay apple iphone wireless bluetooth wifi no cable",
+                onCheckedChanged = { isChecked ->
+                    pendingCarPlayWirelessChip = isChecked
+                    checkChanges()
+                    updateSettingsList()
+                }
+            ))
+        }
+        // Drivxfnx: the iPhone joins the Wi-Fi this unit is on, and Android does not tell an app that password.
+        if (pendingCarPlayNativeEnabled == true && (carPlayIdentityValid || pendingCarPlayWirelessChip == true)) {
+            val password = pendingCarPlayWifiPassword.orEmpty()
+            items.add(SettingItem.SettingEntry(
+                stableId = "carPlayWifiPassword",
+                nameResId = R.string.carplay_wifi_password,
+                value = if (password.isEmpty()) getString(R.string.carplay_wifi_password_missing) else "\u2022".repeat(8),
+                searchKeywords = "carplay apple iphone wireless wifi hotspot password",
+                onClick = { _ ->
+                    DialogUtils.showTextInputDialogWithMessage(
+                        requireContext(), R.string.carplay_wifi_password, R.string.carplay_wifi_password_message, password,
+                    ) { typed ->
+                        pendingCarPlayWifiPassword = typed.trim()
+                        checkChanges()
+                        updateSettingsList()
+                    }
+                }
+            ))
+        }
         items.add(SettingItem.SettingEntry(
             stableId = "carPlayNativeStatus",
             nameResId = R.string.carplay_native_status,
@@ -4240,6 +4244,18 @@ class SettingsFragment : Fragment() {
         CarPlayNativeAvailability.Unavailable.BelowApiFloor -> R.string.carplay_native_unavailable_api
         CarPlayNativeAvailability.Unavailable.NoTunnel -> R.string.carplay_native_unavailable_tunnel
         CarPlayNativeAvailability.Unavailable.NoSigner -> R.string.carplay_native_unavailable_signer
+    }
+
+    /** Drivxfnx: starts or stops listening for a wireless iPhone when a save changed that. */
+    private fun applyCarPlayWireless(before: Boolean, passwordChanged: Boolean) {
+        val now = CarPlayNativeWiring.wirelessEnabled(requireContext())
+        val service = AapService.instance ?: return
+        if (now == before && !(now && passwordChanged)) return
+        val listen = now && settings.showsWifi()
+        // Not the view's scope: Save may close this screen.
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            if (listen) service.carPlayWirelessManager?.start() else service.carPlayWirelessManagerIfMade?.close()
+        }
     }
 
     /** Turns native CarPlay on (uses the userspace IPv6 stack over USB CDC-NCM, no VPN consent required). */

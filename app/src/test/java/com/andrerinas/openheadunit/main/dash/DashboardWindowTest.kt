@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,6 +33,8 @@ class DashboardWindowTest {
         val log = ArrayList<String>()
         var bounds = Rect()
         var windows = true
+        var carPlay = CarPlayLive.State.NONE
+        override fun carPlay() = carPlay
         override fun onUsb() = Unit
         override fun onWifi() = Unit
         override fun onOpenProjection() { log += "projection" }
@@ -75,11 +78,60 @@ class DashboardWindowTest {
 
     private val card get() = views().first { it is NowPlayingCard }
 
+    /** A finger on the screen, with a layout pass before it lifts, as the song's clock causes every second. @return whether the view was clicked. */
+    private fun touch(description: String): Boolean {
+        val v = views().first { it.contentDescription == description && it.hasOnClickListeners() && it.isShown }
+        var clicked = false
+        v.setOnClickListener { clicked = true }
+        val at = IntArray(2).also { v.getLocationInWindow(it) }
+        val now = android.os.SystemClock.uptimeMillis()
+        fun send(action: Int) = activity.dispatchTouchEvent(
+            android.view.MotionEvent.obtain(now, now, action, at[0] + v.width / 2f, at[1] + v.height / 2f, 0))
+        send(android.view.MotionEvent.ACTION_DOWN)
+        views(card).forEach { it.requestLayout() }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        send(android.view.MotionEvent.ACTION_UP)
+        settle()
+        return clicked
+    }
+
+    @Test
+    fun `a layout during a tap does not take the button away`() {
+        hooks.carPlay = CarPlayLive.State.CONNECTED
+        settle()
+        val next = activity.getString(R.string.dash_next)
+        assertTrue("full card", touch(next))
+        tap("Maps")
+        assertTrue("beside an app", touch(next))
+    }
+
     private fun picture(name: String) {
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         root.draw(Canvas(bitmap))
         File("build/dash-pictures").apply { mkdirs() }.resolve("$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun text(id: Int) = views().filterIsInstance<android.widget.TextView>().firstOrNull { it.isShown && it.text.toString() == activity.getString(id) }
+
+    @Test
+    fun `with CarPlay the bar goes back to it and the card waits for the iPhone`() {
+        assertTrue(text(R.string.dash_connect_to_play) != null)
+        hooks.carPlay = CarPlayLive.State.CONNECTED
+        settle()
+        picture("carplay")
+        assertTrue(text(R.string.dash_connect_to_play) == null)
+        assertTrue(text(R.string.dash_carplay_play) != null)
+        assertTrue(views().first { it.contentDescription == activity.getString(R.string.dash_play) }.isEnabled)
+        assertTrue(text(R.string.projection_platform_carplay) != null)
+        val title = text(R.string.dash_aa_connected)!!
+        ((title.parent as View).parent as View).performClick()
+        assertEquals(listOf("projection"), hooks.log)
+
+        hooks.carPlay = CarPlayLive.State.NONE
+        settle()
+        assertTrue(text(R.string.dash_connect_to_play) != null)
+        assertTrue(text(R.string.projection_platform_carplay) == null)
     }
 
     @Test

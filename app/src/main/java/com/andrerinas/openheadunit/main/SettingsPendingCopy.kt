@@ -71,8 +71,8 @@ class SettingsPendingCopy {
     var keepDummyVpnDuringSession: Boolean? = null
     var carPlayBoxEnabled: Boolean? = null
     var carPlayNativeEnabled: Boolean? = null
-    var airPlayMirroring: Boolean? = null
-    var airPlayOnlyWhenParked: Boolean? = null
+    var carPlayWirelessChip: Boolean? = null // Drivxfnx
+    var carPlayWifiPassword: String? = null // Drivxfnx
     var wifiConnectionMode: WifiLauncherMode? = null
     var helperConnectionStrategy: HelperStrategy? = null
     var autoEnableHotspot: Boolean? = null
@@ -215,8 +215,8 @@ class SettingsPendingCopy {
         keepDummyVpnDuringSession = settings.keepDummyVpnDuringSession
         carPlayBoxEnabled = settings.carPlayBoxEnabled
         carPlayNativeEnabled = settings.carPlayNativeEnabled
-        airPlayMirroring = settings.airPlayMirroring
-        airPlayOnlyWhenParked = settings.airPlayOnlyWhenParked
+        carPlayWirelessChip = settings.carPlayWirelessChip
+        carPlayWifiPassword = settings.carPlayWifiPassword
         wifiConnectionMode = settings.wifiConnectionMode
         helperConnectionStrategy = settings.helperConnectionStrategy
         autoEnableHotspot = settings.autoEnableHotspot
@@ -283,6 +283,8 @@ class SettingsPendingCopy {
     /** Writes the native CarPlay switch only when the user changed it, so the default stays live (ADR 0001). */
     fun saveCarPlayNativeTo(settings: Settings) {
         carPlayNativeEnabled?.let { if (it != settings.carPlayNativeEnabled) settings.carPlayNativeEnabled = it }
+        carPlayWirelessChip?.let { if (it != settings.carPlayWirelessChip) settings.carPlayWirelessChip = it }
+        carPlayWifiPassword?.let { if (it != settings.carPlayWifiPassword) settings.carPlayWifiPassword = it }
     }
 
     fun differsFrom(settings: Settings): Boolean =
@@ -339,8 +341,8 @@ class SettingsPendingCopy {
         keepDummyVpnDuringSession != settings.keepDummyVpnDuringSession ||
         carPlayBoxEnabled != settings.carPlayBoxEnabled ||
         carPlayNativeEnabled != settings.carPlayNativeEnabled ||
-        airPlayMirroring != settings.airPlayMirroring ||
-        airPlayOnlyWhenParked != settings.airPlayOnlyWhenParked ||
+        carPlayWirelessChip != settings.carPlayWirelessChip ||
+        carPlayWifiPassword != settings.carPlayWifiPassword ||
         wifiConnectionMode != settings.wifiConnectionMode ||
         helperConnectionStrategy != settings.helperConnectionStrategy ||
         autoEnableHotspot != settings.autoEnableHotspot ||

@@ -1113,7 +1113,7 @@
     <string name="open_github_releases">Open GitHub Releases</string>
     <string name="download_apk">Download APK</string>
     <string name="about_title">About Drivxfnx</string>
-    <string name="about_carplay_credit" translatable="false">CarPlay support is based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI)</string>
+    <string name="about_carplay_credit" translatable="false">CarPlay support is based on LIVI by Lasse Heitgres (https://github.com/f-io/LIVI), with parts from xcertplay (https://github.com/shilapi/xcertplay), DiPlay (https://github.com/shihabal3amri/DiPlay) and CarLink (https://github.com/F-e-n-y-x/CarLink)</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 
     <!-- Safety Disclaimer -->
@@ -1409,11 +1409,11 @@
     <string name="kill_on_disconnect">Close app on disconnect</string>
     <string name="kill_on_disconnect_description">Automatically close the app when Android Auto disconnects.</string>
     <string name="kill_on_disconnect_help">Closes the app when Android Auto disconnects, so the unit goes back to its own screens. Turn it on if the unit must show its own launcher after each drive. It does nothing while this app is the car launcher. If Reopen on reconnection, Start on boot or Start on screen on is on, the app warns you first, because those want the app open.</string>
-    <string name="pause_music_for_youtube">Pause phone music while YouTube plays</string>
-    <string name="pause_music_for_youtube_summary">Resumes it 2 s after YouTube stops, only if Drivxfnx paused it</string>
-    <string name="youtube_notification_access">Notification access (for YouTube)</string>
+    <string name="pause_music_for_youtube">Pause phone music while another app plays</string>
+    <string name="pause_music_for_youtube_summary">YouTube, Netflix and others. Resumes after, only if Drivxfnx paused it</string>
+    <string name="youtube_notification_access">Notification access (to see apps that play)</string>
     <string name="youtube_notification_access_on">Granted</string>
-    <string name="youtube_notification_access_off">Not granted - YouTube is not watched. Tap to allow</string>
+    <string name="youtube_notification_access_off">Not granted - most apps are not seen. Tap to allow</string>
     <string name="youtube_notification_access_missing">This unit has no notification access screen</string>
     <string name="raise_projection_during_call">Bring Android Auto to front during calls</string>
     <string name="raise_projection_during_call_description">When a call screen covers Android Auto, brings Android Auto back in front. Works on the phone in Self Mode and on head units that take calls themselves. On FYT and some other head units, it asks the unit not to show its own call bar. This may not work on every unit or firmware version.</string>
@@ -1749,6 +1749,11 @@
     <string name="carplay_native_unavailable_signer">Tap Apple signer to test this unit\'s chip, or import a certificate</string>
     <string name="carplay_native_consent_denied">VPN permission denied. Native CarPlay stays off.</string>
     <string name="carplay_native_tunnel_checking">Checking the VPN tunnel...</string>
+    <string name="carplay_wireless_chip">Wireless CarPlay</string>
+    <string name="carplay_wireless_chip_description">Connect the iPhone to the car\'s Bluetooth first. Can slow wireless Android Auto.</string>
+    <string name="carplay_wifi_password">Wi-Fi password for the iPhone</string>
+    <string name="carplay_wifi_password_missing">Not set - wireless CarPlay needs it</string>
+    <string name="carplay_wifi_password_message">Type the password of the Wi-Fi or phone hotspot this head unit is on now. The iPhone needs it to join the same network. It is saved on this unit and sent only to your iPhone.</string>
     <string name="carplay_native_status">Apple signer</string>
     <string name="carplay_native_checking">Checking this unit...</string>
     <string name="carplay_native_signer_chip">Signer: MFi chip</string>
@@ -1769,10 +1774,10 @@
     <string name="onb_platform_title">Which phones do you use?</string>
     <string name="onb_platform_help">Choose Android Auto, Apple CarPlay, or both. We will tailor the setup steps and settings to match.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">Choose how you want to connect your iPhone. USB CarPlay dongles work without a certificate; Native CarPlay requires your own MFi identity.</string>
+    <string name="onb_carplay_help">Choose how to connect your iPhone. A USB CarPlay box needs no certificate. Native CarPlay needs an Apple signer: the Apple chip that some head units have, or a certificate you import.</string>
     <string name="onb_carplay_hint">Tip: Make sure Siri is enabled on your iPhone. For Wireless CarPlay on Android 9+, set your headunit\'s Bluetooth Address in Settings if Android hides it.</string>
-    <string name="onb_carplay_identity_loaded">MFi identity imported and ready.</string>
-    <string name="onb_carplay_identity_missing">No MFi identity imported yet (optional for USB CarPlay dongles).</string>
+    <string name="onb_carplay_identity_loaded">Apple signer ready.</string>
+    <string name="onb_carplay_identity_missing">No Apple signer yet. To test this unit\'s chip, tap Apple signer in Settings. A USB CarPlay box does not need one.</string>
     <string name="home_title_carplay_ready">Connect your iPhone</string>
     <string name="home_subtitle_carplay_listening">Waiting for iPhone…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + 5 GHz Wi-Fi</string>
@@ -2264,6 +2269,8 @@
     <string name="dash_nothing_playing">Nothing playing</string>
     <string name="dash_nothing_playing_sub">Play music on your phone</string>
     <string name="dash_connect_to_play">Connect your phone to play</string>
+    <string name="dash_carplay_play">Play something on your iPhone</string>
+    <string name="dash_carplay_connecting_sub">iPhone found</string>
     <string name="dash_no_lyrics">No lyrics</string>
     <string name="dash_no_lyrics_sub">Instrumental, or lyrics aren’t available for this song</string>
     <string name="dash_lyrics_looking">Looking for lyrics…</string>
@@ -2288,15 +2295,15 @@
     <string name="mfi_probe">CarPlay: Apple MFi chip probe</string>
     <string name="mfi_probe_value">Read-only check whether this unit has the chip CarPlay needs</string>
     <string name="mfi_probe_running">Looking for the Apple MFi chip…</string>
-    <string name="mfi_probe_apple">Found something that looks like an Apple MFi chip. Native CarPlay may be possible: send me the exported log.</string>
-    <string name="mfi_probe_unknown">A device answers where the Apple chip would be, but not with the Apple signature. Send me the exported log.</string>
+    <string name="mfi_probe_apple">Found something that looks like an Apple MFi chip. To test it, tap Apple signer in the CarPlay settings.</string>
+    <string name="mfi_probe_unknown">A device answers where the Apple chip would be, but not with the Apple signature. Drivxfnx can use it only if the Apple signer test passed on this unit before.</string>
     <string name="mfi_probe_no_access">The I2C buses cannot be read by an app on this unit (needs root or a system app). The chip cannot be checked or used.</string>
-    <string name="mfi_probe_owned">A system driver already uses the address where the Apple chip would be. It may be the chip, but an app cannot check it safely, so it was not read. Send me the exported log.</string>
+    <string name="mfi_probe_owned">A system driver already uses the address where the Apple chip would be. It may be the chip, but an app cannot check it safely, so it was not read.</string>
     <string name="mfi_probe_already_running">The chip probe is already running</string>
     <string name="mfi_probe_no_access_n">%1$d of %2$d I2C buses cannot be opened by an app (needs root or a system app). Nothing answered at the Apple chip address on the others. The chip cannot be fully checked from here.</string>
     <string name="mfi_probe_hidden">This unit hides which system driver uses which chip address, so nothing was read, to be safe. The Apple chip cannot be checked from an app here.</string>
-    <string name="mfi_probe_no_chip">No Apple MFi chip answers on this unit. Native CarPlay cannot sign the challenge from the iPhone: CarPlay needs ZLink (or a CarPlay USB dongle).</string>
-    <string name="mfi_probe_no_buses">This unit has no I2C buses an app can see. Native CarPlay is not possible here.</string>
+    <string name="mfi_probe_no_chip">No Apple MFi chip answers on this unit. Native CarPlay needs one, or a certificate and key that you import.</string>
+    <string name="mfi_probe_no_buses">This unit has no I2C buses an app can see. Native CarPlay needs a certificate and key that you import.</string>
     <string name="mfi_probe_no_helper">The helper library did not load on this unit.</string>
     <string name="dash_time_left">Time left</string>
     <string name="dash_distance_left">Distance</string>
@@ -2338,14 +2345,4 @@
     <string name="dash_qs_pause_wireless">Pause wireless</string>
     <string name="dash_aa_resume">Resume</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
-    <string name="airplay_mirroring_title">AirPlay mirroring</string>
-    <string name="airplay_mirroring_description">Shows an iPhone\'s screen. iPhone: Control Centre, Screen Mirroring, Drivxfnx.</string>
-    <string name="airplay_parked_title">Video only when parked</string>
-    <string name="airplay_parked_description">Hides the picture above 5 km/h or without GPS speed. The sound keeps playing.</string>
-    <string name="airplay_hidden_driving">Picture hidden while driving.\nThe sound keeps playing.</string>
-    <string name="airplay_hidden_checking">Checking by GPS that the car is parked.\nThe sound keeps playing.\n\nIf it never appears, check that Location is on, or turn off “Video only when parked” in Settings.</string>
-    <string name="airplay_go_home">Home</string>
-    <string name="dash_aa_mirroring">iPhone mirroring</string>
-    <string name="dash_aa_mirroring_sub">Tap to show the iPhone\'s screen</string>
-    <string name="about_airplay_credit" translatable="false">AirPlay mirroring is based on UxPlay (GPL-3.0, https://github.com/FDH2/UxPlay), with libplist (LGPL-2.1+) and OpenSSL (Apache-2.0)</string>
 </resources>

@@ -73,11 +73,14 @@ object Iap2Messages {
     fun powerSourceUpdate(availableMilliAmps: Int): Iap2Frame =
         Iap2Csm.build(POWER_SOURCE_UPDATE) { u16(0, availableMilliAmps); u8(1, 1) }
 
+    /** Asks for the song, its cover and its playback. */
+    fun startNowPlaying(): Iap2Frame = Iap2Csm.build(START_NOW_PLAYING) {
+        group(0) { for (id in intArrayOf(1, 4, 6, 12, 26)) void(id) }
+        group(1) { for (id in intArrayOf(0, 1, 2, 3, 7)) void(id) }
+    }
+
     fun subscriptions(): List<Iap2Frame> = listOf(
-        Iap2Csm.build(START_NOW_PLAYING) {
-            group(0) { for (id in intArrayOf(1, 4, 6, 12, 26)) void(id) }
-            group(1) { for (id in intArrayOf(0, 1, 2, 3, 7)) void(id) }
-        },
+        startNowPlaying(),
         Iap2Csm.build(START_ROUTE_GUIDANCE),
         Iap2Csm.build(START_POWER) { void(4); void(5); void(6) },
         Iap2Csm.build(START_COMMUNICATIONS) { void(0); void(4); void(5) },

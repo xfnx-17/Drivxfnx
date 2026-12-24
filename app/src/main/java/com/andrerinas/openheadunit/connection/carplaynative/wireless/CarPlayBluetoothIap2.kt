@@ -40,29 +40,28 @@ class CarPlayBluetoothIap2(
     val isIap2Connected: Boolean
         get() = activeIap2Socket?.isConnected == true
 
+    /**
+     * Registers whichever of the two services is missing: some units refuse the second one right after the first, and a
+     * Bluetooth restart ends both. Called again before each round of dialing, which works without them.
+     */
     @SuppressLint("MissingPermission")
-    fun start(): Boolean {
-        if (closed.get() || !running.compareAndSet(false, true)) return false
-        val enabled = try { adapter.isEnabled } catch (_: SecurityException) { false }
-        if (!enabled) {
-            AppLog.i("CarPlayWireless: Bluetooth adapter is off; waiting for Bluetooth")
-            running.set(false)
-            return false
-        }
-        return try {
-            val iap2 = adapter.listenUsingRfcommWithServiceRecord("iAP2Link", UUID_IAP2_ACCESSORY)
-            val cp = adapter.listenUsingRfcommWithServiceRecord("CarPlay", UUID_CARPLAY_SERVICE)
-            iap2Server = iap2
-            carPlayServer = cp
-            Thread({ acceptLoop(iap2, isIap2 = true) }, "carplay-bt-iap2").apply { isDaemon = true; start() }
-            Thread({ acceptLoop(cp, isIap2 = false) }, "carplay-bt-ctrl").apply { isDaemon = true; start() }
-            AppLog.i("CarPlayWireless: Bluetooth iAP2 and CarPlay RFCOMM services registered")
-            true
-        } catch (e: Exception) {
-            AppLog.w("CarPlayWireless: failed to register Bluetooth RFCOMM services (${e.javaClass.simpleName}: ${e.message})")
-            close()
-            false
-        }
+    @Synchronized
+    fun registerServices() {
+        if (closed.get()) return
+        running.set(true)
+        if (iap2Server == null) iap2Server = listen("iAP2Link", UUID_IAP2_ACCESSORY, isIap2 = true)
+        if (carPlayServer == null) carPlayServer = listen("CarPlay", UUID_CARPLAY_SERVICE, isIap2 = false)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun listen(name: String, uuid: UUID, isIap2: Boolean): BluetoothServerSocket? = try {
+        val server = adapter.listenUsingRfcommWithServiceRecord(name, uuid)
+        Thread({ acceptLoop(server, isIap2) }, if (isIap2) "carplay-bt-iap2" else "carplay-bt-ctrl").apply { isDaemon = true; start() }
+        AppLog.i("CarPlayWireless: Bluetooth service $name registered")
+        server
+    } catch (e: Exception) {
+        AppLog.w("CarPlayWireless: Bluetooth service $name refused (${e.javaClass.simpleName}: ${e.message})")
+        null
     }
 
     /** Actively initiates an outbound RFCOMM iAP2 connection to a paired iPhone. Blocking: call off main thread. */
@@ -91,6 +90,7 @@ class CarPlayBluetoothIap2(
         if (sock != null) runCatching { sock.close() }
     }
 
+    @Synchronized
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         running.set(false)
@@ -112,6 +112,11 @@ class CarPlayBluetoothIap2(
                 server.accept()
             } catch (e: IOException) {
                 if (running.get()) AppLog.w("CarPlayWireless: BT accept ended (${e.message})")
+                runCatching { server.close() }
+                synchronized(this) {
+                    if (iap2Server === server) iap2Server = null
+                    if (carPlayServer === server) carPlayServer = null
+                }
                 return
             }
             val remote = sock.remoteDevice
@@ -186,6 +191,10 @@ class CarPlayBluetoothIap2(
     }
 
     companion object {
+        /** Phones that say they speak iAP2 first, so the iPhone does not wait behind phones that are not here. */
+        fun dialOrder(uuids: List<String>, isLast: Boolean): Int =
+            (if (uuids.any { it.equals(UUID_IAP2_DEVICE.toString(), ignoreCase = true) }) 2 else 0) + (if (isLast) 1 else 0)
+
         /** Apple iAP2 Accessory RFCOMM UUID (head unit listens on this). */
         val UUID_IAP2_ACCESSORY: UUID = UUID.fromString("00000000-deca-fade-deca-deafdecacaff")
 

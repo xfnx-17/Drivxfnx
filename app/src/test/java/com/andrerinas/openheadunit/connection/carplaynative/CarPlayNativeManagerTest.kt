@@ -155,6 +155,19 @@ class CarPlayNativeManagerTest {
         assertTrue(ourThreads("carplay-iap2").isEmpty())
     }
 
+    @Test fun theIphonesSongAndCoverShowUntilTheSessionEnds() {
+        startSession()
+        assertTrue("song ${manager.nowPlaying.value?.title}", awaitTrue { manager.nowPlaying.value?.art != null })
+        val song = manager.nowPlaying.value!!
+        assertEquals(listOf("Song", "Artist", true), listOf(song.title, song.artist, song.playing))
+        assertEquals(listOf<Byte>(7, 8), song.art!!.toList())
+        assertEquals("the unreadable update is skipped", 1, log.count("now playing update skipped"))
+        assertTrue(manager.isLive)
+        manager.stop("test")
+        assertEquals(null, manager.nowPlaying.value)
+        awaitEnded()
+    }
+
     @Test fun aSecondSessionAfterAStopStartsClean() {
         val first = startSession()
         manager.stop("unplugged")

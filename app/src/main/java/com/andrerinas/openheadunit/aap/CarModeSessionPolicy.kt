@@ -37,6 +37,5 @@ object CarModeSessionPolicy {
     ): Boolean = native.isSecured() || wireless.isSecured() ||
         (box is CarPlayBoxLinkSession.Phase.Linked && box.phoneConnected)
 
-    private fun CarPlayNativeSession.Phase?.isSecured() =
-        this === CarPlayNativeSession.Phase.AirPlay || this === CarPlayNativeSession.Phase.Streaming
+    private fun CarPlayNativeSession.Phase?.isSecured() = this?.secured == true
 }

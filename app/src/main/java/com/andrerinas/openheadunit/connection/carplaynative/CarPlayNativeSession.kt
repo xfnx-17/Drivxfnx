@@ -28,6 +28,9 @@ object CarPlayNativeSession {
     private const val NEVER = Long.MIN_VALUE / 2
 
     sealed class Phase {
+        /** The iPhone is on the line: its AirPlay connection is open. */
+        val secured: Boolean get() = this === AirPlay || this === Streaming
+
         object Idle : Phase()
         object AwaitReenumeration : Phase()
         object AwaitSecondPermission : Phase()

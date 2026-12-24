@@ -1,13 +1,13 @@
 package com.andrerinas.openheadunit.media
 
 /**
- * Drivxfnx: pauses the phone's music while the YouTube app plays on the head unit, and resumes it
+ * Drivxfnx: pauses the phone's music while another app plays on the head unit (YouTube first, now any app), and resumes it
  * afterwards only when Drivxfnx was the one that paused it.
  *
- * - YouTube starts and the phone's music is playing: pause it, and remember that Drivxfnx did.
- * - YouTube pauses or closes: resume after [RESUME_DELAY_MS], so a quick pause does not flicker.
- * - Music already paused when YouTube started (paused by the user, or nothing playing): never resumed.
- * - The user starts the music again while YouTube plays: theirs from then on, never touched.
+ * - The app starts and the phone's music is playing: pause it, and remember that Drivxfnx did.
+ * - The app pauses or closes: resume after [RESUME_DELAY_MS], so a quick pause does not flicker.
+ * - Music already paused when the app started (paused by the user, or nothing playing): never resumed.
+ * - The user starts the music again while the app plays: theirs from then on, never touched.
  *
  * Pure: every decision has a reason for the log, and the rules are unit tests.
  */
@@ -25,25 +25,25 @@ class YouTubeHandoffPolicy {
 
     fun onYouTube(playing: Boolean, enabled: Boolean, connected: Boolean, phonePlaying: Boolean, nowMs: Long): Decision {
         if (playing) {
-            if (youtubePlaying) return Decision(Action.NONE, "YouTube still playing")
+            if (youtubePlaying) return Decision(Action.NONE, "other app still playing")
             youtubePlaying = true
-            if (pausedByUs) return Decision(Action.CANCEL_RESUME, "YouTube playing again within the wait; the music stays paused")
-            if (!enabled) return Decision(Action.NONE, "YouTube playing; the setting is off")
-            if (!connected) return Decision(Action.NONE, "YouTube playing; no phone connected")
-            if (!phonePlaying) return Decision(Action.NONE, "YouTube playing; the phone's music is not playing, so it is left alone")
+            if (pausedByUs) return Decision(Action.CANCEL_RESUME, "other app playing again within the wait; the music stays paused")
+            if (!enabled) return Decision(Action.NONE, "other app playing; the setting is off")
+            if (!connected) return Decision(Action.NONE, "other app playing; no phone connected")
+            if (!phonePlaying) return Decision(Action.NONE, "other app playing; the phone's music is not playing, so it is left alone")
             pausedByUs = true
             pausedAtMs = nowMs
-            return Decision(Action.PAUSE_PHONE, "YouTube playing; pausing the phone's music")
+            return Decision(Action.PAUSE_PHONE, "other app playing; pausing the phone's music")
         }
-        if (!youtubePlaying) return Decision(Action.NONE, "YouTube was not playing")
+        if (!youtubePlaying) return Decision(Action.NONE, "other app was not playing")
         youtubePlaying = false
-        if (!pausedByUs) return Decision(Action.NONE, "YouTube stopped; Drivxfnx did not pause the music, so it is not resumed")
-        return Decision(Action.SCHEDULE_RESUME, "YouTube stopped; resuming the phone's music in ${RESUME_DELAY_MS / 1000}s")
+        if (!pausedByUs) return Decision(Action.NONE, "other app stopped; Drivxfnx did not pause the music, so it is not resumed")
+        return Decision(Action.SCHEDULE_RESUME, "other app stopped; resuming the phone's music in ${RESUME_DELAY_MS / 1000}s")
     }
 
     /** The wait after YouTube stopped is over. */
     fun onResumeDue(connected: Boolean, phonePlaying: Boolean): Decision {
-        if (youtubePlaying) return Decision(Action.NONE, "YouTube is playing again; not resuming")
+        if (youtubePlaying) return Decision(Action.NONE, "other app is playing again; not resuming")
         if (!pausedByUs) return Decision(Action.NONE, "the music was taken over by you; not resuming")
         pausedByUs = false
         if (!connected) return Decision(Action.NONE, "no phone connected; not resuming")
@@ -81,11 +81,12 @@ class YouTubeHandoffPolicy {
         const val RESUME_DELAY_MS = 2_000L
         const val PAUSE_SETTLE_MS = 1_500L
 
-        /** The YouTube app and its common repackaged builds. */
-        val YOUTUBE_PACKAGES = setOf(
-            "com.google.android.youtube",
-            "app.revanced.android.youtube",
-            "com.vanced.android.youtube",
-        )
+        /**
+         * Whether [packageName]'s media session is an app playing on the unit. Not Drivxfnx, the system, or a
+         * Bluetooth app: its session is the phone's own music.
+         */
+        fun isOtherApp(packageName: String, own: String): Boolean =
+            packageName != own && packageName != "android" && packageName != "com.android.server.telecom" &&
+                packageName.split('.').none { it == "bt" || it.startsWith("btmusic") || it.startsWith("bluetooth") }
     }
 }

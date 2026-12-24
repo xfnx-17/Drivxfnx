@@ -12,6 +12,7 @@ import com.andrerinas.openheadunit.connection.carplaynative.airplay.AirPlayStora
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.AirPlayTouchReport
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.Ipv6Text
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.PeerGate
+import com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Control
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Identification
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Link
@@ -167,6 +168,11 @@ class CarPlayNativeManager(
 
     /** The size of the picture. Touch is given in pixels of it. */
     val videoSize: StateFlow<Pair<Int, Int>?> get() = videoSizeFlow
+
+    private val nowPlayingFlow = MutableStateFlow<CarPlaySong?>(null)
+
+    /** Drivxfnx: what the iPhone plays, null without a session or before the iPhone names a song. */
+    val nowPlaying: StateFlow<CarPlaySong?> get() = nowPlayingFlow
 
     val isLive: Boolean get() = live
 
@@ -352,6 +358,7 @@ class CarPlayNativeManager(
     private fun finish(reason: String, attempt: Long) {
         val ended = synchronized(reducerLock) {
             live = false
+            nowPlayingFlow.value = null
             if (reason == USER_EXIT) latch = latch.exit(device?.id)
             if (tickerAttempt == attempt) {
                 ticker?.let { if (it !== Thread.currentThread()) it.interrupt() }
@@ -561,6 +568,7 @@ class CarPlayNativeManager(
         override fun onAuthenticated() = owner.post(Event.Authenticated)
         override fun onStartSent(count: Int) = owner.post(Event.StartSent(count))
         override fun onFailed(reason: String) = owner.post(Event.Fail(reason.removePrefix(PREFIX)))
+        override fun onNowPlaying(song: CarPlaySong?) = synchronized(reducerLock) { if (session === owner) nowPlayingFlow.value = song }
     }
 
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }

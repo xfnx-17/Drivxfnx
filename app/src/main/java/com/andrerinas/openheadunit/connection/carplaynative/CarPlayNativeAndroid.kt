@@ -88,6 +88,10 @@ class LockdownCarkitOpener(private val pairDirectory: File) : CarkitOpener {
 object CarPlayNativeWiring {
     private val base64: (String) -> ByteArray = { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }
 
+    /** The unit's verified Apple chip, else the imported identity, else null. */
+    fun signer(context: Context): CarPlaySigner? =
+        CarPlayIdentityFile.signer(context, base64).let { file -> MfiChipStore.signer(context, file) ?: file }
+
     /**
      * The one manager of a service, or null below API 21: nothing here is touched below the gate, and the attach
      * path then keeps today's handling of an Apple device. [ask] is the launcher's permission request.
@@ -104,7 +108,7 @@ object CarPlayNativeWiring {
             carkit = LockdownCarkitOpener(File(context.noBackupFilesDir, "carplay/pair")),
             storage = AirPlayStorage(File(context.noBackupFilesDir, "carplay/airplay")),
             video = VideoDecoderBoxSink(app.videoDecoder),
-            audio = AudioDecoderBoxSink(app.audioDecoder, app.settings, com.andrerinas.openheadunit.connection.carplaybox.AndroidBoxAudioFocus(context)),
+            audio = AudioDecoderBoxSink(app.audioDecoder, app.settings, com.andrerinas.openheadunit.connection.carplaybox.AndroidBoxAudioFocus(context, com.andrerinas.openheadunit.media.YouTubeHandoff::onSpeaker)),
             gate = ArbiterBoxGate,
             // Read at each attach, so a setting or an identity changed mid-session counts at the next one.
             inputs = {
@@ -113,7 +117,7 @@ object CarPlayNativeWiring {
                     sdk = Build.VERSION.SDK_INT,
                     // Userspace IPv6/TCP/UDP stack runs directly over USB CDC-NCM without VpnService.
                     tunAvailable = true,
-                    signer = CarPlayIdentityFile.signer(context, base64).let { file -> MfiChipStore.signer(context, file) ?: file },
+                    signer = signer(context),
                     aaSessionLive = aaSessionLive(),
                 )
             },
@@ -137,7 +141,7 @@ object CarPlayNativeWiring {
         return com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager(
             context = context,
             video = VideoDecoderBoxSink(app.videoDecoder),
-            audio = AudioDecoderBoxSink(app.audioDecoder, app.settings, com.andrerinas.openheadunit.connection.carplaybox.AndroidBoxAudioFocus(context)),
+            audio = AudioDecoderBoxSink(app.audioDecoder, app.settings, com.andrerinas.openheadunit.connection.carplaybox.AndroidBoxAudioFocus(context, com.andrerinas.openheadunit.media.YouTubeHandoff::onSpeaker)),
             gate = ArbiterBoxGate,
             aaSessionLive = aaSessionLive,
             displaySize = { metrics.widthPixels to metrics.heightPixels },
@@ -171,7 +175,9 @@ object CarPlayNativeWiring {
         return CarPlayNativeAvailability.effectiveEnabled(true, unavailable)
     }
 
-    /** Drivxfnx: wireless CarPlay signs with an imported identity only, so the unit's chip alone starts nothing wireless. */
-    fun wirelessEnabled(context: Context): Boolean =
-        enabled(context) && CarPlayIdentityFile.present(context, android.os.Build.VERSION.SDK_INT)
+    /** Drivxfnx: an imported identity turns wireless CarPlay on; the unit's own chip does only with its switch on. */
+    fun wirelessEnabled(context: Context): Boolean = enabled(context) && (
+        CarPlayIdentityFile.present(context, android.os.Build.VERSION.SDK_INT) ||
+            com.andrerinas.openheadunit.App.provide(context).settings.carPlayWirelessChip && MfiChipStore.location(context) != null
+        )
 }

@@ -126,9 +126,12 @@ sealed class Iap2LinkError(val text: String) {
  * Ported from LIVI (https://github.com/f-io/LIVI) `iap2-link/src/lib.rs`; the output and event caps follow
  * DiPlay (https://github.com/shihabal3amri/DiPlay) `Iap2LinkEngine.kt`.
  */
-class Iap2Link(config: Config = Config()) {
-    /** What this side advertises. The rest is fixed. */
-    data class Config(val maxOutstanding: Int = 4, val maxPacketLen: Int = 0xFFFF)
+class Iap2Link(private val config: Config = Config()) {
+    /**
+     * What this side advertises. The rest is fixed. Drivxfnx: [patienceMs] is how long the peer may be silent before a
+     * packet that was resent often enough ends the link.
+     */
+    data class Config(val maxOutstanding: Int = 4, val maxPacketLen: Int = 0xFFFF, val patienceMs: Long = 0)
 
     enum class State { Idle, DetectIap2Support, Negotiate, Normal, Dead }
 
@@ -165,6 +168,7 @@ class Iap2Link(config: Config = Config()) {
 
     private var markerMode = true
     private var rx = ByteArray(0)
+    private var heardAt = 0L
 
     private var txPsn = 0
     private var txAcked = 0
@@ -220,6 +224,7 @@ class Iap2Link(config: Config = Config()) {
     fun feed(data: ByteArray, now: Long) {
         if (state == State.Dead) return
         rx += data
+        heardAt = now
         var pos = 0
         if (markerMode) {
             val marker = Iap2LinkFrame.DETECT_MARKER
@@ -243,6 +248,9 @@ class Iap2Link(config: Config = Config()) {
             }
         }
         rx = rx.copyOfRange(pos, rx.size)
+        // Drivxfnx: a cover comes in packets of up to 64 KB, which slow Bluetooth takes seconds for, and the ACK of our
+        // packets waits behind it. A peer in the middle of a packet is not gone, so the wait starts again.
+        if (rx.isNotEmpty()) for (p in inFlight) p.deadline = maxOf(p.deadline, now + linkParams.retransmitTimeoutMs)
     }
 
     fun advanceTime(now: Long) {
@@ -376,7 +384,7 @@ class Iap2Link(config: Config = Config()) {
         var failed = -1
         for (p in inFlight) {
             if (!due(p)) continue
-            if (p.retries >= linkParams.maxRetransmits) {
+            if (p.retries >= linkParams.maxRetransmits && now - heardAt >= config.patienceMs) {
                 failed = p.psn
                 break
             }

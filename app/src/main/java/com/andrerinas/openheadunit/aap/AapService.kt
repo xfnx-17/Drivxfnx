@@ -91,6 +91,7 @@ import com.andrerinas.openheadunit.connection.carplaybox.CarPlayBoxActivity
 import com.andrerinas.openheadunit.connection.carplaybox.CarPlayBoxManager
 import com.andrerinas.openheadunit.connection.carplaybox.MicRecorderBoxMic
 import com.andrerinas.openheadunit.connection.carplaybox.VideoDecoderBoxSink
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeActivity
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeManager
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeScreenPolicy
@@ -245,14 +246,10 @@ class AapService : Service() {
     /** Brings the native CarPlay screen up the same way. */
     fun raiseCarPlayNative() = raiseCarPlayScreen(CarPlayNativeActivity.intent(this), "CarPlay native")
 
-    /** Whether a screen of ours is up. Drivxfnx: the AirPlay picture is one too, in its own process. */
-    private fun ownScreenShown() = App.hasStartedActivity ||
-        com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink.screenShown
-
     private fun raiseCarPlayScreen(base: Intent, what: String) {
         val intent = base.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         val strategy = ActivityLaunchPolicy.chooseLaunchStrategy(
-            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), ownScreenShown()
+            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), App.hasStartedActivity
         )
         AppLog.i("AapService: raising the $what screen by $strategy")
         when (strategy) {
@@ -274,7 +271,7 @@ class AapService : Service() {
             this,
             aaSessionLive = { commManager.isConnected || commManager.connectionState.value is CommManager.ConnectionState.Connecting },
             ask = { usbLauncherManager.askUsbPermission(it, "CarPlayNative") },
-        )?.also { watchCarPlayNative(it); watchCarModeSource(it.phase) }
+        )?.also { watchCarPlayNative(it); watchCarPlaySong(it.nowPlaying); watchYouTubeForCarPlay(it.phase); watchCarModeSource(it.phase) }
     }
 
     /** Raises the native screen once per session. The end counter tells a new session from the old one, as phases can merge. */
@@ -290,6 +287,43 @@ class AapService : Service() {
         }
     }
 
+    /** Drivxfnx: YouTube on the head unit pauses the iPhone's music too, as onConnected does for Android Auto. */
+    private fun watchYouTubeForCarPlay(phases: kotlinx.coroutines.flow.StateFlow<com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeSession.Phase>) {
+        serviceScope.launch(Dispatchers.Main) {
+            var watching = false
+            phases.collect { phase ->
+                if (phase.secured == watching) return@collect
+                watching = phase.secured
+                if (watching) com.andrerinas.openheadunit.media.YouTubeHandoff.start(this@AapService)
+                else if (!commManager.isConnected) com.andrerinas.openheadunit.media.YouTubeHandoff.stop()
+            }
+        }
+    }
+
+    /** Drivxfnx: the iPhone's song for the dashboard and the lyrics. Off the main thread: a new cover is decoded here. */
+    private fun watchCarPlaySong(songs: kotlinx.coroutines.flow.StateFlow<com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong?>) {
+        serviceScope.launch(Dispatchers.Default) {
+            var last: com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong? = null
+            songs.collect { song ->
+                if (song == null) {
+                    if (last != null) {
+                        LyricsRepository.reset()
+                        NowPlayingRepository.onDisconnected()
+                    }
+                } else {
+                    if (!song.sameTrack(last)) {
+                        val seconds = song.durationMs?.let { (it / 1000).toInt() }
+                        LyricsRepository.onTrack(song.title, song.artist, song.album, seconds)
+                        NowPlayingRepository.onMetadata(this@AapService, song.title, song.artist, song.album, song.art, seconds)
+                    }
+                    LyricsRepository.onPlayback(song.positionAt(SystemClock.elapsedRealtime()), song.playing)
+                    NowPlayingRepository.onPlaying(song.playing)
+                }
+                last = song
+            }
+        }
+    }
+
     /** The one native CarPlay session this service runs, or null below API 21. Stopped in [onDestroy]. */
     val carPlayNativeManager: CarPlayNativeManager? get() = carPlayNativeLazy.value
 
@@ -301,7 +335,7 @@ class AapService : Service() {
             this,
             aaSessionLive = { commManager.isConnected || commManager.connectionState.value is CommManager.ConnectionState.Connecting },
             onRaiseScreen = { serviceScope.launch(Dispatchers.Main) { raiseCarPlayNative() } },
-        )?.also { watchCarModeSource(it.phase) }
+        )?.also { watchCarPlaySong(it.nowPlaying); watchYouTubeForCarPlay(it.phase); watchCarModeSource(it.phase) }
     }
 
     /** The wireless CarPlay manager, or null below API 21. Stopped in [onDestroy]. */
@@ -312,22 +346,6 @@ class AapService : Service() {
         get() = if (carPlayWirelessLazy.isInitialized()) carPlayWirelessLazy.value else null
     private val selfLauncherManager = SelfLauncherManager(this, wifiLauncherManager)
 
-    /** Drivxfnx: AirPlay mirroring, which gives way to Android Auto and CarPlay. */
-    private val mirrorLink by lazy {
-        com.andrerinas.openheadunit.connection.airplaymirror.MirrorLink(
-            this, App.provide(this).settings,
-            androidAutoLive = {
-                commManager.connectionState.value.let {
-                    it is CommManager.ConnectionState.HandshakeComplete || it is CommManager.ConnectionState.TransportStarted
-                }
-            },
-            carPlayActive = {
-                (carPlayBoxLazy.isInitialized() && carPlayBoxLazy.value.isLive) ||
-                    carPlayNativeManagerIfMade?.isLive == true || carPlayWirelessManagerIfMade?.isLive == true
-            },
-            raise = { raiseCarPlayScreen(it, "AirPlay mirroring") },
-        )
-    }
     private val carKeysManager by lazy { App.provide(this).carKeysManager }
 
     /**
@@ -1448,7 +1466,6 @@ class AapService : Service() {
         }
         com.andrerinas.openheadunit.connection.bluetooth.xyauto.XyAutoMediaSession.open(this, this)
         observeConnectionState()
-        mirrorLink.start(serviceScope, commManager.connectionState) // Drivxfnx
         // ESP32 relay PROJECTION_UP must keep landing; 10s without a recorded write ends the session.
         // Only when this session is on the relay transport (not USB / other modes with a saved board).
         Esp32RelaySession.onProjectionRecordFailed = {
@@ -1982,7 +1999,7 @@ class AapService : Service() {
         // lands on the built-in panel whenever the overlay or the notification answers.
         val displayOptions = DisplayTargets.projectionLaunchOptions(this, App.provide(this).settings)
         val strategy = ActivityLaunchPolicy.chooseLaunchStrategy(
-            Build.VERSION.SDK_INT, canOverlay, ownScreenShown()
+            Build.VERSION.SDK_INT, canOverlay, App.hasStartedActivity
         )
         // Which route was taken is the difference between a session that projects and one that
         // waits on a notification tap, and nothing used to record it.
@@ -2138,6 +2155,10 @@ class AapService : Service() {
                         // Physical double triggers are handled by CommManager.sendKey deduplication.
                         if (keyEvent.action == android.view.KeyEvent.ACTION_DOWN && keyEvent.repeatCount == 0) {
                             AppLog.i("MediaButtonEvent: Processing key ${keyEvent.keyCode}")
+                            // Drivxfnx: with the home screen up, the car's media buttons arrive here; commManager only knows Android Auto.
+                            if (CarPlayLive.takesCarKey(CarPlayLive.state(), keyEvent.keyCode, settings.mediaKeyRouting, commManager.btMediaLinkForKeys()) &&
+                                CarPlayLive.tapKey(keyEvent.keyCode)
+                            ) return true
                             // Send a complete click sequence (press + release) immediately
                             commManager.sendKey(keyEvent.keyCode, true, keyEvent.downTime, "mediasession")
                             commManager.sendKey(keyEvent.keyCode, false, keyEvent.downTime, "mediasession")
@@ -3203,7 +3224,7 @@ class AapService : Service() {
             }
         }
         val strategy = ActivityLaunchPolicy.chooseLaunchStrategy(
-            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), ownScreenShown()
+            Build.VERSION.SDK_INT, AppPermissions.isOverlayGranted(this), App.hasStartedActivity
         )
         val screen = if (raise == ScreenOnRaise.PROJECTION) "the projection" else "the home screen"
         AppLog.i("AapService: turning the screen on ($source) by wake lock and $screen by $strategy (keyguard=$keyguard)")
@@ -3281,6 +3302,7 @@ class AapService : Service() {
             override fun onAvailable(network: Network) {
                 AppLog.i("NetworkMonitor: Network available: $network")
                 onWifiJoinDetected("NetworkCallback", isConnected = true)
+                serviceScope.launch(Dispatchers.IO) { carPlayWirelessManagerIfMade?.onNetworkJoined() } // Drivxfnx
             }
             override fun onLost(network: Network) {
                 AppLog.w("NetworkMonitor: Network lost: $network")
@@ -3901,7 +3923,6 @@ class AapService : Service() {
         deviceHackManager = null
         com.andrerinas.openheadunit.connection.bluetooth.xyauto.XyAutoMediaSession.close(this)
         if (Build.VERSION.SDK_INT >= 26) WifiScanControl.end(this)
-        mirrorLink.stop() // Drivxfnx
         if (carPlayBoxLazy.isInitialized()) carPlayBoxLazy.value.stop("service ending")
         if (carPlayNativeLazy.isInitialized()) carPlayNativeLazy.value?.stop("service ending")
         if (carPlayWirelessLazy.isInitialized()) carPlayWirelessLazy.value?.stopAll()
