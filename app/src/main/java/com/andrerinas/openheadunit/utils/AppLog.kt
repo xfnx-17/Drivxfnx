@@ -341,7 +341,9 @@ object AppLog {
         var string = "<unknown>"
         for (i in 2 until stackTrace.size) {
             val className = stackTrace[i].className
-            if (className != AppLog::class.java.name) {
+            // Drivxfnx: in a release build the shrinker moves repeated log calls into shared helpers,
+            // always named "m". The frame after it is the caller.
+            if (className != AppLog::class.java.name && stackTrace[i].methodName != "m") {
                 val substring = className.substring(1 + className.indexOfLast { a -> a == 46.toChar() })
                 string = substring.substring(1 + substring.indexOfLast { a -> a == 36.toChar() }) + "." + stackTrace[i].methodName
                 break

@@ -55,3 +55,14 @@
 
 # Instantiated by Shizuku in a separate process using its class name and public constructor.
 -keep class com.andrerinas.openheadunit.connection.wifi.scan.WifiScanUserService { *; }
+
+# Drivxfnx: instantiated by Shizuku in the same way.
+-keep class com.andrerinas.openheadunit.utils.SUExecutor$ShizukuImpl$PrivilegedService { *; }
+
+# --- Names (Drivxfnx) ---
+# The code is open source, so renaming it hides nothing. Class names are used as text: every line of
+# an exported log starts with "Class.method", and the automation state is a class name.
+-dontobfuscate
+
+# File names and line numbers for the crash traces in an exported log.
+-keepattributes SourceFile,LineNumberTable

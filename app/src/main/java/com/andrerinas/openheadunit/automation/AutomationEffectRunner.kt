@@ -206,7 +206,8 @@ object AutomationEffectRunner {
             .put("connected", comm.isConnected)
             .put("wireless", comm.isWirelessSession)
             .put("wifiMode", component.settings.wifiConnectionMode.toString())
-            .put("state", comm.connectionState.value.let { it::class.java.simpleName })
+            // Not simpleName: in a release build that is "CommManager$ConnectionState$Disconnected".
+            .put("state", comm.connectionState.value.let { it::class.java.name.substringAfterLast('$') })
     }
 
     private fun logLevelOf(level: String) = when (level) {
