@@ -910,10 +910,10 @@
     <string name="carplay_box_description">ხსნის მიერთებულ CarPlay ბოქსს. დატოვეთ ეს აპი ღია. iPhone-ზე გამოცდილი არ არის.</string>
     <string name="carplay_native_header">ნატიური CarPlay (ექსპერიმენტული)</string>
     <string name="carplay_native_title">ნატიური CarPlay USB-ით</string>
-    <string name="carplay_native_description">ექსპერიმენტული. iOS 17 და თქვენი Apple-ის იდენტობა. იყენებს VPN-ის სლოტს.</string>
+    <string name="carplay_native_description">ექსპერიმენტული. iPhone iOS 17+-ით, USB-ით. საჭიროა Apple-ის ხელმომწერი ქვემოთ.</string>
     <string name="carplay_native_unavailable_api">საჭიროა Android 5.0 ან უფრო ახალი</string>
     <string name="carplay_native_unavailable_tunnel">ამ ვერსიას CarPlay-სთვის VPN გვირაბი არ აქვს</string>
-    <string name="carplay_native_unavailable_signer">ჯერ შემოიტანეთ თქვენი საკუთარი Apple-ის იდენტობა</string>
+    <string name="carplay_native_unavailable_signer">შეეხეთ „Apple-ის ხელმომწერს“ ჩიპის შესამოწმებლად, ან შემოიტანეთ სერტიფიკატი</string>
     <string name="carplay_native_consent_denied">VPN-ის ნებართვა უარყოფილია. ნატიური CarPlay გამორთული რჩება.</string>
     <string name="carplay_native_tunnel_checking">VPN გვირაბის შემოწმება...</string>
     <string name="carplay_native_status">Apple-ის ხელმომწერი</string>
@@ -2017,10 +2017,10 @@
     <string name="onb_platform_title">რომელ ტელეფონებს იყენებთ?</string>
     <string name="onb_platform_help">აირჩიეთ Android Auto, Apple CarPlay ან ორივე. პარამეტრები და ნაბიჯები შესაბამისად მოერგება.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">აირჩიეთ iPhone-ის დაკავშირების გზა. USB CarPlay ადაპტერები სერტიფიკატის გარეშე მუშაობს; ნატიური CarPlay ითხოვს საკუთარ MFi იდენტობას.</string>
+    <string name="onb_carplay_help">აირჩიეთ iPhone-ის დაკავშირების გზა. USB CarPlay ბოქსს სერტიფიკატი არ სჭირდება. ნატიურ CarPlay-ს სჭირდება Apple-ის ხელმომწერი: Apple-ის ჩიპი, რომელიც ზოგ მოწყობილობას აქვს, ან იმპორტირებული სერტიფიკატი.</string>
     <string name="onb_carplay_hint">რჩევა: ჩართეთ Siri iPhone-ზე. უსადენო CarPlay-სთვის Android 9+-ზე მიუთითეთ Bluetooth მისამართი პარამეტრებში.</string>
-    <string name="onb_carplay_identity_loaded">MFi იდენტობა იმპორტირებულია და მზადაა.</string>
-    <string name="onb_carplay_identity_missing">MFi იდენტობა ჯერ არ არის იმპორტირებული (არასავალდებულოა USB CarPlay ადაპტერისთვის).</string>
+    <string name="onb_carplay_identity_loaded">Apple-ის ხელმომწერი მზადაა.</string>
+    <string name="onb_carplay_identity_missing">Apple-ის ხელმომწერი ჯერ არ არის. ამ მოწყობილობის ჩიპის შესამოწმებლად პარამეტრებში შეეხეთ „Apple-ის ხელმომწერს“. USB CarPlay ბოქსს ის არ სჭირდება.</string>
     <string name="home_title_carplay_ready">დააკავშირეთ iPhone</string>
     <string name="home_subtitle_carplay_listening">iPhone-ის მოლოდინში…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + 5 GHz Wi-Fi</string>

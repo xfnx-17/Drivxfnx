@@ -1241,10 +1241,10 @@
     <string name="carplay_box_description">Ouvre un boîtier CarPlay branché. Gardez cette application ouverte. Non testé avec un iPhone.</string>
     <string name="carplay_native_header">CarPlay natif (expérimental)</string>
     <string name="carplay_native_title">CarPlay natif via USB</string>
-    <string name="carplay_native_description">Expérimental. iOS 17 et votre propre identité Apple. Occupe l\'emplacement VPN.</string>
+    <string name="carplay_native_description">Expérimental. iPhone sous iOS 17+ en USB. Exige le signataire Apple ci-dessous.</string>
     <string name="carplay_native_unavailable_api">Nécessite Android 5.0 ou version ultérieure</string>
     <string name="carplay_native_unavailable_tunnel">Cette version n\'a pas de tunnel VPN pour CarPlay</string>
-    <string name="carplay_native_unavailable_signer">Importez d\'abord votre propre identité Apple</string>
+    <string name="carplay_native_unavailable_signer">Touchez « Signataire Apple » pour tester la puce, ou importez un certificat</string>
     <string name="carplay_native_consent_denied">Autorisation VPN refusée. CarPlay natif reste désactivé.</string>
     <string name="carplay_native_tunnel_checking">Vérification du tunnel VPN...</string>
     <string name="carplay_native_status">Signataire Apple</string>
@@ -2077,10 +2077,10 @@
     <string name="onb_platform_title">Quels téléphones utilisez-vous ?</string>
     <string name="onb_platform_help">Choisissez Android Auto, Apple CarPlay ou les deux. L\'assistant et les paramètres s\'adapteront en conséquence.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">Choisissez comment connecter votre iPhone. Les dongles USB CarPlay fonctionnent sans certificat ; CarPlay natif nécessite votre propre identité MFi.</string>
+    <string name="onb_carplay_help">Choisissez comment connecter votre iPhone. Un boîtier CarPlay USB n\'a pas besoin de certificat. CarPlay natif a besoin d\'un signataire Apple : la puce Apple que possèdent certains autoradios, ou un certificat que vous importez.</string>
     <string name="onb_carplay_hint">Conseil : activez Siri sur votre iPhone. Pour CarPlay sans fil sous Android 9+, indiquez l\'adresse Bluetooth dans les paramètres si Android la masque.</string>
-    <string name="onb_carplay_identity_loaded">Identité MFi importée et prête.</string>
-    <string name="onb_carplay_identity_missing">Aucune identité MFi importée (facultatif pour les dongles USB CarPlay).</string>
+    <string name="onb_carplay_identity_loaded">Signataire Apple prêt.</string>
+    <string name="onb_carplay_identity_missing">Pas encore de signataire Apple. Pour tester la puce de cet autoradio, touchez « Signataire Apple » dans les Paramètres. Un boîtier CarPlay USB n\'en a pas besoin.</string>
     <string name="home_title_carplay_ready">Connectez votre iPhone</string>
     <string name="home_subtitle_carplay_listening">En attente de l\'iPhone…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + Wi-Fi 5 GHz</string>

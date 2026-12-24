@@ -882,10 +882,10 @@
     <string name="carplay_box_description">打开已插入的 CarPlay 盒子。请保持此应用开启。尚未在 iPhone 上测试。</string>
     <string name="carplay_native_header">原生 CarPlay(实验性)</string>
     <string name="carplay_native_title">通过 USB 使用原生 CarPlay</string>
-    <string name="carplay_native_description">实验性。需要 iOS 17 和你自己的 Apple 身份。会占用 VPN。</string>
+    <string name="carplay_native_description">实验性。通过 USB 连接 iOS 17+ 的 iPhone。需要下方已测试的 Apple 签名方。</string>
     <string name="carplay_native_unavailable_api">需要 Android 5.0 或更高版本</string>
     <string name="carplay_native_unavailable_tunnel">此版本没有适用于 CarPlay 的 VPN 隧道</string>
-    <string name="carplay_native_unavailable_signer">请先导入你自己的 Apple 身份</string>
+    <string name="carplay_native_unavailable_signer">点按“Apple 签名方”测试本机芯片，或导入证书</string>
     <string name="carplay_native_consent_denied">VPN 权限被拒绝。原生 CarPlay 保持关闭。</string>
     <string name="carplay_native_tunnel_checking">正在检查 VPN 隧道...</string>
     <string name="carplay_native_status">Apple 签名方</string>
@@ -2034,10 +2034,10 @@
     <string name="onb_platform_title">您使用哪种手机？</string>
     <string name="onb_platform_help">选择 Android Auto、Apple CarPlay 或两者兼选，向导和设置将自动适配。</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">选择连接 iPhone 的方式。USB CarPlay 盒子无需证书；原生 CarPlay 需要导入您自己的 MFi 身份文件。</string>
+    <string name="onb_carplay_help">选择连接 iPhone 的方式。USB CarPlay 盒子无需证书。原生 CarPlay 需要 Apple 签名方：部分车机自带的 Apple 芯片，或您导入的证书。</string>
     <string name="onb_carplay_hint">提示：请确保 iPhone 已开启 Siri。Android 9 及以上使用无线 CarPlay 时，如系统隐藏了蓝牙 MAC，请在设置中手动填写。</string>
-    <string name="onb_carplay_identity_loaded">已导入 MFi 身份文件并准备就绪。</string>
-    <string name="onb_carplay_identity_missing">尚未导入 MFi 身份文件（使用 USB CarPlay 盒子时可选）。</string>
+    <string name="onb_carplay_identity_loaded">Apple 签名方已就绪。</string>
+    <string name="onb_carplay_identity_missing">尚无 Apple 签名方。要测试本机芯片，请在设置中点按“Apple 签名方”。使用 USB CarPlay 盒子时不需要。</string>
     <string name="home_title_carplay_ready">连接您的 iPhone</string>
     <string name="home_subtitle_carplay_listening">正在等待 iPhone…</string>
     <string name="home_subtitle_carplay_wireless">蓝牙 + 5 GHz Wi-Fi</string>

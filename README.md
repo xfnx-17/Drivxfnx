@@ -4,14 +4,18 @@
 
 # Drivxfnx
 
-Android Auto receiver app with synced lyrics: turns an Android tablet or car head unit
-into an Android Auto display for your phone.
+Android Auto and Apple CarPlay receiver with synced lyrics: turns an Android tablet or car
+head unit into a display for your phone.
 
 ## Features
 
 - **Android Auto over USB or Wi-Fi.** Plug the phone into the tablet/head unit (USB,
   Android Open Accessory), or connect wirelessly (Android Auto's head unit server,
   native wireless, Wi-Fi Direct, wireless dongles).
+- **Apple CarPlay (experimental).** Over USB or without a cable, on head units that can sign for
+  it. See [What CarPlay needs](#what-carplay-needs).
+- **Home screen.** The song with its cover, lyrics and buttons, the weather and your favorite
+  apps. On head units whose firmware allows app windows, an app can open beside the song.
 - **Synced lyrics strip.** Shows the current line of the song playing on the phone
   (e.g. Spotify) in a compact pill over Android Auto. Lyrics come from
   [LRCLIB](https://lrclib.net); lines wrap and shrink instead of being cut off, and a
@@ -21,11 +25,36 @@ into an Android Auto display for your phone.
   line / two lines), position (media card / top centre / bottom centre) and timing
   offset (−3 s … +3 s).
 
-Android Auto only. CarPlay needs Apple's MFi hardware and isn't a goal of this fork.
+## What CarPlay needs
 
-An iPhone can mirror its screen instead (Settings → **AirPlay mirroring**, off by default): picture
-and sound, no touch control. The picture shows only while the car is parked unless you change that.
-Not yet tested with an iPhone.
+- **An Apple signer.** An iPhone shows CarPlay only on a unit that signs with an Apple certificate.
+  Drivxfnx does not contain one. It uses the Apple chip that some head units have, or a certificate
+  and key that you import.
+- **Android 5.0 or later** on the head unit.
+
+Over USB:
+
+1. In Settings, set **Projection platform** to **Android Auto & Apple CarPlay** or **Apple CarPlay**.
+2. Tap **Apple signer** to test the chip. No chip: use **Import certificate and key**.
+3. Turn on **Native CarPlay over USB**, then tap **Save**.
+4. Plug in the iPhone and accept its questions.
+
+Without a cable, after steps 1 to 3 above:
+
+1. Put the head unit on a Wi-Fi network or phone hotspot that the iPhone can join too.
+2. Turn on **Wireless CarPlay**. With an imported certificate it is already on.
+3. Type that network's password in **Wi-Fi password for the iPhone**, then tap **Save**.
+4. Connect the iPhone to the car's Bluetooth. CarPlay starts by itself.
+
+Good to know:
+
+- Tested with one iPhone on one head unit (Topway / FILIX, Android 10). Other units may not work.
+- Siri and phone calls have had one short test, over USB. The app does not send the head unit's own
+  microphone to the iPhone yet.
+- Keep the iPhone's own Personal Hotspot off.
+- A VPN or ad blocker on the head unit, such as AdGuard, can stop CarPlay. Exclude Drivxfnx in it.
+- Open Headunit names iOS 17 or later. Older versions are not tested here.
+- A USB CarPlay box needs no Apple signer. This way is not tested.
 
 ## Credits & license
 
@@ -43,11 +72,13 @@ Icons: [Material Symbols](https://github.com/google/material-design-icons) (Roun
 Apache License 2.0. Weather: [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 Liquid glass: [Liquid Glass for Android](https://github.com/QWEA0/Liquid-Glass-Android),
 Copyright (c) 2025-2026 pandadog, MIT License (see [LICENSE-LiquidGlass.txt](LICENSE-LiquidGlass.txt)).
-AirPlay mirroring: [UxPlay](https://github.com/FDH2/UxPlay) (GPL-3.0), libplist (LGPL-2.1+) and
-OpenSSL (Apache-2.0), see `app/src/main/cpp/airplay/README.md`.
-Home map: the Google Maps app's own widget, hosted on the home screen (no API key).
+CarPlay: based on [LIVI](https://github.com/f-io/LIVI) by Lasse Heitgres (GPL-3.0-or-later), with
+parts from [xcertplay](https://github.com/shilapi/xcertplay) and
+[DiPlay](https://github.com/shihabal3amri/DiPlay) (both GPL-3.0) and
+[CarLink](https://github.com/F-e-n-y-x/CarLink) (AGPL-3.0).
 
-Android Auto is a trademark of Google LLC. Drivxfnx is an independent project and is not
-affiliated with or endorsed by Google.
+Android Auto is a trademark of Google LLC. Apple, CarPlay, iPhone and Siri are trademarks of
+Apple Inc. Drivxfnx is an independent project. It is not affiliated with, certified or endorsed by
+Google or Apple.
 
 [Privacy policy](PRIVACY.md) · [Terms of use](TERMS.md)

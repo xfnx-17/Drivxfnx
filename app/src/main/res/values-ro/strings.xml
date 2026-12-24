@@ -883,10 +883,10 @@
     <string name="carplay_box_description">Deschide o cutie CarPlay conectată. Păstrați această aplicație deschisă. Netestat cu un iPhone.</string>
     <string name="carplay_native_header">CarPlay nativ (experimental)</string>
     <string name="carplay_native_title">CarPlay nativ prin USB</string>
-    <string name="carplay_native_description">Experimental. iOS 17 și propria identitate Apple. Ocupă slotul VPN.</string>
+    <string name="carplay_native_description">Experimental. iPhone cu iOS 17+ prin USB. Necesită semnatarul Apple de mai jos.</string>
     <string name="carplay_native_unavailable_api">Necesită Android 5.0 sau o versiune ulterioară</string>
     <string name="carplay_native_unavailable_tunnel">Această versiune nu are tunel VPN pentru CarPlay</string>
-    <string name="carplay_native_unavailable_signer">Importă mai întâi propria identitate Apple</string>
+    <string name="carplay_native_unavailable_signer">Atinge Semnatar Apple pentru a testa cipul sau importă un certificat</string>
     <string name="carplay_native_consent_denied">Permisiunea VPN a fost refuzată. CarPlay nativ rămâne dezactivat.</string>
     <string name="carplay_native_tunnel_checking">Se verifică tunelul VPN...</string>
     <string name="carplay_native_status">Semnatar Apple</string>
@@ -2034,10 +2034,10 @@
     <string name="onb_platform_title">Ce telefoane folosești?</string>
     <string name="onb_platform_help">Alege Android Auto, Apple CarPlay sau ambele. Vom adapta pașii de configurare și setările.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">Alege cum vrei să conectezi iPhone-ul. Adaptoarele USB CarPlay funcționează fără certificat; CarPlay nativ necesită propria identitate MFi.</string>
+    <string name="onb_carplay_help">Alege cum vrei să conectezi iPhone-ul. O cutie CarPlay USB nu are nevoie de certificat. CarPlay nativ are nevoie de un semnatar Apple: cipul Apple pe care îl au unele unități sau un certificat importat.</string>
     <string name="onb_carplay_hint">Sfat: asigură-te că Siri este activat pe iPhone. Pentru CarPlay wireless pe Android 9+, setează Adresa Bluetooth în Setări.</string>
-    <string name="onb_carplay_identity_loaded">Identitatea MFi este importată și gata.</string>
-    <string name="onb_carplay_identity_missing">Nicio identitate MFi importată încă (opțional pentru adaptoare USB CarPlay).</string>
+    <string name="onb_carplay_identity_loaded">Semnatarul Apple este gata.</string>
+    <string name="onb_carplay_identity_missing">Încă nu există un semnatar Apple. Pentru a testa cipul acestei unități, atinge Semnatar Apple în Setări. O cutie CarPlay USB nu are nevoie de el.</string>
     <string name="home_title_carplay_ready">Conectează iPhone-ul</string>
     <string name="home_subtitle_carplay_listening">Se așteaptă iPhone-ul…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + Wi-Fi 5 GHz</string>

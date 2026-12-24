@@ -889,10 +889,10 @@
     <string name="carplay_box_description">Apre un box CarPlay collegato. Tieni aperta questa app. Non testato con un iPhone.</string>
     <string name="carplay_native_header">CarPlay nativo (sperimentale)</string>
     <string name="carplay_native_title">CarPlay nativo via USB</string>
-    <string name="carplay_native_description">Sperimentale. iOS 17 e la tua identità Apple. Occupa lo slot VPN.</string>
+    <string name="carplay_native_description">Sperimentale. iPhone con iOS 17+ via USB. Richiede il firmatario Apple sotto.</string>
     <string name="carplay_native_unavailable_api">Richiede Android 5.0 o versioni successive</string>
     <string name="carplay_native_unavailable_tunnel">Questa build non ha un tunnel VPN per CarPlay</string>
-    <string name="carplay_native_unavailable_signer">Importa prima la tua identità Apple</string>
+    <string name="carplay_native_unavailable_signer">Tocca «Firmatario Apple» per provare il chip, o importa un certificato</string>
     <string name="carplay_native_consent_denied">Autorizzazione VPN negata. CarPlay nativo resta disattivato.</string>
     <string name="carplay_native_tunnel_checking">Controllo del tunnel VPN...</string>
     <string name="carplay_native_status">Firmatario Apple</string>
@@ -2038,10 +2038,10 @@
     <string name="onb_platform_title">Quali telefoni utilizzi?</string>
     <string name="onb_platform_help">Scegli Android Auto, Apple CarPlay o entrambi. Adatteremo i passaggi della configurazione e le impostazioni.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">Scegli come collegare l\'iPhone. I dongle USB CarPlay funzionano senza certificato; CarPlay nativo richiede la propria identità MFi.</string>
+    <string name="onb_carplay_help">Scegli come collegare l\'iPhone. Un box CarPlay USB non richiede un certificato. CarPlay nativo richiede un firmatario Apple: il chip Apple presente in alcune unità o un certificato che importi.</string>
     <string name="onb_carplay_hint">Consiglio: attiva Siri sull\'iPhone. Per CarPlay wireless su Android 9+, inserisci l\'indirizzo Bluetooth nelle Impostazioni se Android lo nasconde.</string>
-    <string name="onb_carplay_identity_loaded">Identità MFi importata e pronta.</string>
-    <string name="onb_carplay_identity_missing">Nessuna identità MFi importata (facoltativo per i dongle USB CarPlay).</string>
+    <string name="onb_carplay_identity_loaded">Firmatario Apple pronto.</string>
+    <string name="onb_carplay_identity_missing">Nessun firmatario Apple. Per provare il chip di questa unità, tocca «Firmatario Apple» nelle Impostazioni. Un box CarPlay USB non ne ha bisogno.</string>
     <string name="home_title_carplay_ready">Collega il tuo iPhone</string>
     <string name="home_subtitle_carplay_listening">In attesa dell\'iPhone…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + Wi-Fi 5 GHz</string>

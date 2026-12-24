@@ -882,10 +882,10 @@
     <string name="carplay_box_description">Opent een aangesloten CarPlay-box. Houd deze app open. Niet getest met een iPhone.</string>
     <string name="carplay_native_header">Native CarPlay (experimenteel)</string>
     <string name="carplay_native_title">Native CarPlay via USB</string>
-    <string name="carplay_native_description">Experimenteel. iOS 17 en je eigen Apple-identiteit. Gebruikt de VPN-plek.</string>
+    <string name="carplay_native_description">Experimenteel. iPhone met iOS 17+ via USB. Vereist Apple-ondertekenaar (onder).</string>
     <string name="carplay_native_unavailable_api">Vereist Android 5.0 of hoger</string>
     <string name="carplay_native_unavailable_tunnel">Deze versie heeft geen VPN-tunnel voor CarPlay</string>
-    <string name="carplay_native_unavailable_signer">Importeer eerst je eigen Apple-identiteit</string>
+    <string name="carplay_native_unavailable_signer">Tik op Apple-ondertekenaar om de chip te testen, of importeer een certificaat</string>
     <string name="carplay_native_consent_denied">VPN-toestemming geweigerd. Native CarPlay blijft uit.</string>
     <string name="carplay_native_tunnel_checking">VPN-tunnel controleren...</string>
     <string name="carplay_native_status">Apple-ondertekenaar</string>
@@ -2036,10 +2036,10 @@
     <string name="onb_platform_title">Welke telefoons gebruik je?</string>
     <string name="onb_platform_help">Kies Android Auto, Apple CarPlay of beide. We passen de installatiestappen en instellingen hierop aan.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">Kies hoe je je iPhone wilt verbinden. USB CarPlay-dongles werken zonder certificaat; native CarPlay vereist een eigen MFi-identiteit.</string>
+    <string name="onb_carplay_help">Kies hoe je je iPhone wilt verbinden. Een USB CarPlay-box heeft geen certificaat nodig. Native CarPlay heeft een Apple-ondertekenaar nodig: de Apple-chip die sommige units hebben, of een certificaat dat je importeert.</string>
     <string name="onb_carplay_hint">Tip: zorg dat Siri is ingeschakeld op je iPhone. Voor draadloze CarPlay op Android 9+ stel je het Bluetooth-adres in als Android dit verbergt.</string>
-    <string name="onb_carplay_identity_loaded">MFi-identiteit geïmporteerd en gereed.</string>
-    <string name="onb_carplay_identity_missing">Nog geen MFi-identiteit geïmporteerd (optioneel voor USB CarPlay-dongles).</string>
+    <string name="onb_carplay_identity_loaded">Apple-ondertekenaar gereed.</string>
+    <string name="onb_carplay_identity_missing">Nog geen Apple-ondertekenaar. Tik in Instellingen op Apple-ondertekenaar om de chip van deze unit te testen. Een USB CarPlay-box heeft er geen nodig.</string>
     <string name="home_title_carplay_ready">Verbind je iPhone</string>
     <string name="home_subtitle_carplay_listening">Wachten op iPhone…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + 5 GHz Wi-Fi</string>

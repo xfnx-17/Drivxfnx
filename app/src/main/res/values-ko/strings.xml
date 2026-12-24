@@ -938,10 +938,10 @@
     <string name="carplay_box_description">연결된 CarPlay 박스를 엽니다. 이 앱을 열어 두세요. iPhone에서는 테스트하지 않았습니다.</string>
     <string name="carplay_native_header">네이티브 CarPlay(실험용)</string>
     <string name="carplay_native_title">USB 기반 네이티브 CarPlay</string>
-    <string name="carplay_native_description">실험용. iOS 17과 본인의 Apple 신원이 필요합니다. VPN 슬롯을 사용합니다.</string>
+    <string name="carplay_native_description">실험용. iOS 17 이상 iPhone을 USB로 연결. 아래에서 테스트한 Apple 서명자가 필요합니다.</string>
     <string name="carplay_native_unavailable_api">Android 5.0 이상 필요</string>
     <string name="carplay_native_unavailable_tunnel">이 빌드에는 CarPlay용 VPN 터널이 없습니다</string>
-    <string name="carplay_native_unavailable_signer">먼저 본인의 Apple 신원을 가져오세요</string>
+    <string name="carplay_native_unavailable_signer">Apple 서명자를 탭해 칩을 테스트하거나 인증서를 가져오세요</string>
     <string name="carplay_native_consent_denied">VPN 권한이 거부되었습니다. 네이티브 CarPlay는 꺼진 상태로 유지됩니다.</string>
     <string name="carplay_native_tunnel_checking">VPN 터널을 확인하는 중...</string>
     <string name="carplay_native_status">Apple 서명자</string>
@@ -2030,10 +2030,10 @@
     <string name="onb_platform_title">어떤 스마트폰을 사용하시나요?</string>
     <string name="onb_platform_help">Android Auto, Apple CarPlay 또는 둘 다 선택하세요. 설정 단계와 옵션을 맞춤 구성합니다.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">iPhone 연결 방식을 선택하세요. USB CarPlay 동글은 인증서 없이 작동하며, 네이티브 CarPlay는 자체 MFi 인증 정보가 필요합니다.</string>
+    <string name="onb_carplay_help">iPhone 연결 방식을 선택하세요. USB CarPlay 박스에는 인증서가 필요 없습니다. 네이티브 CarPlay에는 Apple 서명자가 필요합니다. 일부 기기에 있는 Apple 칩 또는 가져온 인증서를 사용합니다.</string>
     <string name="onb_carplay_hint">팁: iPhone에서 Siri가 켜져 있어야 합니다. Android 9+ 무선 CarPlay에서는 설정에서 Bluetooth 주소를 입력해야 할 수 있습니다.</string>
-    <string name="onb_carplay_identity_loaded">MFi 인증 정보를 가져왔으며 준비되었습니다.</string>
-    <string name="onb_carplay_identity_missing">아직 가져온 MFi 인증 정보가 없습니다(USB CarPlay 동글은 선택 사항).</string>
+    <string name="onb_carplay_identity_loaded">Apple 서명자가 준비되었습니다.</string>
+    <string name="onb_carplay_identity_missing">아직 Apple 서명자가 없습니다. 이 기기의 칩을 테스트하려면 설정에서 Apple 서명자를 탭하세요. USB CarPlay 박스에는 필요 없습니다.</string>
     <string name="home_title_carplay_ready">iPhone 연결</string>
     <string name="home_subtitle_carplay_listening">iPhone 대기 중…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + 5 GHz Wi-Fi</string>

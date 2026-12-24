@@ -882,10 +882,10 @@
     <string name="carplay_box_description">يفتح صندوق CarPlay الموصول. أبقِ هذا التطبيق مفتوحًا. لم يُختبر مع iPhone.</string>
     <string name="carplay_native_header">CarPlay الأصلي (تجريبي)</string>
     <string name="carplay_native_title">CarPlay الأصلي عبر USB</string>
-    <string name="carplay_native_description">تجريبي. يتطلب iOS 17 وهوية Apple الخاصة بك. يستخدم خانة VPN.</string>
+    <string name="carplay_native_description">تجريبي. iPhone بنظام iOS 17+ عبر USB. يحتاج إلى موقّع Apple المُختبَر أدناه.</string>
     <string name="carplay_native_unavailable_api">يتطلب Android 5.0 أو إصدارًا أحدث</string>
     <string name="carplay_native_unavailable_tunnel">لا يحتوي هذا الإصدار على نفق VPN لـ CarPlay</string>
-    <string name="carplay_native_unavailable_signer">استورد هوية Apple الخاصة بك أولاً</string>
+    <string name="carplay_native_unavailable_signer">اضغط على «موقّع Apple» لاختبار شريحة هذه الوحدة، أو استورد شهادة</string>
     <string name="carplay_native_consent_denied">تم رفض إذن VPN. يبقى CarPlay الأصلي متوقفًا.</string>
     <string name="carplay_native_tunnel_checking">جارٍ فحص نفق VPN...</string>
     <string name="carplay_native_status">موقّع Apple</string>
@@ -2037,10 +2037,10 @@
     <string name="onb_platform_title">ما الهواتف التي تستخدمها؟</string>
     <string name="onb_platform_help">اختر Android Auto أو Apple CarPlay أو كليهما. سنكيّف خطوات الإعداد والإعدادات تلقائياً.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">اختر طريقة توصيل iPhone. تعمل محولات USB CarPlay بدون شهادة؛ يتطلب CarPlay الأصلي هوية MFi الخاصة بك.</string>
+    <string name="onb_carplay_help">اختر طريقة توصيل iPhone. لا يحتاج صندوق CarPlay عبر USB إلى شهادة. يحتاج CarPlay الأصلي إلى موقّع Apple: شريحة Apple الموجودة في بعض الوحدات، أو شهادة تستوردها.</string>
     <string name="onb_carplay_hint">نصيحة: تأكد من تفعيل Siri على iPhone. للاتصال اللاسلكي على Android 9+، أدخل عنوان Bluetooth في الإعدادات إذا أخفاه النظام.</string>
-    <string name="onb_carplay_identity_loaded">تم استيراد هوية MFi وهي جاهزة.</string>
-    <string name="onb_carplay_identity_missing">لم يتم استيراد هوية MFi بعد (اختياري لمحولات USB CarPlay).</string>
+    <string name="onb_carplay_identity_loaded">موقّع Apple جاهز.</string>
+    <string name="onb_carplay_identity_missing">لا يوجد موقّع Apple بعد. لاختبار شريحة هذه الوحدة، اضغط على «موقّع Apple» في الإعدادات. لا يحتاج صندوق CarPlay عبر USB إليه.</string>
     <string name="home_title_carplay_ready">وصّل جهاز iPhone</string>
     <string name="home_subtitle_carplay_listening">في انتظار iPhone…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + Wi-Fi 5 GHz</string>

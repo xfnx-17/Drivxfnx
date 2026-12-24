@@ -882,10 +882,10 @@
     <string name="carplay_box_description">Otevře připojený box CarPlay. Nechte aplikaci otevřenou. Nevyzkoušeno s iPhonem.</string>
     <string name="carplay_native_header">Nativní CarPlay (experimentální)</string>
     <string name="carplay_native_title">Nativní CarPlay přes USB</string>
-    <string name="carplay_native_description">Experimentální. iOS 17 a vaše vlastní identita Apple. Zabírá místo pro VPN.</string>
+    <string name="carplay_native_description">Experimentální. iPhone s iOS 17+ přes USB. Potřebuje ověřený podpis Apple níže.</string>
     <string name="carplay_native_unavailable_api">Vyžaduje Android 5.0 nebo novější</string>
     <string name="carplay_native_unavailable_tunnel">Tato verze nemá tunel VPN pro CarPlay</string>
-    <string name="carplay_native_unavailable_signer">Nejprve naimportujte vlastní identitu Apple</string>
+    <string name="carplay_native_unavailable_signer">Klepnutím na Podpis Apple otestujte čip, nebo importujte certifikát</string>
     <string name="carplay_native_consent_denied">Oprávnění VPN bylo zamítnuto. Nativní CarPlay zůstává vypnutý.</string>
     <string name="carplay_native_tunnel_checking">Kontrola tunelu VPN…</string>
     <string name="carplay_native_status">Podpis Apple</string>
@@ -2036,10 +2036,10 @@
     <string name="onb_platform_title">Jaké telefony používáte?</string>
     <string name="onb_platform_help">Vyberte Android Auto, Apple CarPlay nebo obojí. Průvodce a nastavení se podle toho přizpůsobí.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">Vyberte, jak chcete připojit iPhone. USB CarPlay adaptéry fungují bez certifikátu; nativní CarPlay vyžaduje vlastní MFi identitu.</string>
+    <string name="onb_carplay_help">Vyberte, jak chcete připojit iPhone. USB box CarPlay nepotřebuje certifikát. Nativní CarPlay potřebuje podpis Apple: čip Apple, který mají některé jednotky, nebo certifikát, který importujete.</string>
     <string name="onb_carplay_hint">Tip: Ujistěte se, že je na iPhonu zapnutá Siri. Pro bezdrátové CarPlay na Androidu 9+ zadejte Bluetooth adresu v nastavení.</string>
-    <string name="onb_carplay_identity_loaded">MFi identita byla importována a je připravena.</string>
-    <string name="onb_carplay_identity_missing">Zatím není importována žádná MFi identita (volitelné pro USB CarPlay adaptéry).</string>
+    <string name="onb_carplay_identity_loaded">Podpis Apple je připraven.</string>
+    <string name="onb_carplay_identity_missing">Zatím žádný podpis Apple. Čip této jednotky otestujete v Nastavení klepnutím na Podpis Apple. USB box CarPlay ho nepotřebuje.</string>
     <string name="home_title_carplay_ready">Připojte iPhone</string>
     <string name="home_subtitle_carplay_listening">Čekání na iPhone…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + 5 GHz Wi-Fi</string>

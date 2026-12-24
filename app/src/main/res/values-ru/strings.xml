@@ -911,10 +911,10 @@ Drivxfnx предоставляется «как есть» без каких-л
     <string name="carplay_box_description">Открывает подключённый блок CarPlay. Не закрывайте это приложение. Не проверено с iPhone.</string>
     <string name="carplay_native_header">Нативный CarPlay (экспериментально)</string>
     <string name="carplay_native_title">Нативный CarPlay через USB</string>
-    <string name="carplay_native_description">Экспериментально. iOS 17 и ваш идентификатор Apple. Занимает слот VPN.</string>
+    <string name="carplay_native_description">Экспериментально. iPhone с iOS 17+ по USB. Нужна проверенная подпись Apple ниже.</string>
     <string name="carplay_native_unavailable_api">Требуется Android 5.0 или новее</string>
     <string name="carplay_native_unavailable_tunnel">В этой сборке нет туннеля VPN для CarPlay</string>
-    <string name="carplay_native_unavailable_signer">Сначала импортируйте собственный идентификатор Apple</string>
+    <string name="carplay_native_unavailable_signer">Нажмите «Подпись Apple», чтобы проверить чип, или импортируйте сертификат</string>
     <string name="carplay_native_consent_denied">Доступ к VPN запрещён. Нативный CarPlay остаётся выключенным.</string>
     <string name="carplay_native_tunnel_checking">Проверка туннеля VPN...</string>
     <string name="carplay_native_status">Подпись Apple</string>
@@ -2076,10 +2076,10 @@ Drivxfnx предоставляется «как есть» без каких-л
     <string name="onb_platform_title">Какие смартфоны вы используете?</string>
     <string name="onb_platform_help">Выберите Android Auto, Apple CarPlay или обе платформы. Мастер настройки и меню подстроятся под ваш выбор.</string>
     <string name="onb_carplay_title">Apple CarPlay</string>
-    <string name="onb_carplay_help">Выберите способ подключения iPhone. USB-адаптеры CarPlay работают без сертификата; для нативного CarPlay требуется собственный MFi-ключ.</string>
+    <string name="onb_carplay_help">Выберите способ подключения iPhone. USB-блоку CarPlay сертификат не нужен. Нативному CarPlay нужна подпись Apple: чип Apple, который есть в некоторых устройствах, или импортированный сертификат.</string>
     <string name="onb_carplay_hint">Совет: убедитесь, что на iPhone включена Siri. Для беспроводного CarPlay на Android 9+ укажите адрес Bluetooth в настройках.</string>
-    <string name="onb_carplay_identity_loaded">MFi-идентификатор импортирован и готов.</string>
-    <string name="onb_carplay_identity_missing">MFi-идентификатор ещё не импортирован (необязательно для USB-адаптеров CarPlay).</string>
+    <string name="onb_carplay_identity_loaded">Подпись Apple готова.</string>
+    <string name="onb_carplay_identity_missing">Подписи Apple пока нет. Чтобы проверить чип этого устройства, нажмите «Подпись Apple» в настройках. USB-блоку CarPlay она не нужна.</string>
     <string name="home_title_carplay_ready">Подключите iPhone</string>
     <string name="home_subtitle_carplay_listening">Ожидание iPhone…</string>
     <string name="home_subtitle_carplay_wireless">Bluetooth + Wi-Fi 5 ГГц</string>
