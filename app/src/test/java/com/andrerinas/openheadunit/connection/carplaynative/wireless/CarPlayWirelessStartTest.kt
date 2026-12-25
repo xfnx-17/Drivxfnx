@@ -6,6 +6,7 @@ import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pGroup
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Looper
+import android.os.SystemClock
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.carplaynative.BoxGate
@@ -18,6 +19,9 @@ import com.andrerinas.openheadunit.connection.carplaynative.airplay.RecordingVid
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.StubSigner
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.awaitTrue
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong
+import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Csm
+import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Frame
+import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Link
 import com.andrerinas.openheadunit.connection.carplaynative.usb.BlockingDuplexByteStream
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtMessages
 import com.andrerinas.openheadunit.utils.AppLog
@@ -48,6 +52,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /** A start waits for Wi-Fi and for the Bluetooth module. Whatever happens meanwhile, one start is left: one server, one link. */
 @RunWith(RobolectricTestRunner::class)
@@ -63,6 +68,9 @@ class CarPlayWirelessStartTest {
     private val log = LogCapture()
     private val links = CopyOnWriteArrayList<CarPlayModuleLink>()
     private val phones = CopyOnWriteArrayList<FakeAirPlayPhone>()
+    /** How far the manager's clock runs ahead, so that a wait of seconds is over soon. */
+    private val ahead = AtomicLong()
+    private fun now() = SystemClock.elapsedRealtime() + ahead.get()
     private val wifi = CarPlayWirelessManager.WifiNetworkInfo(
         ipv4 = InetAddress.getByName("127.0.0.1") as Inet4Address, addresses = listOf("127.0.0.1"), ssid = "Car", passphrase = "secret-1", channel = 36,
     )
@@ -72,7 +80,7 @@ class CarPlayWirelessStartTest {
             override fun begin(owner: String, aaSessionLive: Boolean) = true
             override fun end() = Unit
         },
-        aaSessionLive = { false }, displaySize = { 1280 to 720 }, densityDpi = { 160 }, onRaiseScreen = {},
+        aaSessionLive = { false }, displaySize = { 1280 to 720 }, densityDpi = { 160 }, onRaiseScreen = {}, clock = ::now,
     ).also {
         // With a password saved, no own network is opened.
         passwords = mapOf("Car" to "secret-1")
@@ -221,24 +229,137 @@ class CarPlayWirelessStartTest {
 
     private fun iPhoneComes() = PhoneStream().also { links.last().onPhone!!(it) }
 
-    @Test fun `an iPhone is not asked without this Wi-Fi's password, and the user is told once`() {
+    @Test fun `an iPhone is not asked while the Wi-Fi's name is hidden`() {
         manager.makeModuleLink = { link(answers = true) }
-        var joined = wifi.copy(ssid = "Home", passphrase = null)
+        var joined = wifi.copy(ssid = "", passphrase = null)
         manager.findWifi = { joined }
         assertTrue(manager.start())
-        repeat(2) {
-            val refused = iPhoneComes()
-            assertTrue(refused.closed)
-            assertEquals(0, refused.sent)
-        }
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(1, ShadowToast.shownToastCount())
-        assertEquals(context.getString(R.string.carplay_wifi_password_needed), ShadowToast.getTextOfLatestToast())
+        val refused = iPhoneComes()
+        assertTrue(refused.closed)
+        assertEquals(0, refused.sent)
 
         joined = wifi
         val asked = iPhoneComes()
         assertTrue(awaitTrue { asked.sent > 0 })
         assertFalse(asked.closed)
+    }
+
+    /** An iPhone that talks iAP2 over the car's Bluetooth and offers wireless CarPlay. It answers the other messages by [answer]. */
+    private inner class TalkingPhone(private val answer: (Iap2Frame) -> List<Iap2Frame>) : BlockingDuplexByteStream {
+        val got = CopyOnWriteArrayList<Iap2Frame>()
+        private val link = Iap2Link().also { it.start(false, now()) }
+        private val framer = Iap2Csm.Framer()
+        private var identified = false
+
+        @Synchronized fun say(frame: Iap2Frame) = link.send(Iap2Link.CONTROL_SESSION_ID, frame.encode(), now())
+
+        @Synchronized override fun send(data: ByteArray) {
+            link.feed(data, now())
+            if (!identified && link.state == Iap2Link.State.Normal) { identified = true; say(Iap2Csm.build(0x1D00)) }
+            while (true) {
+                val event = link.pollEvent() ?: break
+                if (event is Iap2Link.Event.Control) for (frame in framer.offer(event.bytes)) {
+                    got += frame
+                    answer(frame).ifEmpty { if (frame.messageId == 0x1D01) offer else emptyList() }.forEach { say(it) }
+                }
+            }
+        }
+
+        override fun recv(maxBytes: Int, timeoutMillis: Long): ByteArray? {
+            Thread.sleep(1)
+            ahead.addAndGet(100)
+            return synchronized(this) { link.advanceTime(now()); link.takeOutput().takeIf { it.isNotEmpty() } }
+        }
+
+        override fun close() = Unit
+
+        fun ids() = got.map { it.messageId }
+        fun starts() = got.filter { it.messageId == 0x4301 }.map { start ->
+            val params = Iap2Csm.parseParams(start.first(1)!!)
+            fun param(id: Int) = params.firstOrNull { it.id == id }?.payload
+            assertEquals("Home", Iap2Csm.readString(param(0)!!))
+            assertEquals("an iPhone that is told \"open\" does not come", 2, Iap2Csm.readU8(param(4)!!))
+            param(1)?.let { Iap2Csm.readString(it) }
+        }
+    }
+
+    private val offer = listOf(
+        Iap2Csm.build(0x1D02), Iap2Csm.build(0x4E0D) { u8(0, 1) }, Iap2Csm.build(0x4E0E) { string(0, "02:00:00:00:00:01") },
+        Iap2Csm.build(0x4300) { group(1) { u8(0, 1) } },
+    )
+
+    private fun phoneWifi(ssid: String, password: String) =
+        Iap2Csm.build(0x5701) { u8(0, 0); u8(1, 2); string(2, ssid); string(3, password) }
+
+    /** The iPhone comes while the unit is on the Wi-Fi "Home", for which [saved] is the password. */
+    private fun comesAtHome(saved: String? = null, answer: (Iap2Frame) -> List<Iap2Frame>): TalkingPhone {
+        passwords = saved?.let { mapOf("Home" to it) } ?: emptyMap()
+        manager.makeModuleLink = { link(answers = true) }
+        manager.findWifi = { wifi.copy(ssid = "Home", passphrase = passwords["Home"]) }
+        assertTrue(manager.start())
+        return TalkingPhone(answer).also { links.last().onPhone!!(it) }
+    }
+
+    @Test fun `without a saved password the iPhone is asked for it, and it is kept`() {
+        val phone = comesAtHome { if (it.messageId == 0x5700) listOf(phoneWifi("Home", "home pass 1")) else emptyList() }
+        assertTrue(awaitTrue { phone.starts().isNotEmpty() })
+        assertEquals(mapOf("Home" to "home pass 1"), passwords)
+        assertEquals(listOf<String?>("home pass 1"), phone.starts())
+        val told = phone.got.single { it.messageId == 0x5703 }
+        assertEquals("Home", Iap2Csm.readString(told.first(1)!!))
+        assertEquals("home pass 1", Iap2Csm.readString(told.first(2)!!))
+        assertEquals("a password in the log", 0, log.count("home pass 1"))
+    }
+
+    @Test fun `the password of another Wi-Fi is not kept, and CarPlay is started without one`() {
+        val phone = comesAtHome { if (it.messageId == 0x5700) listOf(phoneWifi("Cafe", "cafe pass 1")) else emptyList() }
+        assertTrue(awaitTrue(20_000) { log.count("did not start without the password") == 1 })
+        assertEquals("first an empty one, then none", listOf("", null), phone.starts())
+        assertFalse("the iPhone was told a Wi-Fi without its password", 0x5703 in phone.ids())
+        assertEquals(emptyMap<String, String>(), passwords)
+        assertEquals("a password in the log", 0, log.count("cafe pass 1"))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals(context.getString(R.string.carplay_wifi_password_needed), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test fun `an iPhone that does not know the question gets CarPlay without a password`() {
+        val phone = comesAtHome {
+            if (it.messageId == 0x1D01 && 0x5700 in Iap2Csm.readU16List(it.first(6)!!))
+                listOf(Iap2Csm.build(0x1D03) { u16List(6, listOf(0x5700)); u16List(7, listOf(0x5701)) }) else emptyList()
+        }
+        assertTrue(awaitTrue { phone.starts().isNotEmpty() })
+        assertFalse(0x5700 in phone.ids())
+        assertEquals("", phone.starts().first())
+    }
+
+    @Test fun `an iPhone that comes back is not asked again, only after a new start`() {
+        val first = comesAtHome { emptyList() }
+        assertTrue(awaitTrue(20_000) { 0x5700 in first.ids() })
+        val second = TalkingPhone { emptyList() }.also { links.last().onPhone!!(it) }
+        assertTrue(awaitTrue(20_000) { second.starts().isNotEmpty() })
+        assertFalse(0x5700 in second.ids())
+        manager.close()
+        val third = comesAtHome { emptyList() }
+        assertTrue(awaitTrue(20_000) { 0x5700 in third.ids() })
+    }
+
+    @Test fun `an answer that comes late is still used`() {
+        val phone = comesAtHome { emptyList() }
+        assertTrue(awaitTrue(20_000) { phone.starts().size == 1 })
+        assertEquals("", phone.starts().single())
+        phone.say(phoneWifi("Home", "home pass 1"))
+        assertTrue(awaitTrue { phone.starts().last() == "home pass 1" })
+        assertEquals(mapOf("Home" to "home pass 1"), passwords)
+    }
+
+    @Test fun `with a saved password the iPhone is asked nothing`() {
+        val phone = comesAtHome(saved = "home pass 1") { emptyList() }
+        assertTrue(awaitTrue { phone.starts().isNotEmpty() })
+        val said = phone.got.first { it.messageId == 0x1D01 }
+        assertFalse(0x5700 in Iap2Csm.readU16List(said.first(6)!!) || 0x5701 in Iap2Csm.readU16List(said.first(7)!!))
+        assertFalse(0x5700 in phone.ids())
+        assertTrue(phone.starts().all { it == "home pass 1" })
     }
 
     @Test fun `the iPhone gets the password of the Wi-Fi that is joined, not of another one`() {

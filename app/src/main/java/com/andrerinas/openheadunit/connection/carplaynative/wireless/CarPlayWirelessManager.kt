@@ -139,6 +139,9 @@ class CarPlayWirelessManager(
     private var bluetooth: CarPlayBluetoothIap2? = null
     @Volatile private var module: CarPlayModuleLink? = null
     @Volatile private var lastRefusal: String? = null
+    @Volatile private var toldPasswordNeededFor: String? = null
+    /** The iPhone is asked for its Wi-Fi once for each start: it may show a question, or hang up on it. */
+    @Volatile private var askedForWifi = false
     @Volatile private var multicastLock: WifiManager.MulticastLock? = null
     @Volatile private var p2pManager: WifiP2pManager? = null
     @Volatile private var p2pChannel: WifiP2pManager.Channel? = null
@@ -259,6 +262,7 @@ class CarPlayWirelessManager(
         }
         announcedOn = null
         wifiLost = false
+        askedForWifi = false
         // Drivxfnx: with a password saved for any network, the iPhone meets us on the joined one and no own network is opened.
         // Not only for the one joined now: after ignition none is yet.
         if (wifiPasswords().isEmpty()) startLocalHotspotIfSupported() else stopLocalHotspot()
@@ -475,26 +479,34 @@ class CarPlayWirelessManager(
     internal fun joinedWifiPassword(): String? = DeviceStatus.joinedWifiName(appContext)?.let { wifiPasswords()[it] }
 
     /**
-     * Drivxfnx: the network the iPhone can be sent to, or null. Without a name and a password that it can join with, nothing
-     * is sent: a wrong one can make the iPhone lose the right one. The reason goes to the log once, and to the screen when
-     * the user can help.
+     * Drivxfnx: the network the iPhone can be sent to, or null. Without a name nothing is sent. The reason goes to the log
+     * once. Without a saved password the iPhone is asked for it, see [WirelessIap2Runner].
      */
     private fun networkForPhone(): WifiNetworkInfo? {
         val wifi = findWifi()
         val refusal = when {
             wifi == null -> "no active Wi-Fi"
             wifi.ssid.isEmpty() -> "the Wi-Fi's name is hidden (is the location on and allowed?)"
-            wifi.passphrase.isNullOrEmpty() -> "no password saved for '${wifi.ssid}'"
             else -> null
         }
-        if (refusal != null && refusal != lastRefusal) {
-            AppLog.w("CarPlayWireless: iPhone not asked: $refusal")
-            if (!wifi?.ssid.isNullOrEmpty()) Handler(Looper.getMainLooper()).post {
-                ToastUtils.showToast(appContext, R.string.carplay_wifi_password_needed, Toast.LENGTH_LONG)
-            }
-        }
+        if (refusal != null && refusal != lastRefusal) AppLog.w("CarPlayWireless: iPhone not asked: $refusal")
         lastRefusal = refusal
         return wifi.takeIf { refusal == null }
+    }
+
+    /** Drivxfnx: the iPhone gave the password of [ssid] itself. */
+    private fun onPhonePassword(ssid: String, password: String) {
+        com.andrerinas.openheadunit.App.provide(appContext).settings.carPlayWifiPasswords = wifiPasswords() + (ssid to password)
+    }
+
+    /** Drivxfnx: no way without the password of [ssid] worked, so the user is told, once for each network. */
+    private fun onPasswordNeeded(ssid: String) {
+        AppLog.w("CarPlayWireless: the iPhone did not start without the password of '$ssid'")
+        if (toldPasswordNeededFor == ssid) return
+        toldPasswordNeededFor = ssid
+        Handler(Looper.getMainLooper()).post {
+            ToastUtils.showToast(appContext, R.string.carplay_wifi_password_needed, Toast.LENGTH_LONG)
+        }
     }
 
     /** Starts the link over the car's own Bluetooth module and returns the module's address; null where none answers. */
@@ -562,10 +574,15 @@ class CarPlayWirelessManager(
             deviceIdMac = macText,
             publicKeyHex = publicKeyHex,
             airPlayPort = airPlayPort,
-            wifi = wifi,
+            joined = wifi,
+            mayAskForWifi = !askedForWifi,
+            isLive = { isLive },
             clock = clock,
             onSong = ::onSong,
             onMetPhone = { metPhoneAtMs = clock() },
+            onAskedForWifi = { askedForWifi = true },
+            onPhonePassword = ::onPhonePassword,
+            onPasswordNeeded = ::onPasswordNeeded,
         )
         activeIap2Runner = runner
         runner.start()
@@ -876,6 +893,9 @@ class CarPlayWirelessManager(
     /**
      * Drives iAP2 over a Bluetooth RFCOMM stream for Wireless CarPlay:
      * MFi Auth + Identification (Bluetooth + VehicleInfo + CarPlay components) + WiFiInformation (0x5703) + StartSession (0x4301).
+     *
+     * Drivxfnx: with no password saved for the joined Wi-Fi, the iPhone is asked for it first. Without an answer CarPlay is
+     * started without one, which can be enough for an iPhone that is on this Wi-Fi already.
      */
     private class WirelessIap2Runner(
         private val stream: BlockingDuplexByteStream,
@@ -887,10 +907,15 @@ class CarPlayWirelessManager(
         private val deviceIdMac: String,
         private val publicKeyHex: String,
         private val airPlayPort: Int,
-        private val wifi: WifiNetworkInfo,
+        joined: WifiNetworkInfo,
+        mayAskForWifi: Boolean,
+        private val isLive: () -> Boolean,
         private val clock: () -> Long,
         private val onSong: (CarPlaySong?) -> Unit,
         private val onMetPhone: () -> Unit,
+        private val onAskedForWifi: () -> Unit,
+        private val onPhonePassword: (ssid: String, password: String) -> Unit,
+        private val onPasswordNeeded: (ssid: String) -> Unit,
     ) {
         // Drivxfnx: Bluetooth can fall to a few KB a second and stop for seconds. Small packets let the ACKs through between
         // the pieces of a cover, and a phone that really left ends the stream itself.
@@ -903,6 +928,12 @@ class CarPlayWirelessManager(
         private var retriedIdentify = false
         private var wifiInfoSent = 0
         private var startSent = false
+        private var wifi = joined
+        private val withoutPassword = joined.passphrase.isNullOrEmpty()
+        private val asksForWifi = withoutPassword && mayAskForWifi
+        private var startWanted = false
+        private var triesWithout = 0
+        private var nextTryMs = 0L
 
         fun start() {
             thread = Thread({ run() }, "carplay-bt-iap2-ctrl").apply { isDaemon = true; start() }
@@ -930,6 +961,7 @@ class CarPlayWirelessManager(
                     }
                     link.advanceTime(now)
                     drain()
+                    if (startWanted) tryWithoutPassword()
                     flush()
                 }
             } catch (e: IOException) {
@@ -996,6 +1028,7 @@ class CarPlayWirelessManager(
                     AppLog.i("CarPlayWireless: BT iAP2 identification accepted")
                     onMetPhone()
                     if (Iap2Messages.START_NOW_PLAYING !in omitted) sendFrame(Iap2Messages.startNowPlaying())
+                    if (asksForWifi) askPhoneWifi()
                 }
                 Iap2Messages.NOW_PLAYING_UPDATE -> songs.onUpdate(frame)
                 Iap2Messages.IDENTIFICATION_REJECTED -> {
@@ -1009,6 +1042,7 @@ class CarPlayWirelessManager(
                         AppLog.w("CarPlayWireless: BT iAP2 identification rejected")
                     }
                 }
+                Iap2Messages.PHONE_WIFI -> onPhoneWifi(Iap2Messages.phoneWifi(frame))
                 Iap2Messages.REQUEST_WIFI_INFORMATION -> sendWifiInformation()
                 Iap2Messages.PHONE_TRANSPORT_INFO -> {
                     val phoneBt = Iap2Messages.phoneBluetoothAddress(frame)
@@ -1039,8 +1073,10 @@ class CarPlayWirelessManager(
             string(3, serialNumber)
             string(4, product.firmwareVersion)
             string(5, product.hardwareVersion)
-            u16List(6, WIRELESS_SENT.filter { it !in omitted })
-            u16List(7, WIRELESS_RECEIVED.filter { it !in omitted })
+            val asks = if (asksForWifi) listOf(Iap2Messages.ASK_PHONE_WIFI) else emptyList()
+            val answers = if (asksForWifi) listOf(Iap2Messages.PHONE_WIFI) else emptyList()
+            u16List(6, (WIRELESS_SENT + asks).filter { it !in omitted })
+            u16List(7, (WIRELESS_RECEIVED + answers).filter { it !in omitted })
             u8(8, 0)
             u16(9, 0)
             string(12, "en")
@@ -1068,7 +1104,50 @@ class CarPlayWirelessManager(
             }
         }
 
+        private fun askPhoneWifi() {
+            if (Iap2Messages.ASK_PHONE_WIFI in omitted || Iap2Messages.PHONE_WIFI in omitted) return
+            AppLog.i("CarPlayWireless: no password saved for '${wifi.ssid}', asking the iPhone for it")
+            onAskedForWifi()
+            sendFrame(Iap2Csm.build(Iap2Messages.ASK_PHONE_WIFI))
+            nextTryMs = clock() + PHONE_WIFI_WAIT_MS
+        }
+
+        /** An answer can also come late, as the iPhone's user is asked first. The password never goes to the log. */
+        private fun onPhoneWifi(answer: Iap2Messages.PhoneWifi?) {
+            val here = answer?.ssid == wifi.ssid
+            val password = answer?.passphrase?.takeIf { here && answer.status == 0 && CarPlayWifiPasswordPolicy.isPossible(it) }
+            AppLog.i("CarPlayWireless: the iPhone answered about its Wi-Fi (status=${answer?.status}, this one=$here, password=${password != null})")
+            if (password == null) {
+                if (triesWithout == 0) nextTryMs = 0L
+                return
+            }
+            onPhonePassword(wifi.ssid, password)
+            wifi = wifi.copy(passphrase = password)
+            sendWifiInformation()
+            if (startWanted && !isLive()) sendStartWirelessSession(force = true)
+        }
+
+        /** Starts CarPlay without the password: once with an empty one, once with none at all. Then the user is told. */
+        private fun tryWithoutPassword() {
+            if (isLive()) {
+                startWanted = false
+                triesWithout = 0
+                return
+            }
+            if (!wifi.passphrase.isNullOrEmpty() || triesWithout > 2 || clock() < nextTryMs) return
+            nextTryMs = clock() + TRY_WITHOUT_WAIT_MS
+            when (triesWithout++) {
+                0 -> sendStart("")
+                1 -> sendStart(null)
+                else -> onPasswordNeeded(wifi.ssid)
+            }
+        }
+
         private fun sendWifiInformation() {
+            if (wifi.passphrase.isNullOrEmpty()) {
+                AppLog.i("CarPlayWireless: WiFiInformation not sent, no password for '${wifi.ssid}'")
+                return
+            }
             AppLog.i("CarPlayWireless: sending WiFiInformation (ssid='${wifi.ssid}', ch=${wifi.channel})")
             sendFrame(Iap2Messages.wifiInformation(wifi.ssid, wifi.passphrase, wifi.channel))
         }
@@ -1076,22 +1155,29 @@ class CarPlayWirelessManager(
         private var lastStartSentMs = 0L
 
         private fun sendStartWirelessSession(force: Boolean = false) {
+            if (withoutPassword) startWanted = true
+            // The loop goes on from here, see tryWithoutPassword.
+            if (wifi.passphrase.isNullOrEmpty()) return
             val now = clock()
             if (!force && startSent && now - lastStartSentMs < 2_000L) return
             startSent = true
             lastStartSentMs = now
+            sendStart(wifi.passphrase)
+        }
+
+        private fun sendStart(password: String?) {
             onMetPhone()
             val msg = Iap2Messages.StartWirelessSession(
                 addresses = wifi.addresses,
                 port = airPlayPort,
                 ssid = wifi.ssid,
-                passphrase = wifi.passphrase,
+                passphrase = password,
                 deviceIdentifier = deviceIdMac,
                 publicKey = publicKeyHex,
                 sourceVersion = "320.17",
                 channel = wifi.channel,
             )
-            AppLog.i("CarPlayWireless: sending wireless StartSession (${wifi.addresses.joinToString(",")}:$airPlayPort, ssid='${wifi.ssid}')")
+            AppLog.i("CarPlayWireless: sending wireless StartSession (${wifi.addresses.joinToString(",")}:$airPlayPort, ssid='${wifi.ssid}', password=${password?.let { if (it.isEmpty()) "empty" else "yes" } ?: "none"})")
             sendFrame(msg.frame())
         }
 
@@ -1112,6 +1198,9 @@ class CarPlayWirelessManager(
         private const val MODULE_WAIT_MS = 8_000L
         private const val BT_PACKET_BYTES = 2048
         private const val BT_PATIENCE_MS = 30_000L
+        private const val PHONE_WIFI_WAIT_MS = 10_000L
+        /** An iPhone that is on this Wi-Fi came within a second. */
+        private const val TRY_WITHOUT_WAIT_MS = 8_000L
         const val KEY_LAST_PHONE_BT = "last_phone_bt"
         const val KEY_PROVEN_PHONES = "proven_carplay_phones"
         val FAKE_BT_MAC = byteArrayOf(0x02, 0x00, 0x00, 0x00, 0x00, 0x00)
