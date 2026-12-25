@@ -14,6 +14,7 @@ class UsbmuxHost(
 ) : MuxConnector, java.io.Closeable {
     @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN")
     private val lock = Object()
+    /** Held from numbering a segment until it has left, so no segment overtakes one with a lower number. Taken before [lock], never inside it. */
     private val writeLock = Any()
     private val frames = UsbmuxCodec.FrameBuffer { AppLog.w("CarPlayNative: $it") }
     private val connections = HashMap<Int, MuxConnection>()
@@ -43,7 +44,9 @@ class UsbmuxHost(
     }
 
     /** Called by the link's reader thread with each bulk read. */
-    fun onBytes(bytes: ByteArray) {
+    fun onBytes(bytes: ByteArray) = synchronized(writeLock) { receive(bytes) }
+
+    private fun receive(bytes: ByteArray) {
         val toSend = ArrayList<Pair<MuxConnection, ByteArray>>()
         try {
             synchronized(lock) {
@@ -186,7 +189,6 @@ class UsbmuxHost(
     }
 
     private inner class MuxConnection(val tcp: UsbmuxTcp) : BlockingDuplexByteStream {
-        private val sendLock = Any()
         private val received = ArrayDeque<ByteArray>()
         private var receivedBytes = 0
         var connected = false
@@ -211,7 +213,7 @@ class UsbmuxHost(
 
         override fun send(data: ByteArray) {
             if (data.isEmpty()) return
-            synchronized(sendLock) {
+            synchronized(writeLock) {
                 val segments = synchronized(lock) {
                     checkOpen()
                     failure?.let { throw it }

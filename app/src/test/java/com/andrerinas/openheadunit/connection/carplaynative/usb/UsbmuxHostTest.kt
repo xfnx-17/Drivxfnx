@@ -94,6 +94,26 @@ class UsbmuxHostTest {
         assertEquals(listOf(16384, 16384, 7232), sizes)
     }
 
+    /** The reader thread answers what comes in while another thread sends: the numbers on the wire must never go back. */
+    @Test fun anAnswerNeverOvertakesDataThatIsStillToBeSent() {
+        echo(4000)
+        start()
+        val stream = host.connect(4000, 2000)
+        val reader = Thread { runCatching { while (stream.recv(65536, 2000)?.isNotEmpty() == true) Unit } }.apply { start() }
+        repeat(5_000) { stream.send(ByteArray(16)) }
+        stream.close()
+        reader.join(10_000)
+        val buffer = UsbmuxCodec.FrameBuffer()
+        phone.written.toList().drop(1).forEach { buffer.append(it) }
+        val segments = generateSequence { buffer.takeFrame() }
+            .filter { it.protocol == UsbmuxCodec.PROTOCOL_TCP }.map { UsbmuxTcp.parse(it.payload) }.toList()
+        assertTrue("only ${segments.size} segments", segments.size > 5_000)
+        assertEquals("sequence went back", 0, segments.zipWithNext().count { (a, b) -> b.sequence < a.sequence })
+        assertEquals("a segment left out bytes that had not been sent", 0, segments.zipWithNext().count { (a, b) ->
+            b.sequence > a.sequence + maxOf(a.payload.size, if (a.flags and UsbmuxTcp.SYN != 0) 1 else 0)
+        })
+    }
+
     @Test fun aRecvThatSplitsAReplyKeepsTheRest() {
         echo(4000)
         start()

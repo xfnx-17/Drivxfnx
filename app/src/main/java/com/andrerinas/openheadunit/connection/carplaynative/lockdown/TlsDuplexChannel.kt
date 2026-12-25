@@ -219,7 +219,7 @@ class TlsDuplexChannel private constructor(
     }
 
     private fun fail(error: Exception): IphoneUsbException {
-        val mapped = error as? IphoneUsbException ?: IphoneUsbException.Protocol("TLS channel failed (${error.javaClass.simpleName})")
+        val mapped = error as? IphoneUsbException ?: IphoneUsbException.Protocol("TLS channel failed (${error.javaClass.simpleName}: ${error.message})")
         val closeNow = synchronized(stateLock) {
             if (failure == null) failure = mapped
             (!closed).also { closed = true }
