@@ -497,7 +497,7 @@ class CarPlayWirelessManager(
      * for this unit's own Wi-Fi Direct, which has no password that the user could type. Returns whether to call it again now.
      */
     private fun onNotJoined(wifi: WifiNetworkInfo): Boolean {
-        if (aaSessionLive() || isDeferred() || wifi.ssid == hotspotSsid) return false
+        if (wifi.ssid == hotspotSsid) return false
         val ownHotspot = wifi.ipv4.hostAddress.orEmpty().startsWith(IPHONE_HOTSPOT_SUBNET)
         if (toldToJoin == wifi.ssid) return !ownHotspot
         toldToJoin = wifi.ssid
@@ -925,6 +925,8 @@ class CarPlayWirelessManager(
         private var wifiInfoSent = 0
         private var startSent = false
         private var awaitedSinceMs = 0L
+        /** False while another phone has the screen: an iPhone that nobody called did not stay away. */
+        private var called = false
 
         fun start() {
             thread = Thread({ run() }, "carplay-bt-iap2-ctrl").apply { isDaemon = true; start() }
@@ -1095,8 +1097,9 @@ class CarPlayWirelessManager(
             val live = isLive()
             if (!live && now - awaitedSinceMs < ARRIVAL_WAIT_MS) return
             awaitedSinceMs = if (live) 0L else now
+            if (!mayCall()) called = false
             // An iPhone that joins the Wi-Fi after its call has run out comes only when it is called again (car, 2026-12-25).
-            if (!live && onNotJoined(wifi)) callPhone()
+            if (!live && (!called || onNotJoined(wifi))) callPhone()
         }
 
         private fun sendWifiInformation() {
@@ -1122,6 +1125,7 @@ class CarPlayWirelessManager(
             // Set also when it may not be called now: [checkArrival] then calls it later.
             awaitedSinceMs = clock()
             if (!mayCall()) return
+            called = true
             val msg = Iap2Messages.StartWirelessSession(
                 addresses = wifi.addresses,
                 port = airPlayPort,

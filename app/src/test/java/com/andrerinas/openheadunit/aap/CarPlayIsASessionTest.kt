@@ -24,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.timeout
@@ -85,6 +86,18 @@ class CarPlayIsASessionTest {
         assertFalse(service.screenTaken())
         `when`(wired.isLive).thenReturn(true)
         assertTrue(service.screenTaken())
+    }
+
+    @Test fun `CarPlay that the user stopped on the cable does not come back over Wi-Fi`() {
+        val wired = mock(CarPlayNativeManager::class.java)
+        `when`(wired.isLive).thenReturn(true)
+        set(service, "carPlayNativeLazy", lazyOf<CarPlayNativeManager?>(wired))
+        CarPlayLive.stopByUser()
+        // First Wi-Fi: once the cable is free, the iPhone would be called over Bluetooth.
+        inOrder(wireless, wired).apply {
+            verify(wireless).stopSession(CarPlayNativeManager.USER_EXIT)
+            verify(wired).stop(CarPlayNativeManager.USER_EXIT)
+        }
     }
 
     /** The unit's own Apple chip is known, and wireless CarPlay with it is [on]. */

@@ -71,11 +71,7 @@ class CarPlayNativeActivity : SurfaceActivity(), IProjectionView.Callbacks {
         projectionView = findViewById(R.id.carplay_box_view)
         loadingOverlay = findViewById(R.id.carplay_loading_overlay)
         findViewById<android.view.View>(R.id.carplay_loading_cancel)?.setOnClickListener {
-            if (usingWireless) {
-                wirelessManager?.stopSession(CarPlayNativeManager.USER_EXIT)
-            } else {
-                wiredManager?.stop(CarPlayNativeManager.USER_EXIT)
-            }
+            CarPlayLive.stopByUser()
             finish()
         }
         projectionView.appliesProjectionScale = false
@@ -174,11 +170,7 @@ class CarPlayNativeActivity : SurfaceActivity(), IProjectionView.Callbacks {
             }
             com.andrerinas.openheadunit.utils.Settings.ExitAction.DISCONNECT -> {
                 AppLog.i("CarPlayNativeActivity: OEM return -> disconnecting CarPlay session")
-                if (usingWireless) {
-                    wirelessManager?.stopSession(CarPlayNativeManager.USER_EXIT)
-                } else {
-                    wiredManager?.stop(CarPlayNativeManager.USER_EXIT)
-                }
+                CarPlayLive.stopByUser()
                 finish()
             }
         }
@@ -224,11 +216,7 @@ class CarPlayNativeActivity : SurfaceActivity(), IProjectionView.Callbacks {
             .setAdapter(adapter) { _, which ->
                 when (options[which].titleResId) {
                     R.string.exit_dialog_stop -> {
-                        if (usingWireless) {
-                            wirelessManager?.stopSession(CarPlayNativeManager.USER_EXIT)
-                        } else {
-                            wiredManager?.stop(CarPlayNativeManager.USER_EXIT)
-                        }
+                        CarPlayLive.stopByUser()
                         if (ExitActionPolicy.dialogStop(settings.exitStopsEverything) == ExitActionPolicy.Action.STOP_SERVICE) {
                             ContextCompat.startForegroundService(this, Intent(this, AapService::class.java).apply {
                                 action = AapService.ACTION_STOP_SERVICE

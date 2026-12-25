@@ -354,6 +354,7 @@ class CarPlayWirelessStartTest {
         assertEquals("called, which ends CarPlay over the cable", 0, phone.starts().size)
         androidAuto = false
         assertTrue("never called", awaitTrue(30_000) { phone.starts().isNotEmpty() })
+        assertEquals("the user was told that it stayed away, although nobody had called it", 0, log.count("did not come"))
     }
 
     @Test fun `a saved password that does not bring the iPhone is not kept quiet`() {

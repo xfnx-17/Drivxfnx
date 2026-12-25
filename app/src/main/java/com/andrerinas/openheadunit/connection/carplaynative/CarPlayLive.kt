@@ -30,6 +30,13 @@ object CarPlayLive {
         state == State.CONNECTED && ProjectionKeyPolicy.isMediaKey(keyCode) &&
             MediaKeyRoutingPolicy.shouldForward(routing, true, btMediaLink)
 
+    /** The user ends CarPlay, however the iPhone came. Wi-Fi goes first: once the cable is free, the iPhone would be called over Bluetooth. */
+    fun stopByUser() {
+        val service = AapService.instance ?: return
+        service.carPlayWirelessManagerIfMade?.stopSession(CarPlayNativeManager.USER_EXIT)
+        service.carPlayNativeManagerIfMade?.stop(CarPlayNativeManager.USER_EXIT)
+    }
+
     /** Presses and releases a media key on the iPhone. From Drivxfnx itself, not a car key, so the media key routing setting does not apply. */
     fun tapKey(keyCode: Int): Boolean {
         val service = AapService.instance ?: return false
