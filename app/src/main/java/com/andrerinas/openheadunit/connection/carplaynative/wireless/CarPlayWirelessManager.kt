@@ -100,6 +100,9 @@ class CarPlayWirelessManager(
     val nowPlaying: StateFlow<CarPlaySong?> = nowPlayingFlow.asStateFlow()
     private var latestSong: CarPlaySong? = null
 
+    /** Drivxfnx: when an iPhone last spoke to us over Bluetooth about CarPlay, see [CarPlayPairingPolicy]. */
+    @Volatile private var metPhoneAtMs: Long? = null
+
     /** Drivxfnx: a start gave up because no Wi-Fi was joined yet. */
     @Volatile private var waitingForWifi = false
 
@@ -228,6 +231,8 @@ class CarPlayWirelessManager(
                 listener = WirelessAirPlayEvents(),
                 elapsed = clock,
                 acceptsPeer = { peer -> !peer.isLoopbackAddress },
+                verifiedOnly = true,
+                allowsPairing = ::allowsNewPhone,
             )
             airPlayPort = airPlay.start()
             server = airPlay
@@ -283,6 +288,12 @@ class CarPlayWirelessManager(
         if (!waitingForWifi) return
         AppLog.i("CarPlayWireless: Wi-Fi joined, starting now")
         start()
+    }
+
+    private fun allowsNewPhone(): Boolean {
+        val allowed = CarPlayPairingPolicy.allowsNewPhone(isLive, module != null || bluetooth != null, metPhoneAtMs, clock())
+        if (!allowed) AppLog.w("CarPlayWireless: a new phone may not pair now (CarPlay runs, or no iPhone came over Bluetooth)")
+        return allowed
     }
 
     /** The song goes out only while CarPlay is up, so the home card never shows one without it. */
@@ -418,6 +429,7 @@ class CarPlayWirelessManager(
             wifi = wifi,
             clock = clock,
             onSong = ::onSong,
+            onMetPhone = { metPhoneAtMs = clock() },
         )
         activeIap2Runner = runner
         runner.start()
@@ -462,6 +474,7 @@ class CarPlayWirelessManager(
             wifi = wifi,
             clock = clock,
             onSong = ::onSong,
+            onMetPhone = { metPhoneAtMs = clock() },
         )
         activeIap2Runner = runner
         runner.start()
@@ -753,6 +766,7 @@ class CarPlayWirelessManager(
         private val wifi: WifiNetworkInfo,
         private val clock: () -> Long,
         private val onSong: (CarPlaySong?) -> Unit,
+        private val onMetPhone: () -> Unit,
     ) {
         // Drivxfnx: Bluetooth can fall to a few KB a second and stop for seconds. Small packets let the ACKs through between
         // the pieces of a cover, and a phone that really left ends the stream itself.
@@ -856,6 +870,7 @@ class CarPlayWirelessManager(
                 Iap2Messages.START_IDENTIFICATION -> sendFrame(buildWirelessIdentification())
                 Iap2Messages.IDENTIFICATION_ACCEPTED -> {
                     AppLog.i("CarPlayWireless: BT iAP2 identification accepted")
+                    onMetPhone()
                     if (Iap2Messages.START_NOW_PLAYING !in omitted) sendFrame(Iap2Messages.startNowPlaying())
                 }
                 Iap2Messages.NOW_PLAYING_UPDATE -> songs.onUpdate(frame)
@@ -941,6 +956,7 @@ class CarPlayWirelessManager(
             if (!force && startSent && now - lastStartSentMs < 2_000L) return
             startSent = true
             lastStartSentMs = now
+            onMetPhone()
             val msg = Iap2Messages.StartWirelessSession(
                 addresses = wifi.addresses,
                 port = airPlayPort,

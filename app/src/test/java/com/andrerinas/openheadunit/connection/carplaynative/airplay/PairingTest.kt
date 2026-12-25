@@ -35,6 +35,24 @@ class PairingTest {
     }
 
     @Test
+    fun aNewPhoneCanPairOnlyWhileTheCarAllowsIt() {
+        val store = PairingStore()
+        var allowed = false
+        val setup = PairSetup(identity, store, allowed = { allowed })
+        assertEquals(2 to 2, errorOf(setup.handle(tlv(PairingTlv.STATE to byteArrayOf(1)))))
+
+        // A pairing that began in time may not end too late.
+        allowed = true
+        val late = phone.pairSetup({ body -> setup.handle(body).also { allowed = PairingTlv.state(Tlv8.decode(body)) != 3 } })
+        assertNotNull(late.reply[PairingTlv.ERROR])
+        assertNull(store.get("phone-1"))
+
+        allowed = true
+        phone.pairSetup(setup)
+        assertArrayEquals(phone.publicKey, store.get("phone-1"))
+    }
+
+    @Test
     fun aWrongCodeFailsAtM4AndStoresNothing() {
         val store = PairingStore()
         val setup = PairSetup(identity, store)

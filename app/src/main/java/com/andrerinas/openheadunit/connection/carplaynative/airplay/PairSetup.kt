@@ -13,6 +13,8 @@ import com.andrerinas.openheadunit.connection.carplaynative.crypto.Srp6aServer
 class PairSetup(
     private val identity: AirPlayIdentity,
     private val pairings: PairingStore,
+    /** Drivxfnx: the code is public, so the car can say when a new phone may pair. Asked at every step. */
+    private val allowed: () -> Boolean = { true },
 ) {
     private var srp: Srp6aServer? = null
     private var sessionKey: ByteArray? = null
@@ -24,6 +26,7 @@ class PairSetup(
     fun handle(body: ByteArray): ByteArray {
         val tlv = Tlv8.decode(body)
         val state = PairingTlv.state(tlv)
+        if (!allowed()) return PairingTlv.error(state)
         return try {
             when (state) {
                 1 -> m2()

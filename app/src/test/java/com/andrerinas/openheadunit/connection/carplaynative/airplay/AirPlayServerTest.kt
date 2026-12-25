@@ -27,6 +27,8 @@ class AirPlayServerTest {
         val streaming = java.util.concurrent.atomic.AtomicInteger()
         val ended = CopyOnWriteArrayList<String>()
         val beforeSetup = CopyOnWriteArrayList<String>()
+        @Volatile var accepts = true
+        override fun onControlConnectionAccepted(peer: String) = accepts
         override fun onControlConnection(peer: String) { peers.add(peer) }
         override fun onVideoSize(width: Int, height: Int) { sizes.add(width to height) }
         override fun onStreaming() { streaming.incrementAndGet() }
@@ -388,6 +390,117 @@ class AirPlayServerTest {
         assertTrue(runCatching { p.info() }.isFailure)
         assertEquals(before, events.peers.size)
         strict.close()
+    }
+
+    /** Over Wi-Fi: any device on the network can reach the port. */
+    private fun wifiServer(pairings: PairingStore = PairingStore(), allowsPairing: () -> Boolean = { true }): AirPlayServer = AirPlayServer(
+        loopback, info(), identity, pairings, StubSigner(), video, audio, events, { clock.get() }, { true },
+        verifiedOnly = true, allowsPairing = allowsPairing,
+    ).also { toClose.add(it); port = it.start() }
+
+    @Test fun overWifiADeviceThatOnlyConnectsGetsNoSession() {
+        wifiServer()
+        val stranger = phone()
+        assertNotNull(stranger.info()["name"])
+        assertTrue("the screen was raised for a device that never paired", events.peers.isEmpty())
+        stranger.close()
+        Thread.sleep(300)
+        assertTrue(events.beforeSetup.isEmpty())
+        assertTrue(events.ended.isEmpty())
+    }
+
+    @Test fun overWifiAPairedPhoneGetsTheSessionOnceItIsVerified() {
+        wifiServer()
+        val p = phone()
+        p.pair(identity)
+        assertTrue(awaitTrue { events.peers.size == 1 })
+        assertTrue(p.setupSession(null).event > 0)
+        p.setupStreams(p.stream(110, 5))
+        p.close()
+        assertTrue(awaitTrue { events.ended.size == 1 })
+    }
+
+    @Test fun overWifiARunningSessionIsReplacedOnlyByAVerifiedPhone() {
+        wifiServer()
+        val first = session().phone
+        val stranger = phone()
+        assertNotNull(stranger.info()["name"])
+        assertEquals("the running session was cut", 200, first.request("POST", "/feedback").status)
+        assertEquals(1, events.peers.size)
+        phone().pair(identity)
+        assertTrue(first.isClosedByServer())
+        assertEquals(2, events.peers.size)
+        assertTrue(events.ended.isEmpty())
+    }
+
+    @Test fun overWifiAPhoneTheCarRefusesIsClosedAndNothingIsReported() {
+        events.accepts = false
+        wifiServer()
+        val p = phone()
+        p.pair(identity)
+        assertTrue(p.isClosedByServer())
+        assertTrue(events.peers.isEmpty())
+        assertTrue(events.beforeSetup.isEmpty())
+    }
+
+    @Test fun overWifiAConnectionThatStartsNoSessionIsClosedAfterALimit() {
+        wifiServer()
+        val stranger = phone()
+        stranger.info()
+        val idle = phone()
+        idle.pair(identity)
+        clock.set(59_000)
+        Thread.sleep(400)
+        assertEquals(200, stranger.request("OPTIONS", "*").status)
+        assertEquals(200, idle.request("OPTIONS", "*").status)
+        clock.set(61_000)
+        assertTrue(stranger.isClosedByServer())
+        assertTrue(idle.isClosedByServer())
+        assertTrue("the car screen stays up for a phone that never starts", awaitTrue { events.beforeSetup.size == 1 })
+    }
+
+    @Test fun overWifiARunningSessionHasNoSuchLimit() {
+        wifiServer()
+        val phone = session().phone
+        for (now in 9_000L..63_000L step 9_000L) {
+            clock.set(now)
+            assertEquals(200, phone.request("POST", "/feedback").status)
+        }
+        assertTrue(events.ended.isEmpty())
+        assertTrue(events.beforeSetup.isEmpty())
+    }
+
+    @Test fun overWifiOnlyAFewConnectionsWaitAndTheOldestGoesFirst() {
+        wifiServer()
+        val strangers = List(5) { phone().also { it.info() } }
+        assertTrue(strangers[0].isClosedByServer())
+        strangers.drop(1).forEach { assertEquals(200, it.request("OPTIONS", "*").status) }
+        // One that left makes room, so the next one pushes nobody out.
+        strangers[1].close()
+        assertTrue(awaitTrue { log.count("ended without a session") == 1 })
+        phone().info()
+        strangers.drop(2).forEach { assertEquals(200, it.request("OPTIONS", "*").status) }
+    }
+
+    @Test fun closeAlsoEndsAConnectionThatWaits() {
+        val wifi = wifiServer()
+        val stranger = phone()
+        stranger.info()
+        wifi.close()
+        assertTrue(stranger.isClosedByServer())
+    }
+
+    @Test fun whileTheCarAllowsNoPairingOnlyAKnownPhoneGetsIn() {
+        val pairings = PairingStore()
+        wifiServer(pairings, allowsPairing = { false })
+        val unknown = phone()
+        assertTrue(runCatching { unknown.pair(identity) }.isFailure)
+        assertFalse(unknown.pairVerifyUnknown(identity))
+        val known = phone()
+        pairings.save(known.client.id, known.client.publicKey)
+        assertTrue(known.pairVerifyUnknown(identity))
+        assertTrue(awaitTrue { events.peers.size == 1 })
+        assertEquals(0, log.count("a new phone paired"))
     }
 
     @Test fun aServerCannotStartTwice() {

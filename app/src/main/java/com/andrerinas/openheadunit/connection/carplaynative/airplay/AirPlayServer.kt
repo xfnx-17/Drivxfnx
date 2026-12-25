@@ -42,6 +42,10 @@ class AirPlayServer(
     private val nanoClock: () -> Long = System::nanoTime,
     private val wallClock: () -> Long = System::currentTimeMillis,
     private val sockets: AirPlaySocketFactory = JvmAirPlaySocketFactory(bindAddress),
+    /** Drivxfnx: over Wi-Fi any device can reach the port, so a connection gets the session only once it passed pair-verify. */
+    private val verifiedOnly: Boolean = false,
+    /** Whether a phone that is not known yet may pair now. */
+    private val allowsPairing: () -> Boolean = { true },
 ) : Closeable {
 
     interface Listener {
@@ -75,6 +79,10 @@ class AirPlayServer(
     private val connectionCount = AtomicInteger()
     private val throttle = KeyFrameThrottle()
     @Volatile private var current: Connection? = null
+    /** Two phones can pass pair-verify at the same moment, each on its own thread. */
+    private val takeLock = Any()
+    /** With [verifiedOnly]: the connections that did not pass pair-verify yet, oldest first. */
+    private val waiting = ArrayDeque<Connection>()
     @Volatile private var server: AirPlayTcpListener? = null
     private val maxX = (info.main.widthPixels and 0xffff).toInt()
     private val maxY = (info.main.heightPixels and 0xffff).toInt()
@@ -128,6 +136,7 @@ class AirPlayServer(
         if (!closed.compareAndSet(false, true)) return
         current?.close("server closed", quiet = true)
         current = null
+        synchronized(waiting) { waiting.toList() }.forEach { it.close("server closed", quiet = true) }
         resources.close()
     }
 
@@ -140,24 +149,46 @@ class AirPlayServer(
                 runCatching { socket.close() }
                 continue
             }
-            val text = Ipv6Text.of(peer)
-            AppLog.i("CarPlayNative: AirPlay connection from $text")
-            if (!listener.onControlConnectionAccepted(text)) {
-                AppLog.w("CarPlayNative: AirPlay connection from $text refused by listener")
-                runCatching { socket.close() }
+            AppLog.i("CarPlayNative: AirPlay connection from ${Ipv6Text.of(peer)}")
+            val connection = Connection(socket, peer, connectionCount.incrementAndGet())
+            if (verifiedOnly) hold(connection) else if (!take(connection)) {
+                connection.close("refused", quiet = true)
                 continue
             }
-            listener.onControlConnection(text)
-            current?.close("replaced by a new connection", quiet = true)
-            val connection = Connection(socket, peer, connectionCount.incrementAndGet())
-            current = connection
-            if (closed.get()) { connection.close("server closed", quiet = true); return }
             connection.start()
+            if (closed.get()) connection.close("server closed", quiet = true)
         }
     }
 
+    /** Lets [connection] wait for its pair-verify. Only a few may, so the oldest makes room. */
+    private fun hold(connection: Connection) {
+        val oldest = synchronized(waiting) {
+            waiting.addLast(connection)
+            if (waiting.size > MAX_WAITING) waiting.removeFirst() else null
+        }
+        oldest?.close("too many connections", quiet = true)
+    }
+
+    /** Gives [connection] the session, and the one before it ends. False when the listener refuses or the server is closed. */
+    private fun take(connection: Connection): Boolean = synchronized(takeLock) {
+        synchronized(waiting) { waiting.remove(connection) }
+        val text = Ipv6Text.of(connection.peer)
+        if (!listener.onControlConnectionAccepted(text)) {
+            AppLog.w("CarPlayNative: AirPlay connection from $text refused by listener")
+            return false
+        }
+        listener.onControlConnection(text)
+        current?.close("replaced by a new connection", quiet = true)
+        current = connection
+        !closed.get()
+    }
+
     private fun connectionEnded(connection: Connection, reason: String) {
-        if (current !== connection) return
+        synchronized(waiting) { waiting.remove(connection) }
+        if (current !== connection) {
+            AppLog.i("CarPlayNative: AirPlay connection ended without a session ($reason)")
+            return
+        }
         if (!connection.setupDone) {
             AppLog.i("CarPlayNative: AirPlay connection ended before SETUP ($reason)")
             listener.onEndedBeforeSetup(reason)
@@ -169,8 +200,9 @@ class AirPlayServer(
 
     private inner class Connection(private val socket: AirPlayTcpStream, val peer: InetAddress, private val number: Int) {
         private val own = Resources()
+        private val openedAt = elapsed()
         private val isClosed = AtomicBoolean(false)
-        private val pairSetup = PairSetup(identity, pairings)
+        private val pairSetup = PairSetup(identity, pairings, allowsPairing)
         private val pairVerify = PairVerify(identity, pairings)
         private val tracker = AirPlayCommandTracker()
         private val eventQueue = LinkedBlockingQueue<ByteArray>(EVENT_QUEUE)
@@ -227,6 +259,7 @@ class AirPlayServer(
                 val output = socket.outputStream
                 val buffer = ByteArray(READ_BYTES)
                 while (!isClosed.get()) {
+                    if (startsNothing()) { reason = "no session after ${START_LIMIT_MS / 1000} s"; break }
                     val count = try { input.read(buffer) } catch (_: SocketTimeoutException) {
                         if (silence?.isSilent(elapsed()) == true) { reason = "the phone has been silent for ${PhoneSilence.SILENT_MS / 1000} s"; break }
                         continue
@@ -243,6 +276,8 @@ class AirPlayServer(
             }
             close(reason, quiet = false)
         }
+
+        private fun startsNothing() = verifiedOnly && silence == null && elapsed() - openedAt >= START_LIMIT_MS
 
         /** Returns a reason to end the connection, or null. */
         private fun onBytes(chunk: ByteArray, count: Int, output: java.io.OutputStream): String? {
@@ -271,6 +306,7 @@ class AirPlayServer(
                 if (cipher == null) pairVerify.controlKeys?.let {
                     cipher = ControlCipher(it.readKey, it.writeKey)
                     AppLog.i("CarPlayNative: pair-verify done")
+                    if (verifiedOnly && !take(this)) return "refused"
                 }
             }
             return null
@@ -278,7 +314,11 @@ class AirPlayServer(
 
         private fun handle(request: Rtsp.Request): Rtsp.Response = when (RtspRoutes.route(request.method, request.path, cipher != null)) {
             Route.NeedsPairVerify -> Rtsp.Response(RtspRoutes.STATUS_NEEDS_PAIR_VERIFY)
-            Route.PairSetup -> Rtsp.Response(headers = listOf("Content-Type" to RtspRoutes.CONTENT_PAIRING), body = pairSetup.handle(request.body))
+            Route.PairSetup -> {
+                val body = pairSetup.handle(request.body)
+                if (pairSetup.complete) AppLog.i("CarPlayNative: pair-setup done, a new phone is saved")
+                Rtsp.Response(headers = listOf("Content-Type" to RtspRoutes.CONTENT_PAIRING), body = body)
+            }
             Route.PairVerify -> Rtsp.Response(headers = listOf("Content-Type" to RtspRoutes.CONTENT_PAIRING), body = pairVerify.handle(request.body))
             Route.AuthSetup -> {
                 val body = AuthSetup.handle(request.body, signer)
@@ -504,6 +544,10 @@ class AirPlayServer(
     private companion object {
         const val READ_BYTES = 16 * 1024
         const val POLL_MS = 250
+
+        /** Over Wi-Fi a connection without a session ends after this. An iPhone starts one in about a second, a first pairing takes longer. */
+        const val START_LIMIT_MS = 60_000L
+        const val MAX_WAITING = 4
 
         /** Commands waiting for the event writer. A touch is about 100 bytes, so a full queue is under 13 KiB. */
         const val EVENT_QUEUE = 128
