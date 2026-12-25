@@ -57,7 +57,7 @@ You can refuse each of these. The app works without it, except for the function 
 - **System log (optional, Android 12 and older):** reads the steering wheel buttons of some cars. It can be granted only with a computer.
 - **Shizuku, root or the unit's own debugging port (optional):** Wi-Fi functions that some head units block for normal apps, and switching off the maker's own phone apps if you choose that.
 
-The home screen reads the list of apps on the unit so that you can open them. The list is not sent anywhere. The app starts with the unit only if it is your home app, or if you turn on an automatic start or the floating button.
+The home screen reads the list of apps on the unit so that you can open them. The list is not sent anywhere. When an app you opened beside the song card has ended, the home screen also closes what is left of it in the background. The app starts with the unit only if it is your home app, or if you turn on an automatic start or the floating button.
 
 ## Deleting your data
 

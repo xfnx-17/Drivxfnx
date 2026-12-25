@@ -37,6 +37,9 @@ object AppWindow {
     private const val MAX_TASKS = 100
     private const val MIN_WIDTH_DP = 900
 
+    /** How far outside a window Android still takes a finger for resizing it (RESIZE_HANDLE_WIDTH_IN_DP, hidden). */
+    const val RESIZE_EDGE_DP = 30
+
     /** Windows a close clears: one is open at a time, but some may be left from before a restart. */
     private const val MAX_WINDOWS = 3
 
@@ -109,6 +112,13 @@ object AppWindow {
     @Suppress("DEPRECATION")
     fun isOpen(context: Context, packageName: String): Boolean = manager(context).getRunningTasks(MAX_TASKS)
         .any { it.baseActivity?.packageName == packageName || it.topActivity?.packageName == packageName }
+
+    /**
+     * Ends what still runs of [packageName] after its last screen is gone. A finger beside the window makes Android 10
+     * lay an unseen touch layer over the whole screen, and that layer stays, and takes every touch, when the app's
+     * screen ends before the next touch. It goes with the app's process.
+     */
+    fun endProcess(context: Context, packageName: String) = manager(context).killBackgroundProcesses(packageName)
 
     private fun manager(context: Context) = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 

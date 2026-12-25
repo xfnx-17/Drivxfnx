@@ -364,7 +364,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         }, LinearLayout.LayoutParams(button, button).apply { leftMargin = dp(8) })
         headButton(R.drawable.ic_dash_fullscreen, R.string.app_window_full) { windowFullScreen() }
         headButton(R.drawable.ic_sym_close, R.string.app_window_close) { closeWindow() }
-        panel.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, button + dp(8)).apply { leftMargin = side; rightMargin = dp(8) })
+        // Android takes a finger this close to a window for resizing it, and the button under it gets nothing.
+        val top = dp(4)
+        val clear = dp(AppWindow.RESIZE_EDGE_DP)
+        head.setPadding(0, top, 0, clear)
+        panel.addView(head, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, top + button + clear).apply { leftMargin = side; rightMargin = dp(8) })
         // Seen while the app starts, and when its window is gone though the app still runs: a tap brings it back.
         panelSlot.setBackgroundColor(DashTokens.rgba(0, 0, 0, 0.6))
         panelSlot.setOnClickListener { launchWindow() }
@@ -384,6 +388,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private fun showWindow(app: RailApp, animate: Boolean = true) {
         val switching = windowApp != null && panelGlass.visibility == VISIBLE
         windowApp = app
+        windowSince = android.os.SystemClock.elapsedRealtime() // or checkWindow() takes it for the last app, which ended
         panelTitle.text = app.label
         panelIcon.setImageDrawable(app.icon)
         panelSlot.contentDescription = app.label
@@ -531,6 +536,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         windowGoneTicks = if (gone) windowGoneTicks + 1 else 0
         if (windowGoneTicks < 2) return
         AppLog.i("Dashboard: $pkg ended, its window is closed")
+        AppWindow.endProcess(context, pkg)
         closeWindow()
     }
 

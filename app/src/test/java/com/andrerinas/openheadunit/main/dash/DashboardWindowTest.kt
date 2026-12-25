@@ -55,7 +55,7 @@ class DashboardWindowTest {
 
     private val hooks = FakeHooks()
     private val activity = Robolectric.buildActivity(android.app.Activity::class.java)
-        .also { it.get().setTheme(R.style.AppTheme) }.setup().get()
+        .also { it.get().setTheme(R.style.AppTheme) }.setup().windowFocusChanged(true).get()
     private val apps = listOf(
         DashboardView.RailApp(0, "Maps", null, "maps"),
         DashboardView.RailApp(1, "YouTube", null, "youtube"),
@@ -293,6 +293,55 @@ class DashboardWindowTest {
         hooks.windows = false
         tap("Maps")
         assertEquals(listOf("full:2", "full:0"), hooks.log)
+    }
+
+    @Test
+    fun `the buttons stay clear of the edge where Android takes a finger for resizing the window`() {
+        tap("Maps")
+        for (id in listOf(R.string.app_window_close, R.string.app_window_full)) {
+            val button = views().first { it.contentDescription == activity.getString(id) && it.isShown }
+            val at = IntArray(2).also { button.getLocationOnScreen(it) }
+            val room = hooks.bounds.top - (at[1] + button.height)
+            assertTrue("${button.contentDescription}: $room px above the window, Android takes 30", room >= 30)
+        }
+    }
+
+    @Test
+    fun `what is left of an app that ended in its window is closed too, not of one the driver closes`() {
+        val system = shadowOf(activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
+        fun openTask(name: String?) = system.setTasks(listOfNotNull(name?.let {
+            android.app.ActivityManager.RunningTaskInfo().apply { baseActivity = android.content.ComponentName(it, "Main") }
+        }))
+        openTask("youtube")
+        tap("YouTube")
+        repeat(5) { settle() }
+        tap(activity.getString(R.string.app_window_close))
+        assertEquals(null, system.backgroundPackage)
+
+        openTask("maps")
+        tap("Maps")
+        repeat(5) { settle() }
+        assertEquals("open:maps", hooks.log.last())
+        openTask(null)
+        repeat(2) { settle() }
+        assertEquals("close", hooks.log.last())
+        assertEquals("maps", system.backgroundPackage)
+    }
+
+    @Test
+    fun `after an app ended in its window, one tap opens it again, however slow the slide is`() {
+        val system = shadowOf(activity.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
+        system.setTasks(emptyList())
+        tap("Maps")
+        repeat(8) { settle() }
+        assertEquals(listOf("open:maps", "close"), hooks.log)
+
+        hooks.log.clear()
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(200))
+        views().first { it.contentDescription == "Maps" && it.hasOnClickListeners() }.performClick()
+        repeat(40) { if (hooks.log.isEmpty()) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200)) }
+        assertEquals(listOf("open:maps"), hooks.log)
     }
 
     @Test
