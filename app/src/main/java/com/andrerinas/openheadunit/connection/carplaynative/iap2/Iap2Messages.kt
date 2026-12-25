@@ -37,9 +37,6 @@ object Iap2Messages {
     const val CARPLAY_START_SESSION = 0x4301
     const val WIRELESS_CARPLAY_UPDATE = 0x4E0D
     const val PHONE_TRANSPORT_INFO = 0x4E0E
-    /** Drivxfnx: the car asks the iPhone for the Wi-Fi it is on. The two below are the other way round. */
-    const val ASK_PHONE_WIFI = 0x5700
-    const val PHONE_WIFI = 0x5701
     const val REQUEST_WIFI_INFORMATION = 0x5702
     const val WIFI_INFORMATION = 0x5703
 
@@ -152,14 +149,6 @@ object Iap2Messages {
         return text.ifEmpty { null }
     }
 
-    /** What the iPhone says about its own Wi-Fi (0x5701). [status] 0 means that it gives it. */
-    class PhoneWifi(val status: Int, val ssid: String?, val passphrase: String?)
-
-    /** Drivxfnx: the answer to [ASK_PHONE_WIFI], or null when it cannot be read. */
-    fun phoneWifi(frame: Iap2Frame): PhoneWifi? = runCatching {
-        PhoneWifi(Iap2Csm.readU8(frame.first(0)!!), frame.first(2)?.let(Iap2Csm::readString), frame.first(3)?.let(Iap2Csm::readString))
-    }.getOrNull()
-
     /** The 0x5703 WiFiInformation reply to 0x5702 RequestWiFiInformation for Wireless CarPlay. */
     fun wifiInformation(ssid: String, passphrase: String?, channel: Int? = null): Iap2Frame =
         Iap2Csm.build(WIFI_INFORMATION) {
@@ -177,7 +166,7 @@ object Iap2Messages {
 
     /**
      * The wireless 0x4301 StartSession carrying the AP SSID, passphrase, channel, IPv4/IPv6 addresses, and AirPlay port.
-     * Drivxfnx: it always says WPA2, as an iPhone that is told "open" does not connect. A null [passphrase] is left out.
+     * Drivxfnx: it always says WPA2. An iPhone that is on that Wi-Fi already comes with an empty [passphrase] too.
      */
     class StartWirelessSession(
         val addresses: List<String>,
@@ -201,7 +190,7 @@ object Iap2Messages {
         fun frame(): Iap2Frame = Iap2Csm.build(CARPLAY_START_SESSION) {
             group(1) {
                 string(0, ssid)
-                passphrase?.let { string(1, it) }
+                string(1, passphrase ?: "")
                 u8(2, channel.coerceIn(0, 255))
                 for (addr in addresses) string(3, addr)
                 u8(4, 2)
