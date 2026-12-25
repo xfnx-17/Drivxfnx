@@ -525,7 +525,11 @@
         <b>2. Sorumluluk Sınırı</b><br/>
         Drivxfnx "olduğu gibi" sunulmaktadır ve herhangi bir garanti vermez. Geliştiriciler, bu yazılımın kullanımından kaynaklanan herhangi bir kaza, aracınıza/cihazınıza gelen hasar veya yasal sonuçlar için sorumluluk kabul etmez.<br/><br/>
         <b>3. Resmî Bağlantı Yok</b><br/>
-        Bu proje bağımsız bir açık kaynak girişimidir ve Google LLC veya Android Auto markasıyla bağlı değildir, onlar tarafından onaylanmamıştır veya onlarla bağlantılı değildir.
+        Bu proje bağımsız bir açık kaynak girişimidir ve Google LLC, Apple Inc. veya Android Auto ve CarPlay markalarıyla bağlı değildir, onlar tarafından onaylanmamıştır veya onlarla bağlantılı değildir.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Verileriniz</b><br/>
+        Hesap yok, reklam yok, takip yok. Şarkı adları, şarkı sözlerini bulmak için LRCLIB\'e gönderilir. Yaklaşık 1 km\'ye yuvarlanmış konumunuz, ana ekrandaki hava durumu için Open-Meteo\'ya gönderilir. İkisi de ayarlardan kapatılabilir. Gizlilik politikası ve tam koşullar: %1$s, %2$s.
     ]]></string>
 
     <string name="searching">Aranıyor…</string>
@@ -1194,7 +1198,7 @@
     <string name="perm_mic_title">Mikrofon</string>
     <string name="perm_mic_help">Android Auto\'nun sesli komutları, Google Asistan\'ı ve telefon aramalarını kullanmasını sağlar.</string>
     <string name="perm_location_title">Konum</string>
-    <string name="perm_location_help">Navigasyon için GPS verisini telefona gönderir, kablosuz bağlantıları tarar ve konuma dayalı gece modunu çalıştırır.</string>
+    <string name="perm_location_help">Navigasyon için GPS verisini telefona gönderir, kablosuz bağlantıları tarar ve konuma dayalı gece modunu çalıştırır. Ana ekrandaki hava durumu için de kullanılır.</string>
     <string name="perm_nearby_title">Yakındaki cihazlar</string>
     <string name="perm_nearby_help">Bluetooth ve Wi-Fi ile bağlanmak, Bluetooth sesini yönlendirmek ve eşlenmiş bir cihazda otomatik başlatmak için gereklidir.</string>
     <string name="perm_notifications_title">Bildirimler</string>
@@ -1202,7 +1206,7 @@
     <string name="perm_overlay_title">Diğer uygulamaların üzerinde göster</string>
     <string name="perm_overlay_help">Uygulamanın, otomatik başlatma dahil, araç ekranını diğer uygulamaların üzerinde açmasını sağlar.</string>
     <string name="perm_write_settings_title">Sistem ayarlarını değiştir</string>
-    <string name="perm_write_settings_help">Uygulamanın kablosuz bağlantılar için hotspot\'u otomatik açmasını sağlar.</string>
+    <string name="perm_write_settings_help">Uygulamanın kablosuz bağlantılar için hotspot\'u otomatik açmasını sağlar. Ayrıca ana ekrandan parlaklığı değiştirmenizi sağlar.</string>
     <string name="perm_storage_title">Depolama</string>
     <string name="perm_storage_help">Ayarlarınızı yedeklemek ve geri yüklemek ve özel bir yükleme görseli seçmek için gereklidir.</string>
     <string name="onb_vehicle_help_sideload">Gerçek bir araç markası seçmek, Android Auto çıkış düğmesinde o markanın logosunu da gösterir. Ancak Android Auto bu durumda Play Store dışından yüklediğiniz uygulamaları listelemeyi bırakır. Bu uygulamaları kullanıyorsanız \"Google\" veya \"Drivxfnx\" seçeneğini koruyun.</string>

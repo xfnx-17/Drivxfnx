@@ -106,6 +106,7 @@ class NowPlayingCard(
 
     init {
         DashStyle.clipToRounded(this, m.radiusCard)
+        DashStyle.touchOnly(this)
         content.setPadding(dp(m.heroPad), dp(m.heroPad), dp(m.heroPad), dp(m.heroPad))
         addView(content, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         buildParts()
@@ -173,6 +174,7 @@ class NowPlayingCard(
         artBox.addView(art, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         artBox.isClickable = true
         artBox.setOnClickListener { onCardTap?.invoke() ?: run { if (connected) onOpen() } }
+        DashStyle.touchOnly(artBox)
 
         DashStyle.text(title, T.title, m.title, p.label)
         oneLine(title)
@@ -186,6 +188,7 @@ class NowPlayingCard(
         playBtn.background = DashStyle.pill(context, p.accent)
         playBtn.isClickable = true
         playBtn.setOnClickListener { key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+        DashStyle.focusable(playBtn, p, 999)
         playBtn.addView(playIcon, LayoutParams(dp(m.playIcon), dp(m.playIcon)).apply { gravity = Gravity.CENTER })
         val gap = dp(if (m === DashTokens.Regular) 12 else 8)
         controls.addView(prevBtn, LinearLayout.LayoutParams(dp(m.button), dp(m.button)))
@@ -407,6 +410,7 @@ class NowPlayingCard(
         box.isClickable = true
         box.contentDescription = context.getString(label)
         box.setOnClickListener { onClick() }
+        DashStyle.focusable(box, p, 999)
         box.addView(ImageView(context).apply { setImageDrawable(tinted(iconRes, p.label)) },
             LayoutParams(dp(m.controlIcon), dp(m.controlIcon)).apply { gravity = Gravity.CENTER })
     }

@@ -7,8 +7,10 @@
     <color name="primary_dark">@color/material_grey_900</color>
     <color name="primary_light">#fffbff</color>
     <color name="material_orange_700">#f57c00</color>
-    <color name="material_green_700">#388e3c</color>
-    <color name="material_red_700">#D32F2F</color>
+    <!-- Drivxfnx: status words and marks, readable by day here and at night in values-night. -->
+    <color name="status_good">#1F6E25</color>
+    <color name="status_warning">#9A4600</color>
+    <color name="status_bad">#B3261E</color>
 
     <color name="text_primary">#f7f7f7</color>
     <color name="text_second">#bdbebd</color>
@@ -69,7 +71,7 @@
     <color name="md_extreme_container_highest">#0D0D0D</color>
     <color name="md_extreme_on_surface">#B8B8B8</color>
     <color name="md_extreme_on_surface_variant">#7A7A7A</color>
-    <color name="md_extreme_outline">#4D4D4D</color>
+    <color name="md_extreme_outline">#5F5F5F</color>
     <color name="md_extreme_outline_variant">#1F1F1F</color>
     <color name="md_extreme_primary">#7C95BA</color>
     <color name="md_extreme_secondary_container">#14171C</color>

@@ -18,7 +18,6 @@ import android.text.TextUtils
 import android.text.TextWatcher
 import android.util.LruCache
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -40,6 +39,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.app.FocusRing
 import com.andrerinas.openheadunit.main.AppDrawerTabsPolicy.Tab
 import com.andrerinas.openheadunit.main.dash.BackdropView
 import com.andrerinas.openheadunit.main.dash.DashStyle
@@ -315,10 +315,7 @@ class AppDrawerFragment : DialogFragment() {
             }, FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
         }
         header.addView(look.glass(back, 999), LinearLayout.LayoutParams(dp(64), dp(64)))
-        // Everything lies inside the root, so arrow keys (rotary) would never find a way out of it.
-        root.setOnKeyListener { _, key, event ->
-            event.action == KeyEvent.ACTION_DOWN && key in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT && back.requestFocus()
-        }
+        FocusRing.startAt(root, back)
         header.addView(TextView(ctx).apply {
             DashStyle.text(this, DashTokens.Type.title, 28, DRAWER_TEXT)
             setText(if (picking) R.string.home_choose_favorite_app else R.string.apps)

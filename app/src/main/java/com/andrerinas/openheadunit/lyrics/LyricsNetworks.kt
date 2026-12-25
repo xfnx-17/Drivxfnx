@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Candidate
 import com.andrerinas.openheadunit.lyrics.LyricsNetworkPolicy.Transport
@@ -74,10 +75,13 @@ object LyricsNetworks {
         else -> Transport.OTHER
     }
 
+    /** LRCLIB, Open-Meteo and OpenStreetMap ask every app to name itself. No unit or person is named. */
+    const val USER_AGENT = "Drivxfnx/${BuildConfig.VERSION_NAME}"
+
     /** Opens [url] over [network] when given, else over the system default. */
     fun open(url: java.net.URL, network: Network?): java.net.HttpURLConnection =
-        (if (network != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network.openConnection(url)
-        else url.openConnection()) as java.net.HttpURLConnection
+        ((if (network != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network.openConnection(url)
+        else url.openConnection()) as java.net.HttpURLConnection).apply { setRequestProperty("User-Agent", USER_AGENT) }
 
     /** Opens this unit's Wi-Fi settings, to join the phone's hotspot. False if the unit has no such screen. */
     fun openWifiSettings(context: Context): Boolean =

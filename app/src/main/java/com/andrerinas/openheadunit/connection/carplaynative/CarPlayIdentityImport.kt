@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.connection.carplaynative
 
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -182,6 +183,18 @@ object CarPlayIdentityFile {
         // PKCS#8 DER is what a Java private key encodes to.
         keyFile(context).writeBytes(identity.key.encoded)
         return true
+    }
+
+    /** Reads, checks and saves the files the user picked. */
+    fun importPicked(context: Context, uris: List<Uri>, base64: (String) -> ByteArray): CarPlayIdentityImport.Result {
+        // Android throws for a file it cannot open, for example a cloud file without internet.
+        val files = uris.map { uri ->
+            runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
+        }
+        if (files.any { it == null || it.size > 64 * 1024 }) return CarPlayIdentityImport.Result.WrongFormat
+        return CarPlayIdentityImport.parseFiles(files.filterNotNull(), base64).also {
+            if (it is CarPlayIdentityImport.Result.Ok) save(context, it)
+        }
     }
 
     /** Both files exist: a stat, no parse. */

@@ -658,6 +658,7 @@ class AutoStartFragment : Fragment() {
     private fun showAutoDisconnectDelayDialog() {
         val input = EditText(requireContext())
         input.inputType = InputType.TYPE_CLASS_NUMBER
+        input.setHint(R.string.enter_auto_disconnect_bt_delay)
         input.setText((pendingAutoDisconnectBtDelaySeconds ?: 0).toString())
         input.setSelection(input.text.length)
 
@@ -685,6 +686,7 @@ class AutoStartFragment : Fragment() {
     private fun showExternalPowerDelayDialog() {
         val input = EditText(requireContext())
         input.inputType = InputType.TYPE_CLASS_NUMBER
+        input.setHint(R.string.external_power_delay_label)
         input.setText((pendingExternalPowerDelaySeconds ?: ExternalPowerDisconnectPolicy.DEFAULT_DELAY_SECONDS).toString())
         input.setSelection(input.text.length)
 
@@ -735,6 +737,7 @@ class AutoStartFragment : Fragment() {
     private fun showSsidInputDialog() {
         val input = EditText(requireContext())
         input.inputType = InputType.TYPE_CLASS_TEXT
+        input.setHint(R.string.enter_wifi_ssid)
         input.setText(pendingAutoStartWifiSsid)
         input.setSelection(input.text.length)
 

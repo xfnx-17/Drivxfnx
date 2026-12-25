@@ -1310,7 +1310,7 @@ class MainActivity : BaseActivity() {
     private fun requestPermissions() {
         if (hasRequestedPermissionsThisSession) return
         // Single source of truth: the same registry the wizard/Settings permissions screen use.
-        val permissionsToRequest = AppPermissions.missingNormalPermissions(this)
+        val permissionsToRequest = AppPermissions.toAskAtStart(this)
 
         if (permissionsToRequest.isNotEmpty()) {
             hasRequestedPermissionsThisSession = true

@@ -500,8 +500,12 @@
         <b>2. 责任限制</b><br/>
         Drivxfnx 按“现状”提供，不附带任何形式的保证。开发者对因使用本软件而导致的任何事故、车辆或设备损坏，或法律后果，概不承担责任。<br/><br/>
         <b>3. 无隶属关系</b><br/>
-        本项目是独立的开源项目，与 Google LLC 或 Android Auto 品牌无隶属、背书或其他关联。
+        本项目是独立的开源项目，与 Google LLC、Apple Inc. 或 Android Auto、CarPlay 品牌无隶属、背书或其他关联。
      ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. 您的数据</b><br/>
+        无需账号，没有广告，没有跟踪。歌曲名称会发送到 LRCLIB 以查找歌词。您的位置（精确到约 1 公里）会发送到 Open-Meteo，用于主屏幕上的天气。两者都可以在设置中关闭。隐私政策和完整条款：%1$s，%2$s。
+    ]]></string>
 
     <!-- Toast Messages -->
     <string name="searching">搜索中…</string>
@@ -1153,7 +1157,7 @@
     <string name="perm_mic_title">麦克风</string>
     <string name="perm_mic_help">让 Android Auto 使用语音指令、Google 助理和通话功能。</string>
     <string name="perm_location_title">位置信息</string>
-    <string name="perm_location_help">将 GPS 数据发送到手机用于导航、扫描无线连接，并支持基于位置的夜间模式。</string>
+    <string name="perm_location_help">将 GPS 数据发送到手机用于导航、扫描无线连接，并支持基于位置的夜间模式。也用于主屏幕上的天气。</string>
     <string name="perm_nearby_title">附近设备</string>
     <string name="perm_nearby_help">通过 Bluetooth 和 Wi-Fi 连接、传输 Bluetooth 音频，以及在已配对设备上自动启动所需的权限。</string>
     <string name="perm_notifications_title">通知</string>
@@ -1161,7 +1165,7 @@
     <string name="perm_overlay_title">显示在其他应用的上层</string>
     <string name="perm_overlay_help">允许应用在其他应用上层打开车机画面，包括自动启动时。</string>
     <string name="perm_write_settings_title">修改系统设置</string>
-    <string name="perm_write_settings_help">允许应用自动开启热点以进行无线连接。</string>
+    <string name="perm_write_settings_help">允许应用自动开启热点以进行无线连接。还可以在主屏幕上调节屏幕亮度。</string>
     <string name="perm_storage_title">存储空间</string>
     <string name="perm_storage_help">备份和恢复设置，以及选择自定义加载图片所需的权限。</string>
     <string name="onb_ready_loading_intro">还有一件事：现在可以设置自定义加载画面，在车机连接时显示。</string>

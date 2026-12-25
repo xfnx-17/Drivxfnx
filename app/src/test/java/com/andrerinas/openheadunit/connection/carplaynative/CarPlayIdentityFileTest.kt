@@ -1,7 +1,9 @@
 package com.andrerinas.openheadunit.connection.carplaynative
 
 import android.app.Application
+import android.net.Uri
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityFixtures as F
+import java.io.FileNotFoundException
 import java.security.MessageDigest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -13,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 // Robolectric puts Conscrypt first, so this also runs the signing path on the provider Android uses.
@@ -60,6 +63,28 @@ class CarPlayIdentityFileTest {
         assertNotNull(CarPlayIdentityFile.signer(context, b64))
         CarPlayIdentityFile.keyFile(context).writeBytes(byteArrayOf(1, 2, 3))
         assertFalse(CarPlayIdentityFile.isValid(context, b64))
+    }
+
+    @Test
+    fun `picked files are checked and saved, and a file that cannot be opened is refused`() {
+        CarPlayIdentityFile.certificateFile(context).delete()
+        CarPlayIdentityFile.keyFile(context).delete()
+        val files = Shadows.shadowOf(context.contentResolver)
+        val cert = Uri.parse("content://files/cert")
+        val key = Uri.parse("content://files/key")
+        files.registerInputStream(cert, F.EC_PKCS7.toByteArray().inputStream())
+        // A cloud file without internet: Android throws instead of giving a stream.
+        files.registerInputStreamSupplier(key) { throw FileNotFoundException("no internet") }
+        assertEquals(CarPlayIdentityImport.Result.WrongFormat, CarPlayIdentityFile.importPicked(context, listOf(cert, key), b64))
+        assertFalse(CarPlayIdentityFile.present(context))
+
+        files.registerInputStream(cert, F.EC_PKCS7.toByteArray().inputStream())
+        files.registerInputStream(key, F.EC_KEY.toByteArray().inputStream())
+        assertTrue(CarPlayIdentityFile.importPicked(context, listOf(cert, key), b64) is CarPlayIdentityImport.Result.Ok)
+        assertTrue(CarPlayIdentityFile.isValid(context, b64))
+
+        files.registerInputStream(cert, ByteArray(64 * 1024 + 1).inputStream())
+        assertEquals(CarPlayIdentityImport.Result.WrongFormat, CarPlayIdentityFile.importPicked(context, listOf(cert), b64))
     }
 
     @Test

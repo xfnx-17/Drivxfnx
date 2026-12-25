@@ -376,6 +376,7 @@ class QuickSettingsFragment : DialogFragment() {
     ) {
         val context = requireContext()
         val editView = EditText(context).apply {
+            hint = title
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(initialValue.toString())
         }

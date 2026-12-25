@@ -502,8 +502,12 @@
         <b>2. Limitación de responsabilidad</b><br/>
         Drivxfnx se ofrece "tal cual", sin garantía de ningún tipo. Los desarrolladores no asumen ninguna responsabilidad por accidentes, daños en tu vehículo o dispositivo ni consecuencias legales derivadas del uso de este software.<br/><br/>
         <b>3. Sin afiliación</b><br/>
-        Este proyecto es una iniciativa independiente de código abierto y no está afiliado, respaldado ni conectado con Google LLC ni con la marca Android Auto.
+        Este proyecto es una iniciativa independiente de código abierto y no está afiliado, respaldado ni conectado con Google LLC, con Apple Inc. ni con las marcas Android Auto y CarPlay.
      ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Tus datos</b><br/>
+        Sin cuenta, sin anuncios, sin rastreo. Los títulos de las canciones se envían a LRCLIB para buscar la letra. Tu ubicación, redondeada a 1 km aproximadamente, se envía a Open-Meteo para el tiempo de la pantalla de inicio. Puedes desactivar ambas cosas en los ajustes. Política de privacidad y condiciones completas: %1$s, %2$s.
+    ]]></string>
 
     <!-- Toast Messages -->
     <string name="searching">Buscando…</string>
@@ -1166,7 +1170,7 @@
     <string name="perm_mic_title">Micrófono</string>
     <string name="perm_mic_help">Permite a Android Auto usar comandos de voz, el Google Assistant y llamadas telefónicas.</string>
     <string name="perm_location_title">Ubicación</string>
-    <string name="perm_location_help">Envía el GPS al móvil para la navegación, busca conexiones inalámbricas y controla el modo noche según la ubicación.</string>
+    <string name="perm_location_help">Envía el GPS al móvil para la navegación, busca conexiones inalámbricas y controla el modo noche según la ubicación. También se usa para el tiempo de la pantalla de inicio.</string>
     <string name="perm_nearby_title">Dispositivos cercanos</string>
     <string name="perm_nearby_help">Necesario para conectar por Bluetooth y Wi-Fi, redirigir el audio Bluetooth e iniciar automáticamente con un dispositivo emparejado.</string>
     <string name="perm_notifications_title">Notificaciones</string>
@@ -1174,7 +1178,7 @@
     <string name="perm_overlay_title">Mostrar sobre otras aplicaciones</string>
     <string name="perm_overlay_help">Permite que la app abra la pantalla del coche sobre otras apps, también cuando se inicia automáticamente.</string>
     <string name="perm_write_settings_title">Modificar ajustes del sistema</string>
-    <string name="perm_write_settings_help">Permite a la aplicación activar automáticamente el punto de acceso Wi-Fi para las conexiones inalámbricas.</string>
+    <string name="perm_write_settings_help">Permite a la aplicación activar automáticamente el punto de acceso Wi-Fi para las conexiones inalámbricas. También permite cambiar el brillo desde la pantalla de inicio.</string>
     <string name="perm_storage_title">Almacenamiento</string>
     <string name="perm_storage_help">Necesario para hacer copias de seguridad y restaurar tus ajustes, y para elegir una imagen de carga personalizada.</string>
     <string name="onb_ready_loading_intro">Una cosa más: ahora puedes configurar una pantalla de carga personalizada, que se muestra mientras el coche se conecta.</string>
@@ -1275,7 +1279,6 @@
     <string name="playback_focus_mode_never">Nunca</string>
     <string name="playback_focus_mode_help">Automático: Pausa otro reproductor de la unidad (por ejemplo, la radio) mientras suena el audio de Android Auto. Si esto acaba deteniendo la reproducción del propio móvil, algo que ocurre cuando la unidad es el altavoz Bluetooth del móvil, deja de hacerlo y lo recuerda. Elige este modo otra vez para que lo intente de nuevo.\n\nSiempre: Pausa siempre otro audio mientras suena Android Auto. Si la música se detiene al cabo de uno o dos segundos cuando el Bluetooth está activado, vuelve a Automático.\n\nNunca: No toca nunca el enfoque de audio del sistema. Es posible que otro audio de la unidad siga sonando sobre Android Auto.</string>
     <string name="playback_focus_mode_static_hint">Con el enfoque de audio estático activado, esto se aplica desde que se conecta el móvil y dura toda la sesión, no solo mientras suena el audio.</string>
-    <string name="github_issues_url">https://github.com/andreknieriem/open-headunit/issues</string>
     <string name="support_rules_english_title">All posts in English</string>
     <string name="boot_loop_paused_title">Inicio inalámbrico en pausa</string>
     <string name="boot_loop_paused_generic">Este dispositivo se reinició tres veces seguidas poco después de que Drivxfnx activara la conexión inalámbrica, así que esta vez se ha dejado desactivada. La conexión por USB sigue funcionando. Abre la app para volver a activarla.</string>

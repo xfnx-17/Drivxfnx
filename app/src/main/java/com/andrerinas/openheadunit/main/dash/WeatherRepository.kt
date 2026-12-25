@@ -8,7 +8,6 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
-import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
 import com.andrerinas.openheadunit.ssl.ConscryptInitializer
 import com.andrerinas.openheadunit.utils.AppLog
@@ -44,18 +43,18 @@ object WeatherRepository {
     /** False once switched off, so a request still under way then is not saved. */
     private var on = false
 
-    /** Start refreshing (dashboard visible). Shows the cached value at once. */
+    /** Start refreshing (dashboard visible). Shows the cached value at once. Does nothing while it runs. */
     fun start(context: Context) {
+        if (loop?.isActive == true) return
         val app = context.applicationContext
         synchronized(this) { on = true }
         if (_weather.value == null) _weather.value = loadCached(app)
-        if (loop?.isActive == true) return
         loop = scope.launch {
             while (isActive) {
-                val cached = _weather.value
-                val due = cached == null || System.currentTimeMillis() - cached.fetchedAtMs >= REFRESH_MS
-                val ok = if (due) refresh(app) else true
-                delay(if (ok) REFRESH_MS else RETRY_MS)
+                val age = _weather.value?.let { System.currentTimeMillis() - it.fetchedAtMs }
+                // An age below zero: the unit's clock was wrong, so the forecast may be old.
+                if (age != null && age in 0 until REFRESH_MS) delay(REFRESH_MS - age)
+                else if (!refresh(app)) delay(RETRY_MS)
             }
         }
     }
@@ -109,7 +108,6 @@ object WeatherRepository {
             if (conn is HttpsURLConnection) ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
             conn.connectTimeout = 8_000
             conn.readTimeout = 8_000
-            conn.setRequestProperty("User-Agent", "Drivxfnx/${BuildConfig.VERSION_NAME}")
             if (conn.responseCode != 200) throw java.io.IOException("HTTP ${conn.responseCode}")
             return conn.inputStream.bufferedReader().use { it.readText() }
         } finally {

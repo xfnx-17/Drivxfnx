@@ -26,19 +26,19 @@ class OpenMeteoTest {
 
     @Test
     fun sendsNoMoreThanTwoDecimalsOfTheLocation() {
-        val url = OpenMeteo.url(OpenMeteo.coarse(3.073456), OpenMeteo.coarse(101.518765))
-        assertTrue(url, url.contains("latitude=3.07&longitude=101.52&"))
-        assertEquals(101.52, OpenMeteo.coarse(101.518765), 0.0)
-        assertEquals(-3.07, OpenMeteo.coarse(-3.073456), 0.0)
+        val url = OpenMeteo.url(OpenMeteo.coarse(51.477928), OpenMeteo.coarse(10.678912))
+        assertTrue(url, url.contains("latitude=51.48&longitude=10.68&"))
+        assertEquals(10.68, OpenMeteo.coarse(10.678912), 0.0)
+        assertEquals(-51.48, OpenMeteo.coarse(-51.477928), 0.0)
     }
 
     @Test
     fun parsesCurrentWeather() {
-        val w = OpenMeteo.parse(json, "Kuala Lumpur", 42L)
+        val w = OpenMeteo.parse(json, "Berlin", 42L)
         assertEquals(31, w.tempC)
         assertEquals(2, w.code)
         assertTrue(w.isDay)
-        assertEquals("Kuala Lumpur", w.place)
+        assertEquals("Berlin", w.place)
         assertEquals(42L, w.fetchedAtMs)
     }
 
@@ -56,6 +56,14 @@ class OpenMeteoTest {
         val w = OpenMeteo.parse(noDay, null, 0L)
         assertTrue(w.isDay)
         assertTrue(w.hours.all { it.isDay })
+    }
+
+    /** The picture and its spoken word change at the same codes. */
+    @Test
+    fun everyWeatherPictureHasItsOwnWord() {
+        val byIcon = (0..99).groupBy { OpenMeteo.icon(it, isDay = true) }.values
+        assertEquals(byIcon.toSet(), (0..99).groupBy { OpenMeteo.name(it) }.values.toSet())
+        assertEquals(com.andrerinas.openheadunit.R.string.dash_weather_rain, OpenMeteo.name(61))
     }
 
     @Test

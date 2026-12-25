@@ -100,7 +100,6 @@
             <ImageView
                 android:layout_width="20dp"
                 android:layout_height="20dp"
-                android:alpha="0.6"
                 app:srcCompat="@drawable/ic_chevron_right"
                 app:tint="?android:attr/textColorSecondary" />
 

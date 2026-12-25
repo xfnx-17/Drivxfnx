@@ -15,6 +15,7 @@ fun showNumericInputDialog(
     onConfirm: (Int) -> Unit
 ) {
     val editView = EditText(context).apply {
+        hint = title
         inputType = InputType.TYPE_CLASS_NUMBER
         setText(if (initialValue == 0 && title.contains("DPI", true)) "" else initialValue.toString())
     }

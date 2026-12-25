@@ -533,7 +533,11 @@
         <b>2. 責任の制限</b><br/>
         Drivxfnxは、いかなる保証もなしに「現状のまま」提供されます。開発者は、本ソフトウェアの使用に起因する事故、車両／機器の損傷、または法的結果について一切の責任を負いません。<br/><br/>
         <b>3. 他のサービスとの関連</b><br/>
-        このプロジェクトは独立したオープンソースの取り組みであり、Google LLCまたはAndroid Autoブランドとは一切関係がなく、承認も受けておらず、関連性もありません。
+        このプロジェクトは独立したオープンソースの取り組みであり、Google LLC、Apple Inc.、Android AutoおよびCarPlayブランドとは一切関係がなく、承認も受けておらず、関連性もありません。
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. データの扱い</b><br/>
+        アカウント、広告、トラッキングはありません。歌詞を探すために曲名がLRCLIBに送信されます。ホーム画面の天気のために、約1km単位に丸めた現在地がOpen-Meteoに送信されます。どちらも設定でオフにできます。プライバシーポリシーと利用規約の全文: %1$s、%2$s
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1203,7 +1207,7 @@
     <string name="perm_mic_title">マイク</string>
     <string name="perm_mic_help">Android Auto での音声コマンド、Google アシスタント、通話に使用します。</string>
     <string name="perm_location_title">位置情報</string>
-    <string name="perm_location_help">ナビ用に GPS 情報をスマートフォンへ送信し、ワイヤレス接続を検索し、位置情報に基づくナイトモードの切り替えに使用します。</string>
+    <string name="perm_location_help">ナビ用に GPS 情報をスマートフォンへ送信し、ワイヤレス接続を検索し、位置情報に基づくナイトモードの切り替えに使用します。ホーム画面の天気にも使用します。</string>
     <string name="perm_nearby_title">付近のデバイス</string>
     <string name="perm_nearby_help">Bluetooth と Wi-Fi での接続、Bluetooth 音声の出力先の切り替え、ペア設定済みデバイスでの自動起動に必要です。</string>
     <string name="perm_notifications_title">通知</string>
@@ -1211,7 +1215,7 @@
     <string name="perm_overlay_title">他のアプリの上に重ねて表示</string>
     <string name="perm_overlay_help">自動起動時を含め、他のアプリの上に車載画面を開けるようにします。</string>
     <string name="perm_write_settings_title">システム設定の変更</string>
-    <string name="perm_write_settings_help">ワイヤレス接続のため、アクセス ポイントを自動で ON にできるようにします。</string>
+    <string name="perm_write_settings_help">ワイヤレス接続のため、アクセス ポイントを自動で ON にできるようにします。ホーム画面から画面の明るさも変更できます。</string>
     <string name="perm_storage_title">ストレージ</string>
     <string name="perm_storage_help">設定のバックアップと復元、カスタム読み込み画像の選択に必要です。</string>
     <string name="onb_vehicle_help_sideload">実在する自動車ブランドを選ぶと、Android Auto の終了ボタンにそのブランドのロゴが表示されますが、Play ストア以外からインストールしたアプリは Android Auto に表示されなくなります。それらのアプリを使う場合は「Google」または「Drivxfnx」のままにしてください。</string>

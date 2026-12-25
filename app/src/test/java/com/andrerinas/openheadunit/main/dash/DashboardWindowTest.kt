@@ -7,6 +7,7 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.TextView
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
@@ -103,6 +104,47 @@ class DashboardWindowTest {
         assertTrue("full card", touch(next))
         tap("Maps")
         assertTrue("beside an app", touch(next))
+    }
+
+    /** The buttons on screen that a screen reader cannot name, or that do not show when the knob is on them. */
+    private fun poorButtons(where: String): List<String> {
+        fun named(v: View): Boolean = !v.contentDescription.isNullOrBlank() || (v is TextView && !v.text.isNullOrBlank()) ||
+            (v is ViewGroup && (0 until v.childCount).any { named(v.getChildAt(it)) })
+        return views().filter { it.isShown && it.isClickable && it.isFocusable }.mapNotNull {
+            val missing = listOfNotNull("name".takeUnless { _ -> named(it) }, "ring".takeUnless { _ -> it.foreground?.hasFocusStateSpecified() == true })
+            if (missing.isEmpty()) null else "$where: ${it.javaClass.simpleName} ${it.contentDescription} ${it.width}x${it.height} has no $missing"
+        }
+    }
+
+    @Test
+    fun `every button has a name and shows when the knob is on it`() {
+        val poor = ArrayList<String>()
+        poor += poorButtons("home")
+        tap(activity.getString(R.string.dash_open_quick_settings))
+        poor += poorButtons("quick settings")
+        tap(activity.getString(R.string.dash_qs_close))
+        hooks.carPlay = CarPlayLive.State.CONNECTED
+        settle()
+        poor += poorButtons("CarPlay")
+        tap("Maps")
+        poor += poorButtons("beside an app")
+        views().first { it.contentDescription == "Maps" && it.hasOnClickListeners() }.performLongClick()
+        settle()
+        poor += poorButtons("edit mode")
+        assertEquals("", poor.joinToString("\n"))
+    }
+
+    @Test
+    fun `the knob sets the brightness`() {
+        tap(activity.getString(R.string.dash_open_quick_settings))
+        val slider = views().first { it.contentDescription == activity.getString(R.string.dash_qs_brightness) && it.isShown }
+        fun percent() = views().filterIsInstance<TextView>().first { it.isShown && it.text.endsWith("%") }.text.toString().dropLast(1).toInt()
+        val before = percent()
+        assertTrue(slider.isFocusable)
+        slider.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_LEFT))
+        assertEquals(before - 5, percent())
+        slider.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_DPAD_RIGHT))
+        assertEquals(before, percent())
     }
 
     private fun picture(name: String) {

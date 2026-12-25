@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowNoTitle">true</item>
@@ -7,13 +7,17 @@
         <item name="android:windowBackground">@drawable/bg</item>
         <item name="android:windowTranslucentNavigation">false</item>
         <item name="android:windowTranslucentStatus">false</item>
-        <item name="colorPrimary">@color/brand_primary</item>
-        <item name="colorSecondary">@color/brand_primary</item>
-        <item name="colorAccent">@color/brand_primary</item>
-        <item name="android:colorAccent">@color/brand_primary</item>
+        <item name="colorPrimary">@color/md_primary</item>
+        <item name="colorOnPrimary">@color/md_on_primary</item>
+        <item name="colorSecondary">@color/md_primary</item>
+        <item name="colorOnSecondary">@color/md_on_primary</item>
+        <item name="colorAccent">@color/md_primary</item>
+        <item name="android:colorAccent">@color/md_primary</item>
         <item name="android:dialogTheme">@style/DarkAlertDialog</item>
         <item name="android:alertDialogTheme">@style/DarkAlertDialog</item>
         <item name="materialAlertDialogTheme">@style/DarkAlertDialog</item>
+        <item name="appBarLayoutStyle">@style/TitleBar</item>
+        <item name="toolbarStyle">@style/TitleBar.Toolbar</item>
         <item name="settingsSurface">@color/md_surface</item>
         <item name="settingsContainer">@color/md_surface_container</item>
         <item name="settingsContainerHigh">@color/md_surface_container_high</item>
@@ -28,6 +32,16 @@
         <item name="settingsOnSecondaryContainer">@color/md_on_secondary_container</item>
         <item name="settingsOutlinedGroups">false</item>
         <item name="settingsFilledIcons">true</item>
+    </style>
+
+    <!-- Drivxfnx: Material keeps arrow keys out of a title bar on a touch screen, but the car's knob needs Back and Save. -->
+    <style name="TitleBar" parent="Widget.Material3.AppBarLayout">
+        <item name="android:touchscreenBlocksFocus" tools:targetApi="lollipop">false</item>
+    </style>
+
+    <style name="TitleBar.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="navigationContentDescription">@string/back</item>
+        <item name="android:touchscreenBlocksFocus" tools:targetApi="lollipop">false</item>
     </style>
 
     <style name="AppTheme.Translucent" parent="android:Theme.Translucent.NoTitleBar" />
@@ -47,11 +61,11 @@
     </style>
 
     <style name="DarkAlertDialog" parent="Theme.Material3.DayNight.Dialog.Alert">
-        <item name="colorPrimary">@color/brand_primary</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorSecondary">@color/brand_primary</item>
-        <item name="colorOnSecondary">@android:color/white</item>
-        <item name="android:colorAccent">@color/brand_primary</item>
+        <item name="colorPrimary">@color/md_primary</item>
+        <item name="colorOnPrimary">@color/md_on_primary</item>
+        <item name="colorSecondary">@color/md_primary</item>
+        <item name="colorOnSecondary">@color/md_on_primary</item>
+        <item name="android:colorAccent">@color/md_primary</item>
         <item name="android:background">?attr/colorSurface</item>
         <item name="android:textColorPrimary">@color/adaptive_text_color</item>
         <item name="buttonBarPositiveButtonStyle">@style/DialogButton.Positive</item>
@@ -68,8 +82,8 @@
     </style>
 
     <style name="DialogButton.Negative" parent="Widget.Material3.Button.TextButton">
-        <item name="android:textColor">@color/brand_primary</item>
-        <item name="colorSecondary">@color/brand_primary</item>
+        <item name="android:textColor">@color/md_primary</item>
+        <item name="colorSecondary">@color/md_primary</item>
     </style>
     <style name="DialogWindowTitle" parent="android:Widget.TextView">
         <item name="android:textColor">@color/text_primary</item>
@@ -82,7 +96,12 @@
     </style>
 
     <style name="ThemeOverlay.ExtremeDark" parent="">
+        <item name="colorPrimary">@color/md_extreme_primary</item>
+        <item name="colorOnPrimary">@color/extreme_dark_background</item>
+        <item name="colorSecondary">@color/md_extreme_primary</item>
+        <item name="colorOnSecondary">@color/extreme_dark_background</item>
         <item name="colorSurface">@color/extreme_dark_background</item>
+        <item name="colorSurfaceVariant">@color/md_extreme_outline_variant</item>
         <item name="android:colorBackground">@color/extreme_dark_background</item>
         <item name="android:windowBackground">@color/extreme_dark_background</item>
         <item name="settingsSurface">@color/extreme_dark_background</item>

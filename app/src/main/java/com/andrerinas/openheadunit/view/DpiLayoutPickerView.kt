@@ -21,6 +21,7 @@ import androidx.core.view.MarginLayoutParamsCompat
 import androidx.core.view.ViewCompat
 import androidx.core.widget.TextViewCompat
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.app.FocusRing
 import com.andrerinas.openheadunit.main.settings.SettingsDrawables
 import com.andrerinas.openheadunit.main.settings.SettingsPalette
 import com.andrerinas.openheadunit.utils.DisplayLayoutPolicy
@@ -90,6 +91,7 @@ class DpiLayoutPickerView @JvmOverloads constructor(
         input = findViewById(R.id.dpi_input)
         expected = findViewById(R.id.dpi_expected)
         edgeNote = findViewById(R.id.dpi_edge_note)
+        FocusRing.startAt(this, controls)
         arrange()
 
         slider.addOnChangeListener { _, value, _ ->

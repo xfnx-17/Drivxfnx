@@ -541,7 +541,11 @@
         <b>2. Giới hạn trách nhiệm</b><br/>
         Drivxfnx được cung cấp "nguyên trạng" không kèm bảo hành dưới bất kỳ hình thức nào. Nhà phát triển không chịu trách nhiệm với bất kỳ tai nạn, hư hỏng phương tiện/thiết bị hay hậu quả pháp lý nào phát sinh từ việc sử dụng phần mềm.<br/><br/>
         <b>3. Không liên kết</b><br/>
-        Dự án này là sáng kiến mã nguồn mở độc lập, không liên kết, không được bảo trợ và không liên quan tới Google LLC hay thương hiệu Android Auto.
+        Dự án này là sáng kiến mã nguồn mở độc lập, không liên kết, không được bảo trợ và không liên quan tới Google LLC, Apple Inc. hay các thương hiệu Android Auto và CarPlay.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Dữ liệu của bạn</b><br/>
+        Không tài khoản, không quảng cáo, không theo dõi. Tên bài hát được gửi đến LRCLIB để tìm lời bài hát. Vị trí của bạn, làm tròn khoảng 1 km, được gửi đến Open-Meteo để hiển thị thời tiết trên màn hình chính. Bạn có thể tắt cả hai trong phần cài đặt. Chính sách quyền riêng tư và điều khoản đầy đủ: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1201,7 +1205,7 @@
     <string name="perm_mic_title">Micrô</string>
     <string name="perm_mic_help">Cho phép Android Auto dùng lệnh thoại, Trợ lý Google và cuộc gọi điện thoại.</string>
     <string name="perm_location_title">Vị trí</string>
-    <string name="perm_location_help">Gửi GPS đến điện thoại để điều hướng, quét các kết nối không dây và điều khiển chế độ tối theo vị trí.</string>
+    <string name="perm_location_help">Gửi GPS đến điện thoại để điều hướng, quét các kết nối không dây và điều khiển chế độ tối theo vị trí. Cũng được dùng cho thời tiết trên màn hình chính.</string>
     <string name="perm_nearby_title">Thiết bị ở gần</string>
     <string name="perm_nearby_help">Cần thiết để kết nối qua Bluetooth và Wi-Fi, định tuyến âm thanh Bluetooth và tự khởi động khi có thiết bị đã ghép nối.</string>
     <string name="perm_notifications_title">Thông báo</string>
@@ -1209,7 +1213,7 @@
     <string name="perm_overlay_title">Hiện trên các ứng dụng khác</string>
     <string name="perm_overlay_help">Cho phép ứng dụng mở màn hình xe lên trên các ứng dụng khác, kể cả khi tự khởi động.</string>
     <string name="perm_write_settings_title">Sửa đổi cài đặt hệ thống</string>
-    <string name="perm_write_settings_help">Cho phép ứng dụng tự động bật điểm phát sóng cho các kết nối không dây.</string>
+    <string name="perm_write_settings_help">Cho phép ứng dụng tự động bật điểm phát sóng cho các kết nối không dây. Cũng cho phép chỉnh độ sáng từ màn hình chính.</string>
     <string name="perm_storage_title">Bộ nhớ</string>
     <string name="perm_storage_help">Cần thiết để sao lưu và khôi phục cài đặt của bạn, và để chọn hình ảnh chờ tùy chỉnh.</string>
     <string name="onb_vehicle_help_sideload">Chọn một hãng xe thật cũng sẽ hiện logo hãng đó trên nút thoát của Android Auto, nhưng khi đó Android Auto sẽ không liệt kê các ứng dụng bạn cài từ ngoài Play Store. Hãy giữ \"Google\" hoặc \"Drivxfnx\" nếu bạn dùng các ứng dụng đó.</string>

@@ -15,6 +15,7 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.app.FocusRing
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 
@@ -86,6 +87,7 @@ class SettingsHeaderController(
         setUpCategories()
         title.visibility = if (res.getBoolean(R.bool.settings_show_title)) View.VISIBLE else View.GONE
         applySearchMode()
+        FocusRing.startAt(root, root.findViewById(R.id.settingsBack))
     }
 
     // --- State the fragment pushes in ---

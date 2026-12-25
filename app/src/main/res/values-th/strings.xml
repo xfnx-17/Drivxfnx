@@ -105,7 +105,7 @@
     <string name="perm_mic_title">ไมโครโฟน</string>
     <string name="perm_mic_help">ให้ Android Auto ใช้คำสั่งเสียง, Google Assistant และการโทร</string>
     <string name="perm_location_title">ตำแหน่งที่ตั้ง</string>
-    <string name="perm_location_help">ส่ง GPS ไปยังโทรศัพท์เพื่อการนำทาง สแกนหาการเชื่อมต่อไร้สาย และกำหนดโหมดกลางคืนตามตำแหน่ง</string>
+    <string name="perm_location_help">ส่ง GPS ไปยังโทรศัพท์เพื่อการนำทาง สแกนหาการเชื่อมต่อไร้สาย และกำหนดโหมดกลางคืนตามตำแหน่ง ใช้สำหรับสภาพอากาศบนหน้าจอหลักด้วย</string>
     <string name="perm_nearby_title">อุปกรณ์ใกล้เคียง</string>
     <string name="perm_nearby_help">จำเป็นสำหรับการเชื่อมต่อผ่านบลูทูธและ Wi-Fi ส่งสัญญาณเสียงบลูทูธ และเริ่มทำงานอัตโนมัติบนอุปกรณ์ที่จับคู่</string>
     <string name="perm_notifications_title">การแจ้งเตือน</string>
@@ -113,7 +113,7 @@
     <string name="perm_overlay_title">แสดงทับบนแอปอื่นๆ</string>
     <string name="perm_overlay_help">ให้แอปเปิดหน้าจอรถทับแอปอื่นๆ รวมถึงการเริ่มทำงานอัตโนมัติ</string>
     <string name="perm_write_settings_title">แก้ไขการตั้งค่าระบบ</string>
-    <string name="perm_write_settings_help">ให้แอปเปิดฮอตสปอตโดยอัตโนมัติสำหรับการเชื่อมต่อไร้สาย</string>
+    <string name="perm_write_settings_help">ให้แอปเปิดฮอตสปอตโดยอัตโนมัติสำหรับการเชื่อมต่อไร้สาย และยังปรับความสว่างจากหน้าจอหลักได้ด้วย</string>
     <string name="perm_storage_title">พื้นที่เก็บข้อมูล</string>
     <string name="perm_storage_help">จำเป็นสำหรับการสำรองข้อมูลและกู้คืนการตั้งค่าของคุณ และเลือกภาพหน้าจอโหลดที่กำหนดเอง</string>
 
@@ -991,7 +991,11 @@
         <b>2. ข้อจำกัดความรับผิดชอบ</b><br/>
         Drivxfnx จัดทำขึ้น "ตามสภาพ" โดยไม่มีการรับประกันใดๆ ผู้พัฒนาจะไม่รับผิดชอบต่ออุบัติเหตุ ความเสียหายต่อรถยนต์/อุปกรณ์ของคุณ หรือผลทางกฎหมายที่เกิดจากการใช้ซอฟต์แวร์นี้<br/><br/>
         <b>3. ไม่มีความเกี่ยวข้อง</b><br/>
-        โครงการนี้เป็นโครงการโอเพ่นซอร์สอิสระ และไม่มีส่วนเกี่ยวข้อง ได้รับการรับรอง หรือเชื่อมต่อกับ Google LLC หรือแบรนด์ Android Auto แต่อย่างใด
+        โครงการนี้เป็นโครงการโอเพ่นซอร์สอิสระ และไม่มีส่วนเกี่ยวข้อง ได้รับการรับรอง หรือเชื่อมต่อกับ Google LLC, Apple Inc. หรือแบรนด์ Android Auto และ CarPlay แต่อย่างใด
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. ข้อมูลของคุณ</b><br/>
+        ไม่มีบัญชี ไม่มีโฆษณา ไม่มีการติดตาม ชื่อเพลงจะถูกส่งไปยัง LRCLIB เพื่อค้นหาเนื้อเพลง ตำแหน่งของคุณซึ่งปัดเศษเป็นระยะประมาณ 1 กม. จะถูกส่งไปยัง Open-Meteo เพื่อแสดงสภาพอากาศบนหน้าจอหลัก ปิดทั้งสองอย่างได้ในการตั้งค่า นโยบายความเป็นส่วนตัวและข้อกำหนดฉบับเต็ม: %1$s, %2$s
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1746,7 +1750,6 @@
     <string name="copied_to_clipboard">คัดลอกลงในคลิปบอร์ดแล้ว</string>
 
     <!-- Extra keys -->
-    <string name="github_issues_url">https://github.com/andreknieriem/open-headunit/issues</string>
     <string name="support_rules_english_title">All posts in English</string>
     <string name="support_rules_english_desc">โปรดเขียนปัญหาเป็นภาษาอังกฤษเสมอ เพราะเป็นภาษาเดียวที่ผู้ดูแลและผู้ช่วยส่วนใหญ่ใช้ร่วมกัน หากเขียนหลายภาษาในกระทู้เดียว จะสับสนวุ่นวายและไม่มีใครช่วยใครได้ ไม่มีใครตัดสินระดับภาษาอังกฤษหรือวิธีเขียนของคุณ จึงไม่ต้องกังวลเรื่องข้อผิดพลาด หากจำเป็น คุณใช้เครื่องมือแปลอย่าง Google Translate หรือ DeepL หรือ AI อย่าง ChatGPT หรือ Claude ช่วยเขียนและเกลาข้อความเป็นภาษาอังกฤษได้</string>
     <string name="debug_video_fault_injection">การแทรกข้อผิดพลาดของวิดีโอ</string>

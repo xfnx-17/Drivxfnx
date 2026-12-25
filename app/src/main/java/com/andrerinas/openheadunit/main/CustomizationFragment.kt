@@ -991,8 +991,8 @@ class CustomizationFragment : Fragment() {
                 weightSum = 6f
             }
 
-            rowPresets.forEach { (_, colorInt) ->
-                val swatch = View(ctx)
+            rowPresets.forEach { (name, colorInt) ->
+                val swatch = View(ctx).apply { contentDescription = name }
                 val lp = android.widget.LinearLayout.LayoutParams(0, heightPx, 1f).apply {
                     setMargins(marginPx, marginPx, marginPx, marginPx)
                 }

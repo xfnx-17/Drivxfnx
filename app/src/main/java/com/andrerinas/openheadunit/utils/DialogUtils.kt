@@ -128,6 +128,7 @@ object DialogUtils {
         }
 
         val editText = EditText(context).apply {
+            setHint(titleResId)
             setText(currentValue)
             setSelection(text.length)
         }

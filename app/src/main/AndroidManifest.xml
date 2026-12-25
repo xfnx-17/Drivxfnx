@@ -133,6 +133,11 @@
         android:supportsRtl="true"
         tools:ignore="GoogleAppIndexingWarning">
 
+        <!-- Drivxfnx: the map page's web view sends no usage statistics to Google. -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+
         <activity
             android:name=".connection.carplaybox.CarPlayBoxActivity"
             android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
@@ -224,8 +229,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
+                <!-- Drivxfnx: not BROWSABLE, so a web page cannot start self mode. -->
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="headunit" />
                 <data android:host="selfmode" />

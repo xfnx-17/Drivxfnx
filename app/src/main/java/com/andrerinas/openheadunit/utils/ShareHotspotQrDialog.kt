@@ -6,7 +6,7 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
-import android.widget.Switch
+import android.widget.CompoundButton
 import android.widget.TextView
 import com.andrerinas.openheadunit.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -19,7 +19,7 @@ object ShareHotspotQrDialog {
         val layoutQrContainer = dialogView.findViewById<View>(R.id.layout_qr_container)
         val imgQr = dialogView.findViewById<ImageView>(R.id.img_qr_code)
         val tvError = dialogView.findViewById<TextView>(R.id.tv_qr_error_message)
-        val switchShowQr = dialogView.findViewById<Switch>(R.id.switch_show_qr)
+        val switchShowQr = dialogView.findViewById<CompoundButton>(R.id.switch_show_qr)
         val tvScanInstruction = dialogView.findViewById<View>(R.id.tv_scan_instruction)
 
         val handler = Handler(Looper.getMainLooper())

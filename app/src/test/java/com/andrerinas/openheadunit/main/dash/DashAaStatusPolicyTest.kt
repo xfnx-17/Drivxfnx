@@ -60,7 +60,7 @@ class DashAaStatusPolicyTest {
     }
 
     @Test fun phoneNameComesFromTheHotspot() {
-        assertEquals("Afeef'sZFlip6", DashAaStatusPolicy.phoneName("\"Afeef'sZFlip6\"", null))
+        assertEquals("Sam'sPhone", DashAaStatusPolicy.phoneName("\"Sam'sPhone\"", null))
         assertEquals("Pixel 9", DashAaStatusPolicy.phoneName("Pixel 9", null))
         for (none in listOf(null, "", "\"\"", "<unknown ssid>", "0x")) assertNull(DashAaStatusPolicy.phoneName(none, null))
         assertEquals("over USB", "samsung SM-F741B", DashAaStatusPolicy.phoneName(null, "samsung SM-F741B"))

@@ -10,7 +10,7 @@
         android:padding="24dp"
         android:gravity="center_horizontal">
 
-        <Switch
+        <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switch_show_qr"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

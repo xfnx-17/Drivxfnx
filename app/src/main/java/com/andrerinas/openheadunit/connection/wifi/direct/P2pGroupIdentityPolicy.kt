@@ -1,6 +1,8 @@
 package com.andrerinas.openheadunit.connection.wifi.direct
 
+import java.security.SecureRandom
 import kotlin.random.Random
+import kotlin.random.asKotlinRandom
 
 /** The identity a Native AA P2P group is asked for. */
 sealed class P2pGroupIdentity {
@@ -53,6 +55,9 @@ object P2pGroupIdentityPolicy {
     const val DEFAULT_SUFFIX = "HeadUnit"
     private const val MAX_SUFFIX_CHARS = 20
 
+    /** Drivxfnx: the pair guards a Wi-Fi network, so it is not drawn from a generator that can be guessed. */
+    val SECURE_RANDOM: Random = SecureRandom().asKotlinRandom()
+
     private val CODE_POOL = ('A'..'Z') + ('0'..'9')
     private val PASSPHRASE_POOL = ('A'..'Z') + ('a'..'z') + ('0'..'9')
     private val NAME_SHAPE = Regex("^DIRECT-[a-zA-Z0-9]{2}.*")
@@ -68,7 +73,7 @@ object P2pGroupIdentityPolicy {
         keepIdentity: Boolean,
         stored: StoredP2pIdentity?,
         deviceName: String?,
-        random: Random = Random.Default,
+        random: Random = SECURE_RANDOM,
         userSet: Boolean = false,
     ): Choice {
         if (!keepIdentity) {
@@ -103,7 +108,7 @@ object P2pGroupIdentityPolicy {
     }
 
     /** A new pair. Public so the settings screen's "new identity" action draws exactly this. */
-    fun mint(deviceName: String?, random: Random = Random.Default): StoredP2pIdentity =
+    fun mint(deviceName: String?, random: Random = SECURE_RANDOM): StoredP2pIdentity =
         StoredP2pIdentity(networkName(newCode(random), deviceName), newPassphrase(random))
 
     /**
@@ -120,10 +125,10 @@ object P2pGroupIdentityPolicy {
         return "$NAME_PREFIX$code-$suffix".take(MAX_NAME_BYTES)
     }
 
-    fun newCode(random: Random = Random.Default): String =
+    fun newCode(random: Random = SECURE_RANDOM): String =
         "${CODE_POOL.random(random)}${CODE_POOL.random(random)}"
 
-    fun newPassphrase(random: Random = Random.Default): String =
+    fun newPassphrase(random: Random = SECURE_RANDOM): String =
         (1..PASSPHRASE_LENGTH).map { PASSPHRASE_POOL.random(random) }.joinToString("")
 
     /** The two characters after `DIRECT-`, or null when [name] is not the shape this object builds. */

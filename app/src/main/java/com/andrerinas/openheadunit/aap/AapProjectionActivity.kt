@@ -2289,15 +2289,17 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
     private data class ExitOption(val titleResId: Int, val iconResId: Int, val iconColor: Int)
 
+    private val menuIconColor get() = ContextCompat.getColor(this, R.color.md_on_surface_variant)
+
     private fun exitOption(option: ProjectionExitMenuPolicy.Option): ExitOption = when (option) {
         ProjectionExitMenuPolicy.Option.STOP -> ExitOption(R.string.exit_dialog_stop, R.drawable.ic_stop, Color.RED)
         ProjectionExitMenuPolicy.Option.END_STAY_ARMED ->
-            ExitOption(R.string.exit_dialog_end_stay_armed, R.drawable.ic_stop, Color.LTGRAY)
-        ProjectionExitMenuPolicy.Option.PIP -> ExitOption(R.string.exit_dialog_pip, R.drawable.ic_pip, Color.LTGRAY)
-        ProjectionExitMenuPolicy.Option.BACKGROUND -> ExitOption(R.string.exit_dialog_background, R.drawable.ic_home, Color.LTGRAY)
+            ExitOption(R.string.exit_dialog_end_stay_armed, R.drawable.ic_stop, menuIconColor)
+        ProjectionExitMenuPolicy.Option.PIP -> ExitOption(R.string.exit_dialog_pip, R.drawable.ic_pip, menuIconColor)
+        ProjectionExitMenuPolicy.Option.BACKGROUND -> ExitOption(R.string.exit_dialog_background, R.drawable.ic_home, menuIconColor)
         ProjectionExitMenuPolicy.Option.SETTINGS ->
-            ExitOption(R.string.exit_dialog_settings, R.drawable.ic_settings_quick, Color.LTGRAY)
-        ProjectionExitMenuPolicy.Option.SWITCH_PHONE -> ExitOption(R.string.switch_driver, R.drawable.ic_phone, Color.LTGRAY)
+            ExitOption(R.string.exit_dialog_settings, R.drawable.ic_settings_quick, menuIconColor)
+        ProjectionExitMenuPolicy.Option.SWITCH_PHONE -> ExitOption(R.string.switch_driver, R.drawable.ic_phone, menuIconColor)
     }
 
     private fun showExitDialog() {

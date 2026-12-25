@@ -38,7 +38,7 @@ object P2pIdentityEditPolicy {
         typedName: String,
         typedPassphrase: String,
         deviceName: String?,
-        random: Random = Random.Default,
+        random: Random = P2pGroupIdentityPolicy.SECURE_RANDOM,
     ): P2pIdentityEdit {
         val name = typedName.trim()
         val passphrase = typedPassphrase.trim()

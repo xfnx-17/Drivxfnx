@@ -12,7 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.Switch
+import android.widget.CompoundButton
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -44,10 +44,10 @@ class LoadingScreenFragment : Fragment() {
     private var previewImage: ImageView? = null
     private var previewStatusText: View? = null
     private var toggleContainer: View? = null
-    private var toggleShowText: Switch? = null
-    private var toggleKeepAspectRatio: Switch? = null
+    private var toggleShowText: CompoundButton? = null
+    private var toggleKeepAspectRatio: CompoundButton? = null
     private var toggleLoopContainer: View? = null
-    private var toggleLoopVideo: Switch? = null
+    private var toggleLoopVideo: CompoundButton? = null
     private var btnRemove: View? = null
     private var fullscreenOverlay: FrameLayout? = null
     private var fullscreenImage: ImageView? = null

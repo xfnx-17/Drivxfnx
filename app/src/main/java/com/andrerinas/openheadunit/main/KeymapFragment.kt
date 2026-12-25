@@ -14,6 +14,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -90,9 +91,10 @@ class KeymapFragment : Fragment(), MainActivity.KeyListener {
         // Ensure fragment can receive key events
         view.isFocusableInTouchMode = true
         view.requestFocus()
-        view.setOnKeyListener { _, _, event ->
-            onKeyEvent(event, "window")
-        }
+        // Drivxfnx: the page is one big focus, so without this an arrow key never got into the list.
+        view.nextFocusDownId = R.id.recycler_view
+        // Not a key listener: that one stays silent as soon as a row has the focus.
+        ViewCompat.addOnUnhandledKeyEventListener(view) { _, event -> onKeyEvent(event, "window") }
     }
 
     private fun setupToolbar() {

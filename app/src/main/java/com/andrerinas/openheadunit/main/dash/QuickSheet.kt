@@ -12,6 +12,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings as SystemSettings
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -77,6 +78,8 @@ class QuickSheet(
     private companion object {
         /** How far the tiles slide in. */
         const val AWAY_DP = 48
+        /** Key presses from dark to full brightness. */
+        const val KEY_STEPS = 20
     }
 
     init {
@@ -84,11 +87,13 @@ class QuickSheet(
         // Tap outside closes.
         isClickable = true
         setOnClickListener { close() }
+        DashStyle.touchOnly(this)
 
         panel.orientation = LinearLayout.VERTICAL
         val pad = dp(m.cardPad)
         panel.setPadding(pad, pad, pad, pad)
         panel.isClickable = true // touches between the tiles do not close the sheet
+        DashStyle.touchOnly(panel)
         val left = dp(if (m === DashTokens.Regular) 128 else 120)
         addView(panel, LayoutParams(dp(m.drawerW), LayoutParams.MATCH_PARENT).apply {
             leftMargin = left; topMargin = dp(m.pad); bottomMargin = dp(m.pad)
@@ -368,11 +373,14 @@ class QuickSheet(
             setBrightness(f)
             if (final) AppLog.i("Dashboard: brightness set to ${Math.round(f * 100)}%")
         }
+        slider.contentDescription = context.getString(R.string.dash_qs_brightness)
+        DashStyle.focusable(slider, p, m.radiusWidget)
         addView(slider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
         DashStyle.text(brightHint, T.caption, 13, p.glassLabel2)
         brightHint.setText(R.string.dash_qs_brightness_allow)
         brightHint.isClickable = true
         brightHint.setOnClickListener { askWriteSettings() }
+        DashStyle.focusable(brightHint, p, 8)
         addView(brightHint, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32)))
         brightHint.gravity = Gravity.CENTER_VERTICAL
     }
@@ -443,6 +451,19 @@ class QuickSheet(
                 MotionEvent.ACTION_MOVE -> onChange?.invoke(fraction, false)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { dragging = false; onChange?.invoke(fraction, true) }
             }
+            return true
+        }
+
+        /** Left and right move it a step, as on Android's own sliders. */
+        override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+            val by = when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_LEFT -> -1f
+                KeyEvent.KEYCODE_DPAD_RIGHT -> 1f
+                else -> return super.onKeyDown(keyCode, event)
+            }
+            if (closing || carBrightness.waiting || !canSetBrightness()) return super.onKeyDown(keyCode, event)
+            fraction += by / if (carBrightness.state != null) CarBrightness.MAX else KEY_STEPS
+            onChange?.invoke(fraction, true)
             return true
         }
 

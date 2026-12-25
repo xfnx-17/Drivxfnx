@@ -115,7 +115,7 @@
     <string name="perm_mic_title">Microphone</string>
     <string name="perm_mic_help">Lets Android Auto use voice commands, the Google Assistant and phone calls.</string>
     <string name="perm_location_title">Location</string>
-    <string name="perm_location_help">Sends GPS to the phone for navigation, scans for wireless connections and drives location-based night mode.</string>
+    <string name="perm_location_help">Sends GPS to the phone for navigation, scans for wireless connections and drives location-based night mode. Also used for the weather on the home screen.</string>
     <string name="perm_nearby_title">Nearby devices</string>
     <string name="perm_nearby_help">Needed to connect over Bluetooth and Wi-Fi, route Bluetooth audio and auto start on a paired device.</string>
     <string name="perm_notifications_title">Notifications</string>
@@ -123,7 +123,7 @@
     <string name="perm_overlay_title">Display over other apps</string>
     <string name="perm_overlay_help">Lets the app open the car screen on top of other apps, including when it starts automatically.</string>
     <string name="perm_write_settings_title">Modify system settings</string>
-    <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections.</string>
+    <string name="perm_write_settings_help">Lets the app turn the hotspot on automatically for wireless connections. Also lets the home screen change the screen brightness.</string>
     <string name="perm_storage_title">Storage</string>
     <string name="perm_storage_help">Needed to back up and restore your settings and to pick a custom loading image.</string>
 
@@ -1073,7 +1073,7 @@
     <string name="support_open_issues">Open the GitHub issues page</string>
     <string name="support_scan_qr">Or scan this QR code to open the issues list on another device.</string>
     <string name="support_github_account_warning">Note: you need a free GitHub account to create an issue.</string>
-    <string name="github_issues_url" translatable="false">https://github.com/andreknieriem/open-headunit/issues</string>
+    <string name="github_issues_url" translatable="false">https://github.com/xfnx-17/Drivxfnx/issues</string>
 
     <!-- Reporting rules modal (shown from a button under the QR on the Support screen) -->
     <string name="support_rules_button">Reporting rules</string>
@@ -1126,7 +1126,12 @@
         <b>2. Limitation of Liability</b><br/>
         Drivxfnx is provided "as is" without warranty of any kind. The developers assume no liability for any accidents, damage to your vehicle/device, or legal consequences arising from the use of this software.<br/><br/>
         <b>3. No Affiliation</b><br/>
-        This project is an independent open-source initiative and is not affiliated with, endorsed by, or connected to Google LLC or the Android Auto brand.
+        This project is an independent open-source initiative and is not affiliated with, endorsed by, or connected to Google LLC, Apple Inc., or the Android Auto and CarPlay brands.
+    ]]></string>
+    <!-- Drivxfnx: added below the text above. %1$s and %2$s are the names of Settings and its About row. -->
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Your data</b><br/>
+        No account, no ads, no tracking. Song titles are sent to LRCLIB to find lyrics. Your location, rounded to about 1 km, is sent to Open-Meteo for the weather on the home screen. Both can be switched off in Settings. Privacy policy and full terms: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1178,7 +1183,7 @@
     <string name="export_settings_app_folder">Save to app backup folder</string>
     <string name="onb_restore_settings">Restore settings from backup</string>
     <string name="import_settings">Import settings</string>
-    <string name="import_settings_description">Restore settings from an Drivxfnx backup.</string>
+    <string name="import_settings_description">Restore settings from a Drivxfnx backup.</string>
     <string name="import_settings_choose_file">Choose backup file</string>
     <string name="import_settings_downloads">Import from Downloads</string>
     <string name="import_settings_app_folder">Import from app backup folder</string>
@@ -2344,5 +2349,12 @@
     <string name="dash_aa_paused_sub">Wi-Fi is free for normal use · tap to resume</string>
     <string name="dash_qs_pause_wireless">Pause wireless</string>
     <string name="dash_aa_resume">Resume</string>
+    <string name="dash_weather_clear">Clear</string>
+    <string name="dash_weather_partly_cloudy">Partly cloudy</string>
+    <string name="dash_weather_cloudy">Cloudy</string>
+    <string name="dash_weather_fog">Fog</string>
+    <string name="dash_weather_rain">Rain</string>
+    <string name="dash_weather_snow">Snow</string>
+    <string name="dash_weather_thunderstorm">Thunderstorm</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
 </resources>

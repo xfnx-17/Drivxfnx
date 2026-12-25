@@ -1,7 +1,6 @@
 package com.andrerinas.openheadunit.lyrics
 
 import android.content.Context
-import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.ssl.ConscryptInitializer
 import org.json.JSONArray
 import org.json.JSONObject
@@ -63,8 +62,6 @@ class LrclibClient(
             }
             conn.connectTimeout = TIMEOUT_MS
             conn.readTimeout = TIMEOUT_MS
-            // LRCLIB asks clients to identify themselves.
-            conn.setRequestProperty("User-Agent", "Drivxfnx/${BuildConfig.VERSION_NAME}")
             return when (val code = conn.responseCode) {
                 200 -> conn.inputStream.bufferedReader().use { it.readText() }
                 404 -> null

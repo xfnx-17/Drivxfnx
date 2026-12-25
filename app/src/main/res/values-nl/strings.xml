@@ -500,7 +500,11 @@
         <b>2. Beperking van aansprakelijkheid</b><br/>
         Drivxfnx wordt geleverd "zoals het is", zonder enige vorm van garantie. De ontwikkelaars aanvaarden geen aansprakelijkheid voor ongelukken, schade aan je voertuig of apparaat, of juridische gevolgen die voortvloeien uit het gebruik van deze software.<br/><br/>
         <b>3. Geen verbondenheid</b><br/>
-        Dit project is een onafhankelijk open-sourceinitiatief en is niet verbonden aan, goedgekeurd door of gelieerd aan Google LLC of het merk Android Auto.
+        Dit project is een onafhankelijk open-sourceinitiatief en is niet verbonden aan, goedgekeurd door of gelieerd aan Google LLC, Apple Inc. of de merken Android Auto en CarPlay.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Je gegevens</b><br/>
+        Geen account, geen reclame, geen tracking. Songtitels gaan naar LRCLIB om songteksten te vinden. Je locatie, afgerond op ongeveer 1 km, gaat naar Open-Meteo voor het weer op het startscherm. Beide kun je uitzetten in de instellingen. Privacybeleid en volledige voorwaarden: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1155,7 +1159,7 @@
     <string name="perm_mic_title">Microfoon</string>
     <string name="perm_mic_help">Laat Android Auto spraakopdrachten, de Google Assistant en telefoongesprekken gebruiken.</string>
     <string name="perm_location_title">Locatie</string>
-    <string name="perm_location_help">Stuurt gps naar de telefoon voor navigatie, zoekt naar draadloze verbindingen en gebruikt de locatie voor de automatische nachtmodus.</string>
+    <string name="perm_location_help">Stuurt gps naar de telefoon voor navigatie, zoekt naar draadloze verbindingen en gebruikt de locatie voor de automatische nachtmodus. Ook voor het weer op het startscherm.</string>
     <string name="perm_nearby_title">Apparaten in de buurt</string>
     <string name="perm_nearby_help">Nodig om verbinding te maken via Bluetooth en Wi-Fi, Bluetooth-audio te routeren en automatisch te starten op een gekoppeld apparaat.</string>
     <string name="perm_notifications_title">Meldingen</string>
@@ -1163,7 +1167,7 @@
     <string name="perm_overlay_title">Weergeven vóór andere apps</string>
     <string name="perm_overlay_help">Laat de app het autoscherm vóór andere apps openen, ook bij automatisch starten.</string>
     <string name="perm_write_settings_title">Systeeminstellingen wijzigen</string>
-    <string name="perm_write_settings_help">Laat de app de hotspot automatisch inschakelen voor draadloze verbindingen.</string>
+    <string name="perm_write_settings_help">Laat de app de hotspot automatisch inschakelen voor draadloze verbindingen. Hiermee kan het startscherm ook de helderheid aanpassen.</string>
     <string name="perm_storage_title">Opslagruimte</string>
     <string name="perm_storage_help">Nodig om een back-up van je instellingen te maken en te herstellen en om een aangepaste laadafbeelding te kiezen.</string>
     <string name="onb_ready_loading_intro">Nog één ding: je kunt nu een aangepast laadscherm instellen, dat wordt getoond terwijl de auto verbinding maakt.</string>
@@ -1264,7 +1268,6 @@
     <string name="playback_focus_mode_never">Nooit</string>
     <string name="playback_focus_mode_help">Automatisch: Pauzeert een andere speler op de headunit (bijvoorbeeld de radio) terwijl Android Auto-audio wordt afgespeeld. Als blijkt dat daardoor het afspelen op je telefoon zelf stopt, wat gebeurt wanneer de headunit de Bluetooth-speaker van de telefoon is, doet het dit niet meer en onthoudt het dat. Kies deze modus opnieuw om het nog eens te proberen.\n\nAltijd: Pauzeert andere audio altijd zolang Android Auto speelt. Stopt je muziek na een of twee seconden zodra Bluetooth aan staat, schakel dan terug naar Automatisch.\n\nNooit: Raakt de audiofocus van het systeem nooit aan. Andere audio op de headunit kan blijven doorspelen over Android Auto heen.</string>
     <string name="playback_focus_mode_static_hint">Als Statische audiofocus aan staat, geldt dit vanaf het moment dat de telefoon verbinding maakt en tijdens de hele sessie, en niet alleen terwijl er audio speelt.</string>
-    <string name="github_issues_url">https://github.com/andreknieriem/open-headunit/issues</string>
     <string name="support_rules_english_title">All posts in English</string>
     <string name="boot_loop_paused_title">Draadloos opstarten gepauzeerd</string>
     <string name="boot_loop_paused_generic">Dit apparaat is drie keer achter elkaar opnieuw opgestart kort nadat Drivxfnx draadloos was gestart. Daarom blijft draadloos deze keer uit. USB werkt nog. Open de app om draadloos weer in te schakelen.</string>

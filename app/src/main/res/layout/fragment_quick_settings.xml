@@ -12,6 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         app:title="@string/exit_dialog_settings"
+        app:navigationContentDescription="@string/close"
         app:navigationIcon="@drawable/ic_close_white"
         app:titleTextColor="?attr/colorOnSurface"
         app:navigationIconTint="?attr/colorOnSurface" />

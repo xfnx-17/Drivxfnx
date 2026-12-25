@@ -1,11 +1,13 @@
 package com.andrerinas.openheadunit.utils
 
 import android.Manifest
+import android.app.Activity
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.R
 
@@ -136,6 +138,10 @@ object AppPermissions {
             .flatMap { it.requestablePermissions() }
             .distinct()
             .filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
+
+    /** Drivxfnx: what the app asks for by itself at its start: nothing that the user has refused before. */
+    fun toAskAtStart(activity: Activity): List<String> =
+        missingNormalPermissions(activity).filterNot { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
 
     /** Count of visible entries already granted (for the wizard summary). */
     fun grantedCount(context: Context): Int = visible().count { it.isGranted(context) }

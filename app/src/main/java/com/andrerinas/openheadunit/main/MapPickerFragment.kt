@@ -8,13 +8,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
-import android.widget.Switch
+import android.widget.CompoundButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +27,7 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.AapService
 import com.andrerinas.openheadunit.location.GeofenceLocation
 import com.andrerinas.openheadunit.location.LocationHolder
+import com.andrerinas.openheadunit.lyrics.LyricsNetworks
 import com.andrerinas.openheadunit.utils.AppThemeManager
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.ToastUtils
@@ -121,13 +123,15 @@ class MapPickerFragment : Fragment() {
         }
 
         webView = view.findViewById(R.id.map_web_view)
+        // Drivxfnx: the map uses every arrow key itself, so a car's knob got in and never reached Save.
+        webView.isFocusable = false
 
         val nameLayout = view.findViewById<TextInputLayout>(R.id.name_layout)
         val nameInput = view.findViewById<TextInputEditText>(R.id.name_input)
         val radiusRow = view.findViewById<View>(R.id.radius_row)
         val radiusLabel = view.findViewById<TextView>(R.id.radius_label)
         val radiusSlider = view.findViewById<Slider>(R.id.radius_slider)
-        val darkSwitch = view.findViewById<Switch>(R.id.dark_switch)
+        val darkSwitch = view.findViewById<CompoundButton>(R.id.dark_switch)
         val useGpsButton = view.findViewById<Button>(R.id.use_gps_button)
         val deleteButton = view.findViewById<Button>(R.id.delete_button)
         saveButton = view.findViewById(R.id.save_button)
@@ -211,7 +215,9 @@ class MapPickerFragment : Fragment() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun loadMap() {
         webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
+        // Drivxfnx: OpenStreetMap refuses apps that do not name themselves, and gets no device model.
+        webView.settings.userAgentString = LyricsNetworks.USER_AGENT
+        CookieManager.getInstance().setAcceptCookie(false)
         webView.webViewClient = object : WebViewClient() {
             /** Drivxfnx: the map's credit links stay closed, so no website runs beside [JsBridge]. */
             @Deprecated("The replacement needs API 24; this one is called on every version")

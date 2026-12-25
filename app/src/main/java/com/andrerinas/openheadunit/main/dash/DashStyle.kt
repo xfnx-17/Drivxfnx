@@ -100,6 +100,12 @@ object DashStyle {
         view.foreground = view.foreground?.let { LayerDrawable(arrayOf(it, ring)) } ?: ring
     }
 
+    /** A shortcut for the finger: a button nearby does the same, so keys and screen readers go past this one. */
+    fun touchOnly(view: android.view.View) {
+        view.isFocusable = false
+        view.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
     /** How Home, quick settings and All apps change places (res/anim/dash_open and dash_close say the same). */
     const val OPEN_MS = 300L
     /** The song card giving way to an app, and taking its room back. */

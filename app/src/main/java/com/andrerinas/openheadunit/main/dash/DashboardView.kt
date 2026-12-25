@@ -46,7 +46,7 @@ import java.util.Date
  *
  * It owns no connection logic: taps go to [Hooks], which HomeFragment wires to its existing
  * handlers. It reads connection state from CommManager/ConnectionStageTracker and weather from
- * [WeatherRepository] while attached.
+ * [WeatherRepository] while visible.
  */
 @SuppressLint("ViewConstructor")
 class DashboardView(context: Context, private val night: Boolean, private val hooks: Hooks) : FrameLayout(context) {
@@ -125,7 +125,8 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
     private val aaRight = LinearLayout(context)
     private val band = LinearLayout(context)
     private val forecastViews = ArrayList<View>()
-    private var placeView: View? = null
+    private var placeView: TextView? = null
+    private var placeText = ""
 
     private val sheet = QuickSheet(context, p, m, backdrop, ::showHome, { shownBt }, ::openBluetooth) { hooks.onMoreQuickSettings() }
     /** What makes room for the backdrop while the sheet is open, and what had the focus then. */
@@ -367,6 +368,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         // Seen while the app starts, and when its window is gone though the app still runs: a tap brings it back.
         panelSlot.setBackgroundColor(DashTokens.rgba(0, 0, 0, 0.6))
         panelSlot.setOnClickListener { launchWindow() }
+        DashStyle.touchOnly(panelSlot)
         panelSlot.addView(panelIcon, LayoutParams(dp(64), dp(64)).apply { gravity = Gravity.CENTER })
         panel.addView(panelSlot, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f).apply { leftMargin = side; rightMargin = side; bottomMargin = side })
         panelGlass.visibility = GONE
@@ -602,11 +604,11 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         val drops = listOf<() -> Unit>(
             { if (forecastViews.size > 2) forecastViews.last().visibility = GONE },
             { forecastViews.forEach { it.visibility = GONE } },
-            { placeView?.visibility = GONE },
+            { placeView?.text = OpenMeteo.CREDIT },
             { statusGlass.visibility = GONE },
         )
         forecastViews.forEach { it.visibility = VISIBLE }
-        placeView?.visibility = VISIBLE
+        placeView?.text = placeText
         statusGlass.visibility = if (editing) GONE else VISIBLE
         for (drop in drops) {
             if (bandNeeds() <= avail) return
@@ -704,12 +706,14 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         weatherGlass.visibility = VISIBLE
         weatherPill.addView(ImageView(context).apply {
             setImageDrawable(tinted(OpenMeteo.icon(w.code, w.isDay), OpenMeteo.iconTint(w.code, p)))
+            contentDescription = context.getString(OpenMeteo.name(w.code))
         }, LinearLayout.LayoutParams(dp(m.weatherIcon), dp(m.weatherIcon)))
         val now = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         now.addView(TextView(context).also { DashStyle.text(it, T.temp, m.temp, p.label); it.text = "${w.tempC}°" })
         placeView = null
         forecastViews.clear()
-        w.place?.let { place -> now.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.glassLabel2); it.text = place; placeView = it }) }
+        placeText = listOfNotNull(w.place, OpenMeteo.CREDIT).joinToString(" \u00b7 ")
+        now.addView(TextView(context).also { DashStyle.text(it, T.caption, m.caption, p.glassLabel2); it.text = placeText; placeView = it })
         weatherPill.addView(now, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
         if (w.hours.isEmpty()) { post { fitBand() }; return }
         weatherPill.addView(View(context).apply { setBackgroundColor(p.separator); forecastViews += this },
@@ -741,6 +745,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             col.addView(times[i], row())
             col.addView(ImageView(context).apply {
                 setImageDrawable(tinted(OpenMeteo.icon(h.code, h.isDay), OpenMeteo.iconTint(h.code, p)))
+                contentDescription = context.getString(OpenMeteo.name(h.code))
             }, LinearLayout.LayoutParams(iconPx, iconPx))
             col.addView(temps[i], row())
             forecastViews += col
@@ -938,6 +943,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
             background = DashStyle.pill(context, p.accent)
             isClickable = true
             setOnClickListener { onClick() }
+            DashStyle.touchOnly(this)
             addView(ImageView(context).apply { setImageDrawable(tinted(R.drawable.ic_sym_chevron_right, DashTokens.hex(0x000000))) },
                 LayoutParams(dp(28), dp(28)).apply { gravity = Gravity.CENTER })
         }, LinearLayout.LayoutParams(dp(80), dp(54)))
@@ -949,6 +955,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
         background = DashStyle.pill(context, 0, p.label3)
         setPadding(dp(16), 0, dp(18), 0)
         isClickable = true
+        DashStyle.focusable(this, p, 999)
         setOnClickListener { onClick() }
         addView(ImageView(context).apply { setImageDrawable(tinted(iconRes, p.glassLabel2)) }, LinearLayout.LayoutParams(dp(20), dp(20)))
         addView(TextView(context).also { DashStyle.text(it, T.captionStrong, 17, p.glassLabel2); it.setText(label) },
@@ -1019,12 +1026,15 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
 
     private var weatherOn: Boolean? = null
 
-    /** Follows the weather setting. Settings opens above this view, which stays attached, so it is read every second. */
+    /**
+     * Follows the weather setting, and sends the location only while someone can see the weather.
+     * Settings opens above this view, which stays attached, so it is read every second.
+     */
     private fun applyWeatherSetting() {
         val on = App.provide(context).settings.dashboardWeather
-        if (on == weatherOn) return
+        if (on != weatherOn && !on) WeatherRepository.clear(context)
         weatherOn = on
-        if (on) WeatherRepository.start(context) else WeatherRepository.clear(context)
+        if (on && windowVisibility == VISIBLE) WeatherRepository.start(context) else WeatherRepository.stop()
     }
 
     /** The head unit's time zone changed: make sure this process reads it, and redraw now. */

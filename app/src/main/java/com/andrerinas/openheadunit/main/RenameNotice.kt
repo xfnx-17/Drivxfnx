@@ -21,12 +21,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  */
 object RenameNotice {
 
+    /** Drivxfnx never had the old name. A unit whose clock was wrong at the install would show it. */
+    private const val ENABLED = false
+
     private var dialog: AlertDialog? = null
 
     fun isShowing(): Boolean = dialog?.isShowing == true
 
     fun maybeShow(activity: Activity?, settings: Settings) {
-        if (activity == null || ActivityState.isGone(activity)) return
+        if (!ENABLED || activity == null || ActivityState.isGone(activity)) return
         if (settings.renameNoticeShown) return
         if (dialog?.isShowing == true) return
         if (settings.onboardingVersion < OnboardingActivity.CURRENT_ONBOARDING_VERSION) return

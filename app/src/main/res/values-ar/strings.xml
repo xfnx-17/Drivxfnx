@@ -501,8 +501,12 @@
         <b>٢. تحديد المسؤولية</b><br/>
         يُقدَّم Drivxfnx "كما هو" دون أي ضمان من أي نوع. لا يتحمل المطورون أي مسؤولية عن الحوادث أو الأضرار التي تلحق بسيارتك/جهازك أو أي تبعات قانونية ناجمة عن استخدام هذا البرنامج.<br/><br/>
         <b>٣. عدم الانتساب</b><br/>
-        هذا المشروع مبادرة مفتوحة المصدر مستقلة، وليس له أي صلة أو اعتماد أو ارتباط بشركة Google LLC أو علامة Android Auto التجارية.
+        هذا المشروع مبادرة مفتوحة المصدر مستقلة، وليس له أي صلة أو اعتماد أو ارتباط بشركة Google LLC أو شركة Apple Inc. أو علامتَي Android Auto وCarPlay التجاريتين.
      ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. بياناتك</b><br/>
+        لا حساب ولا إعلانات ولا تتبّع. تُرسَل عناوين الأغاني إلى LRCLIB للعثور على الكلمات. ويُرسَل موقعك، مقرّبًا إلى نحو 1 كم، إلى Open-Meteo لعرض الطقس على الشاشة الرئيسية. يمكن إيقاف كليهما من الإعدادات. سياسة الخصوصية والشروط الكاملة: %1$s، %2$s.
+    ]]></string>
 
     <!-- Toast Messages -->
     <string name="searching">جارٍ البحث…</string>
@@ -1201,7 +1205,7 @@
     <string name="perm_mic_title">الميكروفون</string>
     <string name="perm_mic_help">يتيح لـ Android Auto استخدام الأوامر الصوتية ومساعد Google والمكالمات الهاتفية.</string>
     <string name="perm_location_title">الموقع الجغرافي</string>
-    <string name="perm_location_help">يرسل بيانات GPS إلى الهاتف للملاحة، ويبحث عن الاتصالات اللاسلكية، ويشغّل الوضع الداكن حسب الموقع.</string>
+    <string name="perm_location_help">يرسل بيانات GPS إلى الهاتف للملاحة، ويبحث عن الاتصالات اللاسلكية، ويشغّل الوضع الداكن حسب الموقع. ويُستخدم أيضًا للطقس على الشاشة الرئيسية.</string>
     <string name="perm_nearby_title">الأجهزة المجاورة</string>
     <string name="perm_nearby_help">مطلوب للاتصال عبر Bluetooth وWi-Fi، وتوجيه صوت Bluetooth، والتشغيل التلقائي عند وجود جهاز مقترن.</string>
     <string name="perm_notifications_title">الإشعارات</string>
@@ -1209,7 +1213,7 @@
     <string name="perm_overlay_title">الإظهار فوق التطبيقات الأخرى</string>
     <string name="perm_overlay_help">يتيح للتطبيق فتح شاشة السيارة فوق التطبيقات الأخرى، بما في ذلك التشغيل التلقائي.</string>
     <string name="perm_write_settings_title">تعديل إعدادات النظام</string>
-    <string name="perm_write_settings_help">يتيح للتطبيق تشغيل نقطة الاتصال تلقائيًا للاتصالات اللاسلكية.</string>
+    <string name="perm_write_settings_help">يتيح للتطبيق تشغيل نقطة الاتصال تلقائيًا للاتصالات اللاسلكية. ويتيح أيضًا تغيير سطوع الشاشة من الشاشة الرئيسية.</string>
     <string name="perm_storage_title">التخزين</string>
     <string name="perm_storage_help">مطلوب لنسخ إعداداتك احتياطيًا واستعادتها ولاختيار صورة تحميل مخصصة.</string>
     <string name="onb_vehicle_help_sideload">عند اختيار علامة سيارة حقيقية، يظهر شعارها أيضًا على زر الخروج في Android Auto، لكن Android Auto يتوقف حينها عن عرض التطبيقات التي ثبّتّها من خارج Play Store. أبقِ \"Google\" أو \"Drivxfnx\" إذا كنت تستخدم هذه التطبيقات.</string>

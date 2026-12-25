@@ -38,7 +38,8 @@ object SettingsFilterPolicy {
         "staticAudioFocus", "playbackFocusMode", "playbackFocusModeStaticHint", "speedVolumeMode",
         "audioStreamSettings", "useAAudioOutput", "useAacAudio", "attachHwDspEqualizer",
         "syncMediaSessionAaMetadata", "autoResumePlaybackOnReconnect",
-        "lyricsHeader", "lyricsMode", "lyricsPosition", "lyricsOffset", "lyricsStatus", "lyricsBluetooth",
+        // Drivxfnx: only the strip over Android Auto. The other lyrics rows count for CarPlay's songs too.
+        "lyricsPosition",
         "audioMatchingMode", "audioMatchingModeHint", "audioLatencyMultiplier", "audioQueueCapacity",
         // Automation (aaExitAction is shared with CarPlay's OEM Return-to-Car icon)
         "autoConnectSettings", "raiseProjectionDuringCall", "showOverLockScreen",

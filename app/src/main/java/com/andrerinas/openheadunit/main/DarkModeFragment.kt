@@ -516,6 +516,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
     ) {
         val ctx = requireContext()
         val input = android.widget.EditText(ctx).apply {
+            setHint(titleRes)
             inputType = if (numeric)
                 android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_SIGNED
             else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -867,7 +868,6 @@ class DarkModeFragment : Fragment(), SensorEventListener {
         }
         val help = android.widget.TextView(ctx).apply {
             text = getString(R.string.coordinates_format_help)
-            alpha = 0.7f
         }
         // Prefill with a dot decimal separator regardless of device locale.
         val latInput = android.widget.EditText(ctx).apply {
@@ -1406,7 +1406,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
         val hint = android.widget.TextView(context).apply {
             text = message
             textSize = 14f
-                setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
         }
         layout.addView(hint)
 
@@ -1448,7 +1448,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
         val minText = android.widget.TextView(context).apply {
             text = minLabel
             textSize = 12f
-                setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
             val lp = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             layoutParams = lp
         }
@@ -1456,7 +1456,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
             text = maxLabel
             textSize = 12f
             gravity = android.view.Gravity.END
-                setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
             val lp = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             layoutParams = lp
         }
@@ -1469,7 +1469,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
                 text = currentReading
                 textSize = 16f
                 gravity = android.view.Gravity.CENTER
-                    setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                    setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
                 val lp = android.widget.LinearLayout.LayoutParams(
                     android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
@@ -1514,7 +1514,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
         val hint = android.widget.TextView(context).apply {
             text = message
             textSize = 14f
-                setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
         }
         layout.addView(hint)
 
@@ -1539,14 +1539,14 @@ class DarkModeFragment : Fragment(), SensorEventListener {
         val minText = android.widget.TextView(context).apply {
             text = "0 Lux"
             textSize = 12f
-                setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
             layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val maxText = android.widget.TextView(context).apply {
             text = "${currentMax} Lux"
             textSize = 12f
             gravity = android.view.Gravity.END
-                setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
             layoutParams = android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
@@ -1591,7 +1591,7 @@ class DarkModeFragment : Fragment(), SensorEventListener {
                 text = currentReading
                 textSize = 16f
                 gravity = android.view.Gravity.CENTER
-                    setTextColor(ContextCompat.getColor(context, android.R.color.darker_gray))
+                    setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
                 val lp = android.widget.LinearLayout.LayoutParams(
                     android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT

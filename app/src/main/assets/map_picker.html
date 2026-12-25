@@ -20,6 +20,10 @@
       .leaflet-container {
         background: #202124;
       }
+      /* Leaflet's own is see-through: over a dark map its blue links are hard to read. */
+      .leaflet-container .leaflet-control-attribution {
+        background: #fff;
+      }
     </style>
   </head>
   <body>
@@ -98,9 +102,9 @@
             zoomControl: true,
             attributionControl: true,
           }).setView([lat, lon], zoom);
-          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
-            attribution: "&copy; OpenStreetMap contributors",
+            attribution: "&copy; OpenStreetMap contributors, openstreetmap.org/copyright",
           }).addTo(map);
           map.on("click", function (e) {
             placeAt(e.latlng.lat, e.latlng.lng);

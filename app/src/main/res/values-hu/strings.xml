@@ -500,7 +500,11 @@
         <b>2. Felelősség korlátozása</b><br/>
         Az Drivxfnx „ahogy van” formában, bármiféle garancia nélkül áll rendelkezésre. A fejlesztők nem vállalnak felelősséget a szoftver használatából eredő balesetekért, a járműben vagy eszközben keletkezett károkért, illetve az esetleges jogi következményekért.<br/><br/>
         <b>3. Nincs kapcsolat</b><br/>
-        Ez a projekt független, nyílt forráskódú kezdeményezés, amely nem áll kapcsolatban a Google LLC-vel vagy az Android Auto márkával, azok nem támogatják, és nem hagyták jóvá.
+        Ez a projekt független, nyílt forráskódú kezdeményezés, amely nem áll kapcsolatban a Google LLC-vel, az Apple Inc.-kel vagy az Android Auto és a CarPlay márkával, azok nem támogatják, és nem hagyták jóvá.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Az adataid</b><br/>
+        Nincs fiók, nincs reklám, nincs követés. A dalok címét az app elküldi az LRCLIB-nek, hogy megtalálja a dalszöveget. A helyzetedet kb. 1 km-re kerekítve elküldi az Open-Meteónak a kezdőképernyő időjárásához. Mindkettő kikapcsolható a beállításokban. Adatvédelmi irányelvek és a teljes feltételek: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1195,7 +1199,7 @@
     <string name="perm_mic_title">Mikrofon</string>
     <string name="perm_mic_help">Lehetővé teszi, hogy az Android Auto hangparancsokat, a Google Asszisztenst és telefonhívásokat használjon.</string>
     <string name="perm_location_title">Tartózkodási hely</string>
-    <string name="perm_location_help">GPS-adatot küld a telefonnak a navigációhoz, vezeték nélküli kapcsolatokat keres, és a helyalapú éjszakai módot működteti.</string>
+    <string name="perm_location_help">GPS-adatot küld a telefonnak a navigációhoz, vezeték nélküli kapcsolatokat keres, és a helyalapú éjszakai módot működteti. A kezdőképernyő időjárásához is kell.</string>
     <string name="perm_nearby_title">Közeli eszközök</string>
     <string name="perm_nearby_help">Szükséges a Bluetooth- és Wi-Fi-kapcsolathoz, a Bluetooth-hang irányításához, valamint a párosított eszközön történő automatikus indításhoz.</string>
     <string name="perm_notifications_title">Értesítések</string>
@@ -1203,7 +1207,7 @@
     <string name="perm_overlay_title">Megjelenítés más alkalmazások fölött</string>
     <string name="perm_overlay_help">Lehetővé teszi, hogy az alkalmazás más alkalmazások fölött nyissa meg az autó képernyőjét, az automatikus indítást is beleértve.</string>
     <string name="perm_write_settings_title">Rendszerbeállítások módosítása</string>
-    <string name="perm_write_settings_help">Lehetővé teszi, hogy az alkalmazás automatikusan bekapcsolja a hotspotot a vezeték nélküli kapcsolatokhoz.</string>
+    <string name="perm_write_settings_help">Lehetővé teszi, hogy az alkalmazás automatikusan bekapcsolja a hotspotot a vezeték nélküli kapcsolatokhoz. A kezdőképernyőről a fényerő is állítható vele.</string>
     <string name="perm_storage_title">Tárhely</string>
     <string name="perm_storage_help">Szükséges a beállítások mentéséhez és visszaállításához, valamint egyéni betöltőkép kiválasztásához.</string>
     <string name="onb_vehicle_help_sideload">Ha valódi autómárkát választasz, a márka logója megjelenik az Android Auto kilépés gombján, de az Android Auto ekkor nem listázza a Play Áruházon kívülről telepített alkalmazásokat. Ha ilyen alkalmazásokat használsz, hagyd a \"Google\" vagy az \"Drivxfnx\" értéket.</string>
@@ -1260,7 +1264,6 @@
     <string name="playback_focus_mode_never">Soha</string>
     <string name="playback_focus_mode_help">Automatikus: Szünetelteti a fejegység másik lejátszóját (például a rádiót), amíg az Android Auto hangja szól. Ha kiderül, hogy ez ehelyett a telefon saját lejátszását állítja le, ami akkor történik, ha a fejegység a telefon Bluetooth-hangszórója, a funkció leáll, és ezt megjegyzi. Válassza újra ezt a módot, hogy még egyszer megpróbálja.\n\nMindig: Mindig szünetelteti a többi hangot, amíg az Android Auto szól. Ha a zene egy-két másodperc után leáll, amikor a Bluetooth be van kapcsolva, váltson vissza Automatikusra.\n\nSoha: Soha nem nyúl a rendszer hangfókuszához. A fejegység más hangjai továbbra is szólhatnak az Android Auto hangja fölött.</string>
     <string name="playback_focus_mode_static_hint">Ha a Statikus hangfókusz be van kapcsolva, ez attól a pillanattól érvényes, hogy a telefon csatlakozik, és az egész munkamenetben, nem csak lejátszás közben.</string>
-    <string name="github_issues_url">https://github.com/andreknieriem/open-headunit/issues</string>
     <string name="support_rules_english_title">All posts in English</string>
     <string name="boot_loop_paused_title">Vezeték nélküli indítás szüneteltetve</string>
     <string name="boot_loop_paused_generic">Az eszköz háromszor egymás után újraindult, röviddel azután, hogy az Drivxfnx elindította a vezeték nélküli kapcsolatot, ezért most ki lett kapcsolva. Az USB továbbra is működik. A visszakapcsoláshoz nyissa meg az alkalmazást.</string>

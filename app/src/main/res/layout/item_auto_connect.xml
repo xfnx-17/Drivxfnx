@@ -94,7 +94,7 @@
             android:background="@drawable/selectable_borderless"
             android:contentDescription="@string/move_down" />
 
-        <Switch
+        <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/method_toggle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

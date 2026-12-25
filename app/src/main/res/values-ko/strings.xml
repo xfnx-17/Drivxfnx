@@ -568,7 +568,11 @@
         <b>2. 책임 제한</b><br/>
         Drivxfnx은 어떠한 종류의 보증도 없이 "있는 그대로" 제공됩니다. 개발자는 이 소프트웨어 사용으로 인해 발생한 사고, 차량/기기 손상 또는 법적 결과에 대한 책임을 지지 않습니다.<br/><br/>
         <b>3. 제휴 없음</b><br/>
-        이 프로젝트는 독립적인 오픈소스 프로젝트이며, Google LLC 또는 Android Auto 브랜드와 제휴하거나 관련되어 있지 않으며 이들의 공식 지지도 받지 않습니다.
+        이 프로젝트는 독립적인 오픈소스 프로젝트이며, Google LLC, Apple Inc. 또는 Android Auto 및 CarPlay 브랜드와 제휴하거나 관련되어 있지 않으며 이들의 공식 지지도 받지 않습니다.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. 내 데이터</b><br/>
+        계정, 광고, 추적이 없습니다. 가사를 찾기 위해 곡 제목이 LRCLIB로 전송됩니다. 홈 화면의 날씨를 위해 약 1km 단위로 반올림한 위치가 Open-Meteo로 전송됩니다. 둘 다 설정에서 끌 수 있습니다. 개인정보처리방침과 전체 약관: %1$s, %2$s
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1198,7 +1202,7 @@
     <string name="perm_mic_title">마이크</string>
     <string name="perm_mic_help">Android Auto에서 음성 명령, Google 어시스턴트, 전화 통화를 사용할 수 있게 합니다.</string>
     <string name="perm_location_title">위치</string>
-    <string name="perm_location_help">내비게이션용 GPS 정보를 휴대전화로 보내고, 무선 연결을 검색하며, 위치 기반 다크 모드에 사용합니다.</string>
+    <string name="perm_location_help">내비게이션용 GPS 정보를 휴대전화로 보내고, 무선 연결을 검색하며, 위치 기반 다크 모드에 사용합니다. 홈 화면의 날씨에도 사용됩니다.</string>
     <string name="perm_nearby_title">근처 기기</string>
     <string name="perm_nearby_help">블루투스 및 Wi-Fi 연결, 블루투스 오디오 전달, 페어링된 기기 연결 시 자동 시작에 필요합니다.</string>
     <string name="perm_notifications_title">알림</string>
@@ -1206,7 +1210,7 @@
     <string name="perm_overlay_title">다른 앱 위에 표시</string>
     <string name="perm_overlay_help">자동 시작할 때도 다른 앱 위에 Drivxfnx 화면을 표시할 수 있게 합니다.</string>
     <string name="perm_write_settings_title">시스템 설정 변경</string>
-    <string name="perm_write_settings_help">무선 연결을 위해 앱이 핫스팟을 자동으로 켤 수 있게 합니다.</string>
+    <string name="perm_write_settings_help">무선 연결을 위해 앱이 핫스팟을 자동으로 켤 수 있게 합니다. 홈 화면에서 화면 밝기도 조절할 수 있습니다.</string>
     <string name="perm_storage_title">저장공간</string>
     <string name="perm_storage_help">설정을 백업하고 복원하거나 사용자 지정 로딩 이미지를 선택하는 데 필요합니다.</string>
     <string name="onb_vehicle_help_sideload">실제 자동차 브랜드를 선택하면 Android Auto 종료 버튼에 해당 브랜드의 로고도 표시되지만, Android Auto에 Play 스토어 외부에서 설치한 앱이 더 이상 표시되지 않습니다. 이러한 앱을 사용한다면 \"Google\" 또는 \"Drivxfnx\"을 유지하세요.</string>

@@ -501,7 +501,11 @@
         <b>2. Limitação de responsabilidade</b><br/>
         Drivxfnx é fornecido "no estado em que se encontra", sem garantia de qualquer tipo. Os desenvolvedores não assumem responsabilidade por quaisquer acidentes, danos ao seu veículo/dispositivo ou consequências legais decorrentes do uso deste software.<br/><br/>
         <b>3. Sem afiliação</b><br/>
-        Este projeto é uma iniciativa independente de código aberto e não é afiliado, endossado ou conectado à Google LLC ou à marca Android Auto.
+        Este projeto é uma iniciativa independente de código aberto e não é afiliado, endossado ou conectado à Google LLC, à Apple Inc. ou às marcas Android Auto e CarPlay.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Seus dados</b><br/>
+        Sem conta, sem anúncios, sem rastreamento. Os títulos das músicas são enviados ao LRCLIB para encontrar as letras. Sua localização, arredondada para cerca de 1 km, é enviada ao Open-Meteo para o clima da tela inicial. As duas coisas podem ser desativadas nas configurações. Política de privacidade e termos completos: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1158,7 +1162,7 @@
     <string name="perm_mic_title">Microfone</string>
     <string name="perm_mic_help">Permite que o Android Auto use comandos de voz, o Google Assistant e chamadas telefônicas.</string>
     <string name="perm_location_title">Localização</string>
-    <string name="perm_location_help">Envia o GPS ao celular para navegação, procura conexões sem fio e ativa o modo noturno com base na localização.</string>
+    <string name="perm_location_help">Envia o GPS ao celular para navegação, procura conexões sem fio e ativa o modo noturno com base na localização. Também é usada para o clima da tela inicial.</string>
     <string name="perm_nearby_title">Dispositivos próximos</string>
     <string name="perm_nearby_help">Necessário para conectar via Bluetooth e Wi-Fi, rotear áudio Bluetooth e iniciar automaticamente em um dispositivo pareado.</string>
     <string name="perm_notifications_title">Notificações</string>
@@ -1166,7 +1170,7 @@
     <string name="perm_overlay_title">Sobrepor a outros apps</string>
     <string name="perm_overlay_help">Permite que o app abra a tela do carro sobre outros apps, inclusive quando ele inicia automaticamente.</string>
     <string name="perm_write_settings_title">Modificar configurações do sistema</string>
-    <string name="perm_write_settings_help">Permite que o app ative o ponto de acesso automaticamente para conexões sem fio.</string>
+    <string name="perm_write_settings_help">Permite que o app ative o ponto de acesso automaticamente para conexões sem fio. Também permite ajustar o brilho pela tela inicial.</string>
     <string name="perm_storage_title">Armazenamento</string>
     <string name="perm_storage_help">Necessário para fazer backup e restaurar suas configurações e para escolher uma imagem de carregamento personalizada.</string>
     <string name="onb_ready_loading_intro">Mais uma coisa: agora você pode definir uma tela de carregamento personalizada, exibida enquanto o carro se conecta.</string>

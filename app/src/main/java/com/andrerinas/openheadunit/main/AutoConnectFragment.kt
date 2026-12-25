@@ -1,6 +1,5 @@
 package com.andrerinas.openheadunit.main
 
-import android.app.AlertDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -22,6 +21,7 @@ import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.ToastUtils
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 class AutoConnectFragment : Fragment() {
 
@@ -139,7 +139,7 @@ class AutoConnectFragment : Fragment() {
             selectedIndex = options.size - 1
         }
 
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.auto_connect_delay)
             .setSingleChoiceItems(options.toTypedArray(), selectedIndex) { dialog, which ->
                 dialog.dismiss()
@@ -158,6 +158,7 @@ class AutoConnectFragment : Fragment() {
     private fun showCustomDelayDialog() {
         val context = requireContext()
         val editText = android.widget.EditText(context).apply {
+            setHint(R.string.auto_connect_delay)
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setText(pendingDelaySeconds.toString())
             setSelection(text.length)
@@ -169,7 +170,7 @@ class AutoConnectFragment : Fragment() {
             addView(editText)
         }
 
-        AlertDialog.Builder(context)
+        MaterialAlertDialogBuilder(context)
             .setTitle(R.string.auto_connect_delay)
             .setView(container)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -211,7 +212,7 @@ class AutoConnectFragment : Fragment() {
 
     private fun handleBackPress() {
         if (hasChanges) {
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.unsaved_changes)
                 .setMessage(R.string.unsaved_changes_message)
                 .setPositiveButton(R.string.discard) { _, _ ->

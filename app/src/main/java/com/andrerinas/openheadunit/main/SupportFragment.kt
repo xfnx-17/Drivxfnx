@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.andrerinas.openheadunit.R
@@ -69,6 +70,7 @@ class SupportFragment : Fragment() {
             getString(R.string.support_rules_section_recommend)
 
         // Required: English (title shown red + bold on purpose) and no duplicates.
+        val red = "#%06X".format(0xFFFFFF and ContextCompat.getColor(requireContext(), R.color.status_bad))
         val required = listOf(
             Triple(R.string.support_rules_english_title, R.string.support_rules_english_desc, true),
             Triple(R.string.support_rules_search_title, R.string.support_rules_search_desc, false)
@@ -86,9 +88,9 @@ class SupportFragment : Fragment() {
 
         // <font color> and <b> are legacy HTML tags that Html.fromHtml renders on every API level.
         dialogView.findViewById<TextView>(R.id.rules_required).text = fromHtml(
-            required.joinToString("<br><br>") { (title, desc, red) ->
+            required.joinToString("<br><br>") { (title, desc, isRed) ->
                 val t = getString(title)
-                val titleHtml = if (red) "<b><font color=\"#E53935\">$t</font></b>" else "<b>$t</b>"
+                val titleHtml = if (isRed) "<b><font color=\"$red\">$t</font></b>" else "<b>$t</b>"
                 "$titleHtml<br>${getString(desc)}"
             }
         )

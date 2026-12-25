@@ -396,6 +396,7 @@ class VehicleInfoFragment : Fragment() {
         }
 
         val editText = android.widget.EditText(requireContext()).apply {
+            setHint(titleResId)
             setText(currentValue)
             setSelection(text.length)
         }
@@ -425,6 +426,7 @@ class VehicleInfoFragment : Fragment() {
         val maxYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) + 2
 
         val editText = android.widget.EditText(requireContext()).apply {
+            setHint(R.string.vehicle_year_label)
             setText(currentValue)
             setSelection(text.length)
             setPadding(48, 32, 48, 16)

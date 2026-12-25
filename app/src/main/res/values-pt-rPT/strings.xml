@@ -106,7 +106,7 @@
     <string name="perm_mic_title">Microfone</string>
     <string name="perm_mic_help">Permite que o Android Auto utilize comandos de voz, o Google Assistant e chamadas telefónicas.</string>
     <string name="perm_location_title">Localização</string>
-    <string name="perm_location_help">Envia o GPS para o telemóvel para navegação, procura ligações sem fios e gere o modo noturno com base na localização.</string>
+    <string name="perm_location_help">Envia o GPS para o telemóvel para navegação, procura ligações sem fios e gere o modo noturno com base na localização. Também é usada para a meteorologia do ecrã inicial.</string>
     <string name="perm_nearby_title">Dispositivos próximos</string>
     <string name="perm_nearby_help">Necessário para ligar por Bluetooth e Wi-Fi, encaminhar áudio Bluetooth e iniciar automaticamente num dispositivo emparelhado.</string>
     <string name="perm_notifications_title">Notificações</string>
@@ -114,7 +114,7 @@
     <string name="perm_overlay_title">Sobrepor a outras aplicações</string>
     <string name="perm_overlay_help">Permite que a aplicação abra o ecrã do carro sobre outras aplicações, incluindo quando arranca automaticamente.</string>
     <string name="perm_write_settings_title">Modificar definições do sistema</string>
-    <string name="perm_write_settings_help">Permite que a aplicação ative a zona Wi-Fi automaticamente para ligações sem fios.</string>
+    <string name="perm_write_settings_help">Permite que a aplicação ative a zona Wi-Fi automaticamente para ligações sem fios. Também permite ajustar o brilho a partir do ecrã inicial.</string>
     <string name="perm_storage_title">Armazenamento</string>
     <string name="perm_storage_help">Necessário para fazer cópias de segurança e restaurar definições e escolher uma imagem de carregamento personalizada.</string>
 
@@ -991,7 +991,11 @@
         <b>2. Limitação de Responsabilidade</b><br/>
         O Drivxfnx é fornecido "tal como está", sem garantias de qualquer tipo. Os programadores não assumem qualquer responsabilidade por acidentes, danos no seu veículo/dispositivo ou consequências legais decorrentes do uso deste software.<br/><br/>
         <b>3. Sem Afiliação</b><br/>
-        Este projeto é uma iniciativa independente de código aberto e não é afiliado, apoiado ou associado à Google LLC ou à marca Android Auto.
+        Este projeto é uma iniciativa independente de código aberto e não é afiliado, apoiado ou associado à Google LLC, à Apple Inc. ou às marcas Android Auto e CarPlay.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Os teus dados</b><br/>
+        Sem conta, sem anúncios, sem rastreio. Os títulos das músicas são enviados para o LRCLIB para encontrar as letras. A tua localização, arredondada a cerca de 1 km, é enviada para o Open-Meteo para a meteorologia do ecrã inicial. Ambas as coisas podem ser desligadas nas definições. Política de privacidade e termos completos: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1748,7 +1752,6 @@
     <string name="copied_to_clipboard">Copiado</string>
 
     <!-- Extra keys -->
-    <string name="github_issues_url">https://github.com/andreknieriem/open-headunit/issues</string>
     <string name="support_rules_english_title">All posts in English</string>
     <string name="support_rules_english_desc">Escreva sempre o seu problema em inglês. É a língua que o responsável pelo projeto e a maioria das pessoas que ajudam têm em comum, e uma conversa em várias línguas acaba numa torre de Babel em que ninguém consegue ajudar. Ninguém avalia o seu nível de inglês nem a forma como escreve, por isso não se preocupe com erros. Se ajudar, um tradutor como o Google Tradutor ou o DeepL, ou uma IA como o ChatGPT ou o Claude, pode escrever e melhorar a sua mensagem em inglês.</string>
     <string name="debug_video_fault_injection">Injeção de falhas de vídeo</string>

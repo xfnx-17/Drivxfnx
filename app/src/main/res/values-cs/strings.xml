@@ -501,7 +501,11 @@
         <b>2. Omezení odpovědnosti</b><br/>
         Drivxfnx je poskytován „tak jak je“, bez záruky jakéhokoli druhu. Vývojáři nenesou žádnou odpovědnost za nehody, poškození vašeho vozidla/zařízení ani právní následky vyplývající z používání tohoto softwaru.<br/><br/>
         <b>3. Žádná spojitost</b><br/>
-        Tento projekt je nezávislá open-source iniciativa a není spojen se společností Google LLC ani značkou Android Auto, není jimi podporován ani s nimi nijak nesouvisí.
+        Tento projekt je nezávislá open-source iniciativa a není spojen se společnostmi Google LLC a Apple Inc. ani se značkami Android Auto a CarPlay, není jimi podporován ani s nimi nijak nesouvisí.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Vaše data</b><br/>
+        Žádný účet, žádné reklamy, žádné sledování. Názvy skladeb se posílají do LRCLIB kvůli vyhledání textů. Vaše poloha zaokrouhlená asi na 1 km se posílá do Open-Meteo kvůli počasí na domovské obrazovce. Obojí lze vypnout v nastavení. Zásady ochrany osobních údajů a úplné podmínky: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1157,7 +1161,7 @@
     <string name="perm_mic_title">Mikrofon</string>
     <string name="perm_mic_help">Umožňuje Android Auto používat hlasové příkazy, Google Assistant a telefonní hovory.</string>
     <string name="perm_location_title">Poloha</string>
-    <string name="perm_location_help">Odesílá GPS do telefonu pro navigaci, vyhledává bezdrátová připojení a řídí noční režim na základě polohy.</string>
+    <string name="perm_location_help">Odesílá GPS do telefonu pro navigaci, vyhledává bezdrátová připojení a řídí noční režim na základě polohy. Používá se také pro počasí na domovské obrazovce.</string>
     <string name="perm_nearby_title">Zařízení v okolí</string>
     <string name="perm_nearby_help">Potřebné pro připojení přes Bluetooth a Wi-Fi, směrování zvuku Bluetooth a automatické spuštění na spárovaném zařízení.</string>
     <string name="perm_notifications_title">Oznámení</string>
@@ -1165,7 +1169,7 @@
     <string name="perm_overlay_title">Zobrazení přes ostatní aplikace</string>
     <string name="perm_overlay_help">Umožňuje aplikaci otevřít obrazovku autorádia přes jiné aplikace, včetně automatického spuštění.</string>
     <string name="perm_write_settings_title">Změna systémových nastavení</string>
-    <string name="perm_write_settings_help">Umožňuje aplikaci automaticky zapnout hotspot pro bezdrátová připojení.</string>
+    <string name="perm_write_settings_help">Umožňuje aplikaci automaticky zapnout hotspot pro bezdrátová připojení. Umožňuje také měnit jas z domovské obrazovky.</string>
     <string name="perm_storage_title">Úložiště</string>
     <string name="perm_storage_help">Potřebné pro zálohování a obnovu nastavení a pro výběr vlastního obrázku načítání.</string>
     <string name="onb_ready_loading_intro">Ještě jedna věc: nyní můžete nastavit vlastní načítací obrazovku, která se zobrazí při připojování auta.</string>

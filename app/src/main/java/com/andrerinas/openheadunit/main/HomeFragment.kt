@@ -3058,7 +3058,7 @@ class HomeFragment : Fragment() {
         val deviceListView = dialogView.findViewById<ListView>(R.id.driverDeviceList)
         val btnToggleFilter = dialogView.findViewById<TextView>(R.id.btnToggleFilter)
 
-        val brandPrimary = ContextCompat.getColor(requireContext(), R.color.brand_primary)
+        val brandPrimary = ContextCompat.getColor(requireContext(), R.color.md_primary)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             countdownProgress.progressTintList = ColorStateList.valueOf(brandPrimary)
         }
@@ -3094,15 +3094,15 @@ class HomeFragment : Fragment() {
                 when (NativeDriverSelectionPolicy.presenceOf(device.address, connectedMacSet, presenceReadable)) {
                     NativeDriverSelectionPolicy.DriverPresence.CONNECTED -> {
                         statusView.text = "● " + context.getString(R.string.driver_device_connected) + platformSuffix
-                        statusView.setTextColor(ContextCompat.getColor(context, R.color.brand_primary))
+                        statusView.setTextColor(ContextCompat.getColor(context, R.color.md_primary))
                     }
                     NativeDriverSelectionPolicy.DriverPresence.DISCONNECTED -> {
                         statusView.text = context.getString(R.string.driver_device_disconnected) + platformSuffix
-                        statusView.setTextColor(Color.LTGRAY)
+                        statusView.setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
                     }
                     NativeDriverSelectionPolicy.DriverPresence.UNKNOWN -> {
                         statusView.text = context.getString(R.string.driver_device_paired) + platformSuffix
-                        statusView.setTextColor(Color.LTGRAY)
+                        statusView.setTextColor(ContextCompat.getColor(context, R.color.md_on_surface_variant))
                     }
                 }
 
@@ -3459,7 +3459,7 @@ class HomeFragment : Fragment() {
         val connectionProgress = dialogView.findViewById<ProgressBar>(R.id.connectionProgress)
 
         // Ensure the loading spinner is visible in both Light and Dark modes by forcing our brand color.
-        val brandPrimary = ContextCompat.getColor(requireContext(), R.color.brand_primary)
+        val brandPrimary = ContextCompat.getColor(requireContext(), R.color.md_primary)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             connectionProgress.indeterminateTintList = ColorStateList.valueOf(brandPrimary)
             connectionProgress.indeterminateTintMode = android.graphics.PorterDuff.Mode.SRC_IN

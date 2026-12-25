@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.main.dash
 
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.andrerinas.openheadunit.R
 import org.json.JSONObject
 
@@ -23,6 +24,9 @@ data class Weather(
  */
 object OpenMeteo {
     const val FORECAST_HOURS = 3
+
+    /** Its terms ask for this beside the data. */
+    const val CREDIT = "Open-Meteo.com"
 
     /** Two decimals (about 1 km) are enough for a forecast and a town name, so no more of the location is sent. */
     fun coarse(degrees: Double): Double = Math.round(degrees * 100) / 100.0
@@ -77,6 +81,18 @@ object OpenMeteo {
         in 71..77, 85, 86 -> R.drawable.ic_dash_weather_snowy_fill
         in 95..99 -> R.drawable.ic_dash_thunderstorm_fill
         else -> R.drawable.ic_dash_cloud_fill
+    }
+
+    /** The word for [icon], for screen readers. */
+    @StringRes
+    fun name(code: Int): Int = when (code) {
+        0 -> R.string.dash_weather_clear
+        1, 2 -> R.string.dash_weather_partly_cloudy
+        45, 48 -> R.string.dash_weather_fog
+        in 51..67, in 80..82 -> R.string.dash_weather_rain
+        in 71..77, 85, 86 -> R.string.dash_weather_snow
+        in 95..99 -> R.string.dash_weather_thunderstorm
+        else -> R.string.dash_weather_cloudy
     }
 
     /** Icon tint, like Apple Weather: sun/moon yellow, rain blue, the rest white. */

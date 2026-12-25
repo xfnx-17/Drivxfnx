@@ -105,7 +105,7 @@
     <string name="perm_mic_title">Mikrofon</string>
     <string name="perm_mic_help">Mengizinkan Android Auto menggunakan perintah suara, Google Assistant, dan panggilan telepon.</string>
     <string name="perm_location_title">Lokasi</string>
-    <string name="perm_location_help">Mengirim GPS ke ponsel untuk navigasi, memindai koneksi nirkabel, dan mengatur mode malam berbasis lokasi.</string>
+    <string name="perm_location_help">Mengirim GPS ke ponsel untuk navigasi, memindai koneksi nirkabel, dan mengatur mode malam berbasis lokasi. Juga digunakan untuk cuaca di layar utama.</string>
     <string name="perm_nearby_title">Perangkat di sekitar</string>
     <string name="perm_nearby_help">Diperlukan untuk terhubung melalui Bluetooth dan Wi-Fi, merutekan audio Bluetooth, dan memulai otomatis pada perangkat yang disandingkan.</string>
     <string name="perm_notifications_title">Notifikasi</string>
@@ -113,7 +113,7 @@
     <string name="perm_overlay_title">Tampilkan di atas apl lain</string>
     <string name="perm_overlay_help">Mengizinkan aplikasi membuka layar mobil di atas aplikasi lain, termasuk saat aplikasi mulai otomatis.</string>
     <string name="perm_write_settings_title">Ubah setelan sistem</string>
-    <string name="perm_write_settings_help">Mengizinkan aplikasi mengaktifkan hotspot secara otomatis untuk koneksi nirkabel.</string>
+    <string name="perm_write_settings_help">Mengizinkan aplikasi mengaktifkan hotspot secara otomatis untuk koneksi nirkabel. Juga memungkinkan pengaturan kecerahan dari layar utama.</string>
     <string name="perm_storage_title">Penyimpanan</string>
     <string name="perm_storage_help">Diperlukan untuk mencadangkan dan memulihkan setelan serta memilih gambar pemuatan kustom.</string>
 
@@ -991,7 +991,11 @@
         <b>2. Batasan Tanggung Jawab</b><br/>
         Drivxfnx disediakan "sebagaimana adanya" tanpa jaminan apa pun. Pengembang tidak bertanggung jawab atas kecelakaan, kerusakan pada kendaraan/perangkat Anda, atau konsekuensi hukum yang timbul dari penggunaan perangkat lunak ini.<br/><br/>
         <b>3. Tanpa Afiliasi</b><br/>
-        Proyek ini adalah inisiatif sumber terbuka independen dan tidak berafiliasi dengan, didukung oleh, atau terhubung dengan Google LLC atau merek Android Auto.
+        Proyek ini adalah inisiatif sumber terbuka independen dan tidak berafiliasi dengan, didukung oleh, atau terhubung dengan Google LLC, Apple Inc., atau merek Android Auto dan CarPlay.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Data Anda</b><br/>
+        Tanpa akun, tanpa iklan, tanpa pelacakan. Judul lagu dikirim ke LRCLIB untuk mencari lirik. Lokasi Anda, dibulatkan sekitar 1 km, dikirim ke Open-Meteo untuk cuaca di layar utama. Keduanya dapat dimatikan di pengaturan. Kebijakan privasi dan ketentuan lengkap: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->

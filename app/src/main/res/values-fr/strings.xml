@@ -105,7 +105,7 @@
     <string name="perm_mic_title">Microphone</string>
     <string name="perm_mic_help">Permet à Android Auto d\'utiliser les commandes vocales, l\'Assistant Google et les appels téléphoniques.</string>
     <string name="perm_location_title">Localisation</string>
-    <string name="perm_location_help">Envoie le GPS au téléphone pour la navigation, recherche les connexions sans fil et gère le mode nuit basé sur la position.</string>
+    <string name="perm_location_help">Envoie le GPS au téléphone pour la navigation, recherche les connexions sans fil et gère le mode nuit basé sur la position. Sert aussi à la météo de l\'écran d\'accueil.</string>
     <string name="perm_nearby_title">Appareils à proximité</string>
     <string name="perm_nearby_help">Nécessaire pour se connecter en Bluetooth et en Wi-Fi, router l\'audio Bluetooth et démarrer automatiquement avec un appareil associé.</string>
     <string name="perm_notifications_title">Notifications</string>
@@ -113,7 +113,7 @@
     <string name="perm_overlay_title">Affichage par-dessus d\'autres applications</string>
     <string name="perm_overlay_help">Permet à l\'application d\'afficher l\'écran de la voiture par-dessus les autres applications, y compris lors du démarrage automatique.</string>
     <string name="perm_write_settings_title">Modifier les paramètres système</string>
-    <string name="perm_write_settings_help">Permet à l\'application d\'activer automatiquement le point d\'accès pour les connexions sans fil.</string>
+    <string name="perm_write_settings_help">Permet à l\'application d\'activer automatiquement le point d\'accès pour les connexions sans fil. Permet aussi de régler la luminosité depuis l\'écran d\'accueil.</string>
     <string name="perm_storage_title">Stockage</string>
     <string name="perm_storage_help">Nécessaire pour sauvegarder et restaurer vos paramètres et pour choisir une image de chargement personnalisée.</string>
 
@@ -763,7 +763,6 @@
     <string name="support_open_issues">Ouvrir la page des issues GitHub</string>
     <string name="support_scan_qr">Vous pouvez aussi scanner ce code QR pour ouvrir la liste des issues sur un autre appareil.</string>
     <string name="support_github_account_warning">Remarque : vous avez besoin d\'un compte GitHub gratuit pour créer une issue.</string>
-    <string name="github_issues_url" translatable="false">https://github.com/andreknieriem/open-headunit/issues</string>
 
     <!-- Reporting rules modal (shown from a button under the QR on the Support screen) -->
     <string name="support_rules_button">Règles de signalement</string>
@@ -815,8 +814,12 @@
         <b>2. Limitation de responsabilité</b><br/>
         Drivxfnx est fourni « tel quel », sans garantie d\'aucune sorte. Les développeurs déclinent toute responsabilité en cas d\'accident, de dommage causé à votre véhicule ou à votre appareil, ou de conséquence juridique liés à l\'utilisation de ce logiciel.<br/><br/>
         <b>3. Aucune affiliation</b><br/>
-        Ce projet est une initiative open source indépendante. Il n\'est ni affilié à Google LLC ou à la marque Android Auto, ni approuvé par eux, ni lié à eux.
+        Ce projet est une initiative open source indépendante. Il n\'est ni affilié à Google LLC, à Apple Inc. ou aux marques Android Auto et CarPlay, ni approuvé par eux, ni lié à eux.
      ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Vos données</b><br/>
+        Pas de compte, pas de publicité, pas de suivi. Les titres des chansons sont envoyés à LRCLIB pour trouver les paroles. Votre position, arrondie à environ 1 km, est envoyée à Open-Meteo pour la météo de l\'écran d\'accueil. Les deux peuvent être désactivés dans les réglages. Politique de confidentialité et conditions complètes : %1$s, %2$s.
+    ]]></string>
 
 
     <!-- Toast Messages -->

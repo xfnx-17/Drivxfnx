@@ -18,4 +18,6 @@
     <item name="home_tile_shine_detach" type="id" />
     <!-- The favorite apps' own page, on a screen too small for them beside the main button. -->
     <item name="home_page_apps" type="id" />
+    <!-- Drivxfnx: the ring app/FocusRing draws in this window. -->
+    <item name="focus_ring" type="id" />
 </resources>

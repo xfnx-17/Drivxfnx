@@ -1,7 +1,6 @@
 package com.andrerinas.openheadunit.main
 
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.hct.HctServiceObserver
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -195,6 +194,8 @@ class SettingsFragment : Fragment() {
         "videoCodec", "fpsLimit",
         // Input
         "keymap",
+        // Drivxfnx: what the privacy policy names as the way to stop sending data
+        "lyricsMode", "dashboardWeather",
         // Audio
         "enableAudioSink", "audioStreamSettings", "audioMatchingMode", "audioMatchingModeHint", "useAAudioOutput", "micSettings", "audioVolumeOffsets",
         // Info
@@ -749,7 +750,10 @@ class SettingsFragment : Fragment() {
         pendingSyncMediaSessionAaMetadata?.let { if (it != settings.syncMediaSessionWithAaMetadata) settings.syncMediaSessionWithAaMetadata = it }
         pendingLyricsMode?.let { if (it != settings.lyricsMode) { settings.lyricsMode = it; com.andrerinas.openheadunit.lyrics.LyricsRepository.onModeChanged() } }
         pendingHomeDashboard?.let { if (it != settings.homeDashboard) settings.homeDashboard = it }
-        pendingDashboardWeather?.let { if (it != settings.dashboardWeather) settings.dashboardWeather = it }
+        pendingDashboardWeather?.let {
+            if (it != settings.dashboardWeather) settings.dashboardWeather = it
+            if (!it) com.andrerinas.openheadunit.main.dash.WeatherRepository.clear(requireContext())
+        }
         pendingLyricsPosition?.let { if (it != settings.lyricsPosition) { settings.lyricsPosition = it; settings.lyricsDrag = "" } }
         pendingLyricsOffsetMs?.let { if (it != settings.lyricsOffsetMs) settings.lyricsOffsetMs = it }
         pendingAutoResumePlaybackOnReconnect?.let { if (it != settings.autoResumePlaybackOnReconnect) settings.autoResumePlaybackOnReconnect = it }
@@ -2432,7 +2436,7 @@ class SettingsFragment : Fragment() {
             value = matchingLabels[matchingIndex],
             searchKeywords = kw(R.string.audio_matching_ohu, R.string.audio_matching_wsola, R.string.audio_matching_phase_vocoder, R.string.audio_matching_phase_vocoder_short, R.string.audio_matching_phase_gradient),
             onClick = {
-                val builder = AlertDialog.Builder(requireContext())
+                val builder = MaterialAlertDialogBuilder(requireContext())
                 val hints = intArrayOf(R.string.audio_matching_ohu_hint, R.string.audio_matching_wsola_hint,
                     R.string.audio_matching_phase_vocoder_hint, R.string.audio_matching_phase_vocoder_short_hint,
                     R.string.audio_matching_phase_gradient_hint)
@@ -2467,7 +2471,7 @@ class SettingsFragment : Fragment() {
                 val options = choices.map { it.second }.toTypedArray()
                 val values = choices.map { it.first }.toIntArray()
                 val currentIndex = values.indexOf(pendingAudioLatencyMultiplier ?: com.andrerinas.openheadunit.decoder.audio.AudioJitterBufferPolicy.DEFAULT_MULTIPLIER).coerceAtLeast(0)
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.audio_latency_multiplier)
                     .setSingleChoiceItems(options, currentIndex) { dialog, which ->
                         pendingAudioLatencyMultiplier = values[which]
@@ -2488,7 +2492,7 @@ class SettingsFragment : Fragment() {
                 val options = arrayOf("10 chunks (Low Latency)", "20 chunks (Balanced)", "50 chunks (High Latency)", "Unbounded (Max Backlog)")
                 val values = intArrayOf(10, 20, 50, 0)
                 val currentIndex = values.indexOf(pendingAudioQueueCapacity ?: 0).coerceAtLeast(0)
-                AlertDialog.Builder(requireContext())
+                MaterialAlertDialogBuilder(requireContext())
                     .setTitle(R.string.audio_queue_capacity)
                     .setSingleChoiceItems(options, currentIndex) { dialog, which ->
                         pendingAudioQueueCapacity = values[which]
@@ -4305,13 +4309,7 @@ class SettingsFragment : Fragment() {
         val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             // The file content is never logged, only the verdict.
-            val result = withContext(Dispatchers.IO) {
-                val files = uris.map { uri -> appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
-                if (files.any { it == null || it.size > 64 * 1024 }) CarPlayIdentityImport.Result.WrongFormat
-                else CarPlayIdentityImport.parseFiles(files.filterNotNull(), androidBase64).also {
-                    if (it is CarPlayIdentityImport.Result.Ok) CarPlayIdentityFile.save(appContext, it)
-                }
-            }
+            val result = withContext(Dispatchers.IO) { CarPlayIdentityFile.importPicked(appContext, uris, androidBase64) }
             val message = when (result) {
                 is CarPlayIdentityImport.Result.Ok -> R.string.carplay_native_import_ok
                 CarPlayIdentityImport.Result.WrongKey -> R.string.carplay_native_import_wrong_key
@@ -6066,15 +6064,15 @@ class SettingsFragment : Fragment() {
             when (backend) {
                 OemAppManager.ExecutionBackend.ROOT -> {
                     tvBackendStatus.setText(R.string.oem_app_backend_root)
-                    tvBackendStatus.setTextColor(ContextCompat.getColor(context, R.color.brand_primary))
+                    tvBackendStatus.setTextColor(ContextCompat.getColor(context, R.color.md_primary))
                 }
                 OemAppManager.ExecutionBackend.ADB -> {
                     tvBackendStatus.setText(R.string.oem_app_backend_adb)
-                    tvBackendStatus.setTextColor(ContextCompat.getColor(context, R.color.brand_primary))
+                    tvBackendStatus.setTextColor(ContextCompat.getColor(context, R.color.md_primary))
                 }
                 OemAppManager.ExecutionBackend.NONE -> {
                     tvBackendStatus.setText(R.string.oem_app_backend_none)
-                    tvBackendStatus.setTextColor(ContextCompat.getColor(context, R.color.material_orange_700))
+                    tvBackendStatus.setTextColor(ContextCompat.getColor(context, R.color.status_warning))
                 }
             }
 

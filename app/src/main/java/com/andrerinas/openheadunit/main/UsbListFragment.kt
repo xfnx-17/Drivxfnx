@@ -151,21 +151,21 @@ class UsbListFragment : Fragment() {
             // Blacklisted first: an accessory-mode device can carry a key, and the row must show it.
             if (isBlacklisted) {
                 holder.allowButton.setText(R.string.blacklisted)
-                holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.material_red_700))
+                holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.status_bad))
                 holder.allowButton.tag = position
                 holder.allowButton.isEnabled = true
                 holder.allowButton.setOnClickListener(this)
             } else if (device.isInAccessoryMode) {
                 holder.allowButton.setText(R.string.allowed)
-                holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.material_green_700))
+                holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.status_good))
                 holder.allowButton.isEnabled = false
             } else {
                 if (allowedDevices.contains(device.uniqueName)) {
                     holder.allowButton.setText(R.string.allowed)
-                    holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.material_green_700))
+                    holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.status_good))
                 } else {
                     holder.allowButton.setText(R.string.ignored)
-                    holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.material_orange_700))
+                    holder.allowButton.setTextColor(ContextCompat.getColor(mContext, R.color.status_warning))
                 }
                 holder.allowButton.tag = position
                 holder.allowButton.isEnabled = true

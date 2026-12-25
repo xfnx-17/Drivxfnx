@@ -501,8 +501,12 @@
         <b>2. Ograniczenie odpowiedzialności</b><br/>
         Drivxfnx jest udostępniany w stanie „takim, jaki jest” (as is), bez jakiejkolwiek gwarancji. Autorzy nie ponoszą odpowiedzialności za żadne wypadki, uszkodzenia pojazdu lub urządzenia ani konsekwencje prawne wynikające z używania tego oprogramowania.<br/><br/>
         <b>3. Brak powiązań</b><br/>
-        Ten projekt jest niezależną inicjatywą open source. Nie jest powiązany z firmą Google LLC ani marką Android Auto, nie jest przez nie wspierany i nie ma z nimi żadnych związków.
+        Ten projekt jest niezależną inicjatywą open source. Nie jest powiązany z firmami Google LLC i Apple Inc. ani markami Android Auto i CarPlay, nie jest przez nie wspierany i nie ma z nimi żadnych związków.
      ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Twoje dane</b><br/>
+        Bez konta, bez reklam, bez śledzenia. Tytuły utworów są wysyłane do LRCLIB, aby znaleźć tekst piosenki. Twoja lokalizacja, zaokrąglona do około 1 km, jest wysyłana do Open-Meteo, aby pokazać pogodę na ekranie głównym. Obie funkcje można wyłączyć w ustawieniach. Polityka prywatności i pełne warunki: %1$s, %2$s.
+    ]]></string>
 
     <!-- Toast Messages -->
     <string name="searching">Szukanie…</string>
@@ -1158,7 +1162,7 @@
     <string name="perm_mic_title">Mikrofon</string>
     <string name="perm_mic_help">Umożliwia Android Auto korzystanie z poleceń głosowych, Google Assistant i połączeń telefonicznych.</string>
     <string name="perm_location_title">Lokalizacja</string>
-    <string name="perm_location_help">Wysyła GPS do telefonu do nawigacji, skanuje połączenia bezprzewodowe i obsługuje tryb nocny oparty na lokalizacji.</string>
+    <string name="perm_location_help">Wysyła GPS do telefonu do nawigacji, skanuje połączenia bezprzewodowe i obsługuje tryb nocny oparty na lokalizacji. Służy też do pokazywania pogody na ekranie głównym.</string>
     <string name="perm_nearby_title">Urządzenia w pobliżu</string>
     <string name="perm_nearby_help">Potrzebne do łączenia przez Bluetooth i Wi-Fi, przekazywania dźwięku Bluetooth i automatycznego uruchamiania po wykryciu sparowanego urządzenia.</string>
     <string name="perm_notifications_title">Powiadomienia</string>
@@ -1166,7 +1170,7 @@
     <string name="perm_overlay_title">Wyświetlanie nad innymi aplikacjami</string>
     <string name="perm_overlay_help">Umożliwia aplikacji otwarcie ekranu samochodowego nad innymi aplikacjami, w tym podczas automatycznego uruchamiania.</string>
     <string name="perm_write_settings_title">Modyfikowanie ustawień systemu</string>
-    <string name="perm_write_settings_help">Umożliwia aplikacji automatyczne włączanie hotspotu dla połączeń bezprzewodowych.</string>
+    <string name="perm_write_settings_help">Umożliwia aplikacji automatyczne włączanie hotspotu dla połączeń bezprzewodowych. Pozwala też zmieniać jasność z ekranu głównego.</string>
     <string name="perm_storage_title">Pamięć masowa</string>
     <string name="perm_storage_help">Potrzebne do tworzenia i przywracania kopii zapasowej ustawień oraz do wybrania niestandardowego obrazu ładowania.</string>
     <string name="onb_ready_loading_intro">Jeszcze jedno: możesz teraz ustawić niestandardowy ekran ładowania wyświetlany podczas łączenia samochodu.</string>
@@ -1265,7 +1269,6 @@
     <string name="playback_focus_mode_never">Nigdy</string>
     <string name="playback_focus_mode_help">Automatycznie: Wstrzymuje inne odtwarzacze w stacji (np. radio FM) na czas odtwarzania dźwięku z Android Auto. Jeśli spowoduje to zatrzymanie muzyki na samym telefonie (gdy stacja służy jako głośnik Bluetooth), aplikacja przestanie to robić i zapamięta to zachowanie. Wybierz ten tryb ponownie, aby ponowić próbę.\n\nZawsze: Zawsze wstrzymuje inny dźwięk, gdy gra Android Auto. Jeśli muzyka urywa się po sekundzie lub dwóch przy włączonym Bluetooth, wróć do trybu Automatycznie.\n\nNigdy: Nigdy nie zmienia systemowego skupienia dźwięku. Inny dźwięk w radiu może dalej grać razem z Android Auto.</string>
     <string name="playback_focus_mode_static_hint">Gdy włączone jest Stałe skupienie dźwięku, ustawienie działa od połączenia telefonu przez całą sesję, a nie tylko podczas odtwarzania dźwięku.</string>
-    <string name="github_issues_url">https://github.com/andreknieriem/open-headunit/issues</string>
     <string name="support_rules_english_title">Wszystkie zgłoszenia w języku angielskim</string>
     <string name="boot_loop_paused_title">Uruchamianie łączności bezprzewodowej wstrzymane</string>
     <string name="boot_loop_paused_generic">To urządzenie uruchomiło się ponownie trzy razy z rzędu krótko po tym, jak Drivxfnx włączyło łączność bezprzewodową, więc tym razem pozostała wyłączona. USB nadal działa. Otwórz aplikację, aby włączyć ją ponownie.</string>

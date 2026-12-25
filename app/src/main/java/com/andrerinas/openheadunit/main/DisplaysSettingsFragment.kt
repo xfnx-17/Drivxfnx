@@ -444,6 +444,7 @@ class DisplaysSettingsFragment : Fragment() {
         onConfirm: (String) -> Unit
     ) {
         val editView = EditText(context).apply {
+            setHint(titleResId)
             inputType = InputType.TYPE_CLASS_TEXT
             setText(initialValue)
         }

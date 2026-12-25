@@ -7,7 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.Switch
+import android.widget.CompoundButton
 import android.widget.TextView
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -45,7 +45,7 @@ class OverlayLineAdapter(
         val description: TextView = view.findViewById(R.id.method_description)
         val btnMoveUp: ImageButton = view.findViewById(R.id.btn_move_up)
         val btnMoveDown: ImageButton = view.findViewById(R.id.btn_move_down)
-        val toggle: Switch = view.findViewById(R.id.method_toggle)
+        val toggle: CompoundButton = view.findViewById(R.id.method_toggle)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =

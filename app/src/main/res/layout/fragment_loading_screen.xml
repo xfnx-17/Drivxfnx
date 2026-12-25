@@ -51,7 +51,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/loading_screen_no_media"
-                            android:textColor="#66FFFFFF"
+                            android:textColor="#CCFFFFFF"
                             android:textSize="14sp"
                             android:gravity="center" />
 
@@ -100,7 +100,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="@string/loading_screen_tap_fullscreen_hint"
-                    android:textColor="#777777"
+                    android:textColor="?android:attr/textColorSecondary"
                     android:textSize="12sp"
                     android:gravity="center"
                     android:visibility="gone" />
@@ -111,7 +111,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:textColor="#AAAAAA"
+                    android:textColor="?android:attr/textColorSecondary"
                     android:textSize="13sp" />
 
                 <TextView
@@ -119,7 +119,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:textColor="#AAAAAA"
+                    android:textColor="?android:attr/textColorSecondary"
                     android:textSize="13sp" />
 
                 <TextView
@@ -127,7 +127,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/loading_screen_supported_formats"
-                    android:textColor="#AAAAAA"
+                    android:textColor="?android:attr/textColorSecondary"
                     android:textSize="13sp" />
 
                 <!-- Toggles -->
@@ -155,7 +155,7 @@
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="15sp" />
 
-                        <Switch
+                        <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/toggle_show_text"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content" />
@@ -178,7 +178,7 @@
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="15sp" />
 
-                        <Switch
+                        <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/toggle_keep_aspect_ratio"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content" />
@@ -244,7 +244,7 @@
                             android:textColor="?android:attr/textColorPrimary"
                             android:textSize="15sp" />
 
-                        <Switch
+                        <com.google.android.material.switchmaterial.SwitchMaterial
                             android:id="@+id/toggle_loop_video"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content" />
@@ -273,7 +273,7 @@
                     android:text="@string/loading_screen_remove"
                     android:visibility="gone"
                     android:background="?android:attr/selectableItemBackground"
-                    android:textColor="#FF6B6B" />
+                    android:textColor="?attr/colorError" />
 
             </LinearLayout>
 
@@ -329,7 +329,7 @@
             android:layout_gravity="bottom|center_horizontal"
             android:layout_marginBottom="24dp"
             android:text="@string/loading_screen_tap_to_close"
-            android:textColor="#66FFFFFF"
+            android:textColor="#CCFFFFFF"
             android:textSize="13sp" />
 
     </FrameLayout>

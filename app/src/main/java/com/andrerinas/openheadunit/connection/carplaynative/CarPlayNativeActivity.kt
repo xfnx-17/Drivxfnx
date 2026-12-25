@@ -200,9 +200,9 @@ class CarPlayNativeActivity : SurfaceActivity(), IProjectionView.Callbacks {
         val options = buildList {
             add(ExitOption(R.string.exit_dialog_stop, R.drawable.ic_stop, android.graphics.Color.RED))
             if (usingWireless && settings.showsWifi()) {
-                add(ExitOption(R.string.switch_driver, R.drawable.ic_phone, android.graphics.Color.LTGRAY))
+                add(ExitOption(R.string.switch_driver, R.drawable.ic_phone, ContextCompat.getColor(this@CarPlayNativeActivity, R.color.md_on_surface_variant)))
             }
-            add(ExitOption(R.string.exit_dialog_background, R.drawable.ic_home, android.graphics.Color.LTGRAY))
+            add(ExitOption(R.string.exit_dialog_background, R.drawable.ic_home, ContextCompat.getColor(this@CarPlayNativeActivity, R.color.md_on_surface_variant)))
         }
         val adapter = object : android.widget.BaseAdapter() {
             override fun getCount(): Int = options.size

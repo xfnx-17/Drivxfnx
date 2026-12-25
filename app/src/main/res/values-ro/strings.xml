@@ -527,8 +527,12 @@
         <b>2. Limitarea răspunderii</b><br/>
         Drivxfnx este oferit "ca atare", fără nicio garanție. Dezvoltatorii nu își asumă răspunderea pentru accidente, daune ale mașinii/telefonului sau consecințe legale apărute din folosirea acestui software.<br/><br/>
         <b>3. Fără afiliere</b><br/>
-        Acest proiect este o inițiativă open-source independentă și nu este afiliat cu Google LLC sau cu brandul Android Auto, nici susținut sau asociat în vreun fel de acestea.
+        Acest proiect este o inițiativă open-source independentă și nu este afiliat cu Google LLC, cu Apple Inc. sau cu brandurile Android Auto și CarPlay, nici susținut sau asociat în vreun fel de acestea.
      ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Datele tale</b><br/>
+        Fără cont, fără reclame, fără urmărire. Titlurile melodiilor sunt trimise la LRCLIB pentru a găsi versurile. Locația ta, rotunjită la aproximativ 1 km, este trimisă la Open-Meteo pentru vremea de pe ecranul principal. Ambele pot fi dezactivate în setări. Politica de confidențialitate și termenii compleți: %1$s, %2$s.
+    ]]></string>
 
     <!-- Toast Messages -->
     <string name="searching">Se caută…</string>
@@ -1197,7 +1201,7 @@
     <string name="perm_mic_title">Microfon</string>
     <string name="perm_mic_help">Permite Android Auto să folosească comenzile vocale, Asistentul Google și apelurile telefonice.</string>
     <string name="perm_location_title">Locație</string>
-    <string name="perm_location_help">Trimite poziția GPS către telefon pentru navigație, caută conexiuni wireless și controlează modul de noapte în funcție de locație.</string>
+    <string name="perm_location_help">Trimite poziția GPS către telefon pentru navigație, caută conexiuni wireless și controlează modul de noapte în funcție de locație. Se folosește și pentru vremea de pe ecranul principal.</string>
     <string name="perm_nearby_title">Dispozitive din apropiere</string>
     <string name="perm_nearby_help">Necesară pentru conectarea prin Bluetooth și Wi-Fi, pentru direcționarea audio Bluetooth și pentru pornirea automată la un dispozitiv asociat.</string>
     <string name="perm_notifications_title">Notificări</string>
@@ -1205,7 +1209,7 @@
     <string name="perm_overlay_title">Afișare peste alte aplicații</string>
     <string name="perm_overlay_help">Permite aplicației să deschidă ecranul mașinii peste alte aplicații, inclusiv la pornirea automată.</string>
     <string name="perm_write_settings_title">Modificarea setărilor de sistem</string>
-    <string name="perm_write_settings_help">Permite aplicației să activeze automat hotspotul pentru conexiunile wireless.</string>
+    <string name="perm_write_settings_help">Permite aplicației să activeze automat hotspotul pentru conexiunile wireless. Permite și reglarea luminozității din ecranul principal.</string>
     <string name="perm_storage_title">Stocare</string>
     <string name="perm_storage_help">Necesară pentru copierea de rezervă și restaurarea setărilor și pentru alegerea unei imagini de încărcare personalizate.</string>
     <string name="onb_vehicle_help_sideload">Dacă alegi o marcă reală de mașină, sigla ei apare și pe butonul de ieșire din Android Auto, dar Android Auto nu mai afișează aplicațiile instalate din afara Magazinului Play. Păstrează „Google” sau „Drivxfnx” dacă folosești astfel de aplicații.</string>

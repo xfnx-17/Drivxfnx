@@ -592,8 +592,12 @@
         <b>2. Haftungsausschluss</b><br/>
         Drivxfnx wird „wie besehen“ ohne jegliche Gewährleistung bereitgestellt. Die Entwickler übernehmen keine Haftung für Unfälle, Schäden an Fahrzeug oder Gerät oder rechtliche Folgen, die aus der Nutzung dieser Software entstehen.<br/><br/>
         <b>3. Keine Zugehörigkeit</b><br/>
-        Dieses Projekt ist eine unabhängige Open-Source-Initiative und steht in keiner Verbindung zu Google LLC oder der Marke Android Auto.
+        Dieses Projekt ist eine unabhängige Open-Source-Initiative und steht in keiner Verbindung zu Google LLC, Apple Inc. oder den Marken Android Auto und CarPlay.
      ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. Deine Daten</b><br/>
+        Kein Konto, keine Werbung, kein Tracking. Songtitel gehen an LRCLIB, um Liedtexte zu finden. Dein Standort, auf etwa 1 km gerundet, geht für das Wetter auf dem Startbildschirm an Open-Meteo. Beides lässt sich in den Einstellungen abschalten. Datenschutzerklärung und vollständige Bedingungen: %1$s, %2$s.
+    ]]></string>
 
     <!-- Toast Messages -->
     <string name="searching">Suche…</string>
@@ -1225,7 +1229,7 @@
     <string name="perm_mic_title">Mikrofon</string>
     <string name="perm_mic_help">Ermöglicht Android Auto die Nutzung von Sprachbefehlen, dem Google Assistant und Telefonanrufen.</string>
     <string name="perm_location_title">Standort</string>
-    <string name="perm_location_help">Sendet den GPS-Standort für die Navigation an das Telefon, sucht nach kabellosen Verbindungen und steuert den standortbasierten Nachtmodus.</string>
+    <string name="perm_location_help">Sendet den GPS-Standort für die Navigation an das Telefon, sucht nach kabellosen Verbindungen und steuert den standortbasierten Nachtmodus. Auch für das Wetter auf dem Startbildschirm.</string>
     <string name="perm_nearby_title">Geräte in der Nähe</string>
     <string name="perm_nearby_help">Wird benötigt, um per Bluetooth und WLAN zu verbinden, Bluetooth-Audio weiterzuleiten und automatisch zu starten, wenn ein gekoppeltes Gerät verbunden ist.</string>
     <string name="perm_notifications_title">Benachrichtigungen</string>
@@ -1233,7 +1237,7 @@
     <string name="perm_overlay_title">Über anderen Apps einblenden</string>
     <string name="perm_overlay_help">Ermöglicht der App, den Autobildschirm über anderen Apps zu öffnen, auch wenn sie automatisch startet.</string>
     <string name="perm_write_settings_title">Systemeinstellungen ändern</string>
-    <string name="perm_write_settings_help">Ermöglicht der App, den Hotspot für kabellose Verbindungen automatisch einzuschalten.</string>
+    <string name="perm_write_settings_help">Ermöglicht der App, den Hotspot für kabellose Verbindungen automatisch einzuschalten. Damit kann der Startbildschirm auch die Helligkeit ändern.</string>
     <string name="perm_storage_title">Speicher</string>
     <string name="perm_storage_help">Wird benötigt, um deine Einstellungen zu sichern und wiederherzustellen sowie ein eigenes Ladebild auszuwählen.</string>
     <string name="onb_ready_loading_intro">Noch etwas: Du kannst jetzt einen eigenen Ladebildschirm festlegen, der angezeigt wird, während sich das Auto verbindet.</string>

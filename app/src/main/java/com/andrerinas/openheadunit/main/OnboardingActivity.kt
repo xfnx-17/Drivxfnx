@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.Html
+import android.text.TextUtils
 import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.View
@@ -385,8 +386,7 @@ class OnboardingActivity : BaseActivity() {
         }
 
         // --- Safety ---
-        findViewById<TextView>(R.id.onb_safety_text).text =
-            Html.fromHtml(getString(R.string.disclaimer_text))
+        findViewById<TextView>(R.id.onb_safety_text).text = safetyText()
         findViewById<MaterialCheckBox>(R.id.onb_safety_accept).apply {
             isChecked = settings.hasAcceptedDisclaimer
             setOnCheckedChangeListener { _, checked ->
@@ -908,13 +908,19 @@ class OnboardingActivity : BaseActivity() {
         if (step > 0) goBack() else onDoItLater()
     }
 
+    /** Drivxfnx: what the user agrees to, and what is sent where, with the way to the full texts. */
+    private fun safetyText() = Html.fromHtml(
+        getString(R.string.disclaimer_text) + "<br/><br/>" + getString(R.string.disclaimer_data,
+            TextUtils.htmlEncode(getString(R.string.settings)), TextUtils.htmlEncode(getString(R.string.about)))
+    )
+
     private fun onRestoreSettings() {
         if (settings.hasAcceptedDisclaimer) {
             showRestoreSettingsOptions()
         } else {
             MaterialAlertDialogBuilder(this, R.style.DarkAlertDialog)
                 .setTitle(R.string.disclaimer_title)
-                .setMessage(Html.fromHtml(getString(R.string.disclaimer_text)))
+                .setMessage(safetyText())
                 .setPositiveButton(R.string.disclaimer_accept) { _, _ ->
                     findViewById<MaterialCheckBox>(R.id.onb_safety_accept).isChecked = true
                     showRestoreSettingsOptions()
@@ -1254,7 +1260,7 @@ class OnboardingActivity : BaseActivity() {
 
     /** The verdict box: a check on a green wash when something passed, a cross on red otherwise. */
     private fun showVideoSummary(passed: Boolean, title: String, detail: String?) {
-        val accent = ContextCompat.getColor(this, if (passed) R.color.material_green_700 else R.color.material_red_700)
+        val accent = ContextCompat.getColor(this, if (passed) R.color.status_good else R.color.status_bad)
         findViewById<View>(R.id.onb_video_summary).apply {
             visibility = View.VISIBLE
             background = GradientDrawable().apply {
@@ -1284,9 +1290,9 @@ class OnboardingActivity : BaseActivity() {
         val accent = ContextCompat.getColor(
             this,
             when {
-                passed -> R.color.material_green_700
-                unchecked -> R.color.material_orange_700
-                else -> R.color.material_red_700
+                passed -> R.color.status_good
+                unchecked -> R.color.status_warning
+                else -> R.color.status_bad
             }
         )
         val frames = if (outcome.drawnFrames >= 0) outcome.drawnFrames else outcome.renderedFrames
@@ -1593,18 +1599,7 @@ class OnboardingActivity : BaseActivity() {
         val base64: (String) -> ByteArray = { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }
         lifecycleScope.launch {
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val files = uris.map { uri -> appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
-                if (files.any { it == null || it.size > 64 * 1024 }) {
-                    com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityImport.Result.WrongFormat
-                } else {
-                    com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityImport
-                        .parseFiles(files.filterNotNull(), base64)
-                        .also {
-                            if (it is com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityImport.Result.Ok) {
-                                com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityFile.save(appContext, it)
-                            }
-                        }
-                }
+                com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityFile.importPicked(appContext, uris, base64)
             }
             val message = when (result) {
                 is com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityImport.Result.Ok -> {

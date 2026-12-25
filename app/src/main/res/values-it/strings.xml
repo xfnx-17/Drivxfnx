@@ -532,7 +532,11 @@
         <b>2. Limitazione di responsabilità</b><br/>
         Drivxfnx è fornito "così com\'è" senza garanzie di alcun tipo. Gli sviluppatori non si assumono alcuna responsabilità per eventuali incidenti, danni al veicolo/dispositivo o conseguenze legali derivanti dall\'uso di questo software.<br/><br/>
         <b>3. Nessuna affiliazione</b><br/>
-        Questo progetto è un\'iniziativa indipendente open-source e non è affiliato, approvato o collegato a Google LLC o al marchio Android Auto.
+        Questo progetto è un\'iniziativa indipendente open-source e non è affiliato, approvato o collegato a Google LLC, ad Apple Inc. o ai marchi Android Auto e CarPlay.
+    ]]></string>
+    <string name="disclaimer_data"><![CDATA[
+        <b>4. I tuoi dati</b><br/>
+        Nessun account, nessuna pubblicità, nessun tracciamento. I titoli dei brani vengono inviati a LRCLIB per trovare i testi. La tua posizione, arrotondata a circa 1 km, viene inviata a Open-Meteo per il meteo nella schermata iniziale. Puoi disattivare entrambi nelle impostazioni. Informativa sulla privacy e condizioni complete: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -1203,7 +1207,7 @@
     <string name="perm_mic_title">Microfono</string>
     <string name="perm_mic_help">Permette ad Android Auto di usare i comandi vocali, Google Assistente e le chiamate.</string>
     <string name="perm_location_title">Posizione</string>
-    <string name="perm_location_help">Invia il GPS al telefono per la navigazione, cerca le connessioni wireless e gestisce la modalità notte in base alla posizione.</string>
+    <string name="perm_location_help">Invia il GPS al telefono per la navigazione, cerca le connessioni wireless e gestisce la modalità notte in base alla posizione. Serve anche per il meteo nella schermata iniziale.</string>
     <string name="perm_nearby_title">Dispositivi nelle vicinanze</string>
     <string name="perm_nearby_help">Necessaria per connettersi via Bluetooth e Wi-Fi, instradare l\'audio Bluetooth e avviarsi in automatico con un dispositivo associato.</string>
     <string name="perm_notifications_title">Notifiche</string>
@@ -1211,7 +1215,7 @@
     <string name="perm_overlay_title">Mostra sopra altre app</string>
     <string name="perm_overlay_help">Permette all\'app di aprire lo schermo dell\'auto sopra le altre app, anche con l\'avvio automatico.</string>
     <string name="perm_write_settings_title">Modifica impostazioni di sistema</string>
-    <string name="perm_write_settings_help">Permette all\'app di attivare automaticamente l\'hotspot per le connessioni wireless.</string>
+    <string name="perm_write_settings_help">Permette all\'app di attivare automaticamente l\'hotspot per le connessioni wireless. Permette anche di regolare la luminosità dalla schermata iniziale.</string>
     <string name="perm_storage_title">Spazio di archiviazione</string>
     <string name="perm_storage_help">Necessario per eseguire il backup e il ripristino delle impostazioni e per scegliere un\'immagine di caricamento personalizzata.</string>
     <string name="onb_vehicle_help_sideload">Scegliendo una vera marca di auto, il suo logo appare anche sul pulsante di uscita di Android Auto, ma Android Auto smette di elencare le app installate fuori dal Play Store. Se usi quelle app, lascia \"Google\" o \"Drivxfnx\".</string>
