@@ -168,8 +168,7 @@ class CarPlayWirelessManager(
     fun deferBackground(durationMs: Long) {
         val until = clock() + durationMs.coerceAtLeast(0L)
         if (until > holdUntilMs) holdUntilMs = until
-        activeIap2Runner?.stop()
-        activeIap2Runner = null
+        endTalk()
         AppLog.i("CarPlayWireless: background probe deferred for ${durationMs}ms")
     }
 
@@ -212,7 +211,9 @@ class CarPlayWirelessManager(
             if (!isLive && !aaSessionLive()) nudgeReconnect()
             return true
         }
-        return synchronized(startLock) { start(mine) }
+        val started = synchronized(startLock) { start(mine) }
+        // A network joined after the last look but before [waitingForWifi] was set was told to nobody, so look once more.
+        return started || waitingForWifi && findWifi() != null && start()
     }
 
     private fun wanted(mine: Int) = run == mine
@@ -246,7 +247,7 @@ class CarPlayWirelessManager(
             return giveUp(mine)
         }
         // Drivxfnx: with the joined network's password typed in, the iPhone meets us there and no own network is opened.
-        if (joinedWifiPassword().isEmpty()) startLocalHotspotIfSupported()
+        if (joinedWifiPassword().isEmpty()) startLocalHotspotIfSupported() else stopLocalHotspot()
         val wifi = waitForWifiNetwork(mine)
         if (!wanted(mine)) return giveUp(mine)
         if (wifi == null) {
@@ -265,6 +266,8 @@ class CarPlayWirelessManager(
 
         return try {
             val wildcard = InetAddress.getByName("0.0.0.0")
+            val adapter = BluetoothAdapter.getDefaultAdapter()
+            val hasBluetooth = module != null || adapter != null
             val airPlay = AirPlayServer(
                 bindAddress = wildcard,
                 info = CarPlayNativeInfo.config(product, macText, width, height, densityDpi(), options(), wireless = true),
@@ -277,7 +280,7 @@ class CarPlayWirelessManager(
                 elapsed = clock,
                 acceptsPeer = { peer -> !peer.isLoopbackAddress },
                 verifiedOnly = true,
-                allowsPairing = ::allowsNewPhone,
+                allowsPairing = { wanted(mine) && allowsNewPhone(hasBluetooth) },
             )
             airPlayPort = airPlay.start()
             if (!keep(mine, airPlay) { server = airPlay }) return giveUp(mine)
@@ -301,7 +304,6 @@ class CarPlayWirelessManager(
             responder.start()
             if (!keep(mine, responder) { mdns = responder }) return giveUp(mine)
 
-            val adapter = BluetoothAdapter.getDefaultAdapter()
             val link = module
             if (link != null) {
                 link.onPhone = { stream ->
@@ -336,14 +338,14 @@ class CarPlayWirelessManager(
         start()
     }
 
-    private fun allowsNewPhone(): Boolean {
-        val allowed = CarPlayPairingPolicy.allowsNewPhone(isLive, module != null || bluetooth != null, metPhoneAtMs, clock())
+    private fun allowsNewPhone(hasBluetooth: Boolean): Boolean {
+        val allowed = CarPlayPairingPolicy.allowsNewPhone(isLive, hasBluetooth, metPhoneAtMs, clock())
         if (!allowed) AppLog.w("CarPlayWireless: a new phone may not pair now (CarPlay runs, or no iPhone came over Bluetooth)")
         return allowed
     }
 
     /** The song goes out only while CarPlay is up, so the home card never shows one without it. */
-    private fun onSong(song: CarPlaySong?) = synchronized(sessionLock) {
+    internal fun onSong(song: CarPlaySong?) = synchronized(sessionLock) {
         latestSong = song
         if (isLive) nowPlayingFlow.value = song
     }
@@ -373,8 +375,7 @@ class CarPlayWirelessManager(
         if (wasActive) {
             AppLog.i("CarPlayWireless: session ended ($reason)")
             runCatching { server?.disconnectCurrent(reason) }
-            activeIap2Runner?.stop()
-            activeIap2Runner = null
+            endTalk()
             runCatching { video.unhookKeyframeRequests() }
             runCatching { video.stop("CarPlay wireless ended") }
             runCatching { audio.close() }
@@ -415,17 +416,16 @@ class CarPlayWirelessManager(
         // The iPhone's stream ends before the sound and the picture close, and before its network goes.
         runCatching { airPlay?.disconnectCurrent("wireless manager stopped") }
         stopSession("wireless manager stopped")
-        activeIap2Runner?.stop()
-        activeIap2Runner = null
+        endTalk()
         parts.forEach { runCatching { it.close() } }
-        stopLocalHotspot()
+        // A start that already runs uses the same own network again.
+        synchronized(runLock) { if (!running.get()) stopLocalHotspot() }
     }
 
     /** Clears any stale BT iAP2 handoff and refreshes mDNS discovery so an idle iPhone reconnects. */
     fun nudgeReconnect() {
         AppLog.i("CarPlayWireless: nudging idle reconnect")
-        activeIap2Runner?.stop()
-        activeIap2Runner = null
+        endTalk()
         module?.retryNow()
         mdns?.resetDiscovery()
     }
@@ -474,8 +474,15 @@ class CarPlayWirelessManager(
             stream.close()
             return
         }
-        activeIap2Runner?.stop()
+        endTalk()
         talkTo(stream, signer, btMacBytes, macText, pairingId, publicKeyHex, wifi)
+    }
+
+    /** Ends the talk with an iPhone over Bluetooth. Its song goes with it: the next session can be another phone's. */
+    private fun endTalk() {
+        activeIap2Runner?.stop()
+        activeIap2Runner = null
+        synchronized(sessionLock) { latestSong = null }
     }
 
     /** Starts the talk with an iPhone over [stream], whichever Bluetooth brought it. */
@@ -520,7 +527,7 @@ class CarPlayWirelessManager(
         pairingId: String,
         publicKeyHex: String,
     ) {
-        activeIap2Runner?.stop()
+        endTalk()
         if (aaSessionLive() || isDeferred()) {
             AppLog.i("CarPlayWireless: BT iAP2 from ${device.address} ignored (AA active or CarPlay deferred)")
             runCatching { stream.close() }
@@ -544,8 +551,7 @@ class CarPlayWirelessManager(
                 if (sessionActive) return true
                 if (aaSessionLive() || isDeferred() || !gate.begin("wireless $peer", aaSessionLive())) {
                     AppLog.w("CarPlayWireless: AirPlay connection from $peer refused (AA active or deferred)")
-                    activeIap2Runner?.stop()
-                    activeIap2Runner = null
+                    endTalk()
                     return false
                 }
                 sessionActive = true

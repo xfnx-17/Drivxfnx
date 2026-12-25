@@ -3,12 +3,16 @@ package com.andrerinas.openheadunit.connection.carplaynative.wireless
 import android.content.Context
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.connection.carplaynative.BoxGate
+import com.andrerinas.openheadunit.connection.carplaynative.airplay.AirPlayStorage
+import com.andrerinas.openheadunit.connection.carplaynative.airplay.FakeAirPlayPhone
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.LogCapture
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.RecordingAudioSink
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.RecordingVideoSink
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.StubSigner
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.awaitTrue
+import com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtMessages
+import com.andrerinas.openheadunit.utils.AppLog
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,9 +22,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowBluetoothAdapter
+import java.io.File
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
+import java.net.NetworkInterface
 import java.util.concurrent.Callable
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -38,6 +45,7 @@ class CarPlayWirelessStartTest {
     private val pool = Executors.newCachedThreadPool()
     private val log = LogCapture()
     private val links = CopyOnWriteArrayList<CarPlayModuleLink>()
+    private val phones = CopyOnWriteArrayList<FakeAirPlayPhone>()
     private val wifi = CarPlayWirelessManager.WifiNetworkInfo(
         ipv4 = InetAddress.getByName("127.0.0.1") as Inet4Address, addresses = listOf("127.0.0.1"), ssid = "Car", passphrase = "secret-1", channel = 36,
     )
@@ -57,6 +65,7 @@ class CarPlayWirelessStartTest {
     }
 
     @After fun tearDown() {
+        phones.forEach { it.close() }
         manager.close()
         pool.shutdownNow()
         log.close()
@@ -120,5 +129,67 @@ class CarPlayWirelessStartTest {
         assertTrue(manager.start())
         assertTrue(manager.start())
         assertOneIsLeft()
+    }
+
+    @Test fun `a network that is joined after the last look still starts it`() {
+        val looks = AtomicInteger()
+        manager.findWifi = { if (looks.incrementAndGet() <= 15) null else wifi }
+        assertTrue(manager.start())
+        assertOneIsLeft()
+    }
+
+    /** Whether an iPhone the car does not know gets saved as known. The server takes no phone from this device itself, so over its network address. */
+    private fun newPhonePairs(): Boolean {
+        val folder = File(context.noBackupFilesDir, "carplay/airplay")
+        val saved = { folder.listFiles().orEmpty().sortedBy { it.name }.map { it.readBytes().toList() } }
+        val port = log.lines.last { it.contains("AirPlay listening on port") }.substringAfter("on port ").substringBefore(' ').toInt()
+        val here = NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }.first { it is Inet4Address && !it.isLoopbackAddress }
+        val identity = AirPlayStorage(folder).identity()
+        val before = saved()
+        val phone = FakeAirPlayPhone(here, port).also { phones.add(it) }
+        runCatching { phone.pair(identity) }
+        return saved() != before
+    }
+
+    /** Runs [then] at the moment the manager logs [line]. */
+    private fun whenLogged(line: String, then: () -> Unit) {
+        AppLog.LOGGER = object : AppLog.Logger {
+            override fun println(priority: Int, tag: String, msg: String) {
+                log.println(priority, tag, msg)
+                if (msg.contains(line)) then()
+            }
+        }
+    }
+
+    @Test fun `a new phone may not pair before it came over Bluetooth, also not while the start goes on`() {
+        var paired: Boolean? = null
+        whenLogged("AirPlay listening on port") { paired = newPhonePairs() }
+        assertTrue(manager.start())
+        assertEquals(false, paired)
+        assertFalse(newPhonePairs())
+    }
+
+    @Test fun `a new phone may not pair while the manager stops`() {
+        ShadowBluetoothAdapter.setIsBluetoothSupported(false)
+        assertTrue(manager.start())
+        assertTrue("without any Bluetooth a phone cannot come over it first", newPhonePairs())
+        assertTrue(awaitTrue { manager.isLive })
+        var paired: Boolean? = null
+        whenLogged("session ended") { paired = newPhonePairs() }
+        manager.close()
+        assertEquals(false, paired)
+    }
+
+    @Test fun `a new session does not begin with the last one's song`() {
+        ShadowBluetoothAdapter.setIsBluetoothSupported(false)
+        assertTrue(manager.start())
+        assertTrue(newPhonePairs())
+        assertTrue(awaitTrue { manager.isLive })
+        manager.onSong(CarPlaySong(title = "Old", artist = "A", album = null, durationMs = null, art = null, playing = true, positionMs = 0, atMs = 0))
+        assertEquals("Old", manager.nowPlaying.value?.title)
+        manager.stopSession("the phone left")
+        assertTrue(newPhonePairs())
+        assertTrue(awaitTrue { manager.isLive })
+        assertEquals(null, manager.nowPlaying.value?.title)
     }
 }
