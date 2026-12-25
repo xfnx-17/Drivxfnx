@@ -40,6 +40,7 @@ class CarPlayModuleLink(
     @Volatile private var opening: ZbtChannelOpening? = null
     @Volatile private var stream: ModuleStream? = null
     @Volatile private var nextTryAt = 0L
+    @Volatile private var retryAsked = false
 
     /** Takes a stream to a connected iPhone. Until it is set, no iAP2 byte is sent. */
     @Volatile var onPhone: ((BlockingDuplexByteStream) -> Unit)? = null
@@ -52,13 +53,16 @@ class CarPlayModuleLink(
         Thread({ run() }, "carplay-module").apply { isDaemon = true; start() }
     }
 
+    /** Null when the module does not answer in time, or once this link is closed. */
     fun awaitMac(timeoutMs: Long): ByteArray? {
         named.await(timeoutMs, TimeUnit.MILLISECONDS)
         return moduleMac
     }
 
-    /** Tries the connected iPhone again now, not after the wait. */
+    /** Tries the connected iPhone again now, not after the wait. Once: a link that then drops by itself waits again. */
     fun retryNow() {
+        // The caller has just closed the link, but only [serve] notices that and starts the wait.
+        retryAsked = stream != null
         nextTryAt = 0L
     }
 
@@ -112,7 +116,8 @@ class CarPlayModuleLink(
                     val current = stream
                     if (current?.isClosed == true) {
                         stream = null
-                        nextTryAt = SystemClock.elapsedRealtime() + retryMs
+                        nextTryAt = if (retryAsked) 0L else SystemClock.elapsedRealtime() + retryMs
+                        retryAsked = false
                     }
                     val take = onPhone
                     if (linked && stream == null && take != null && !isBusy() &&
@@ -148,6 +153,7 @@ class CarPlayModuleLink(
 
     override fun close() {
         running.set(false)
+        named.countDown()
         opening?.close()
         endStream()
     }

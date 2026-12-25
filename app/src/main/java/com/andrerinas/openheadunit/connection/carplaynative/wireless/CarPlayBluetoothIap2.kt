@@ -145,7 +145,7 @@ class CarPlayBluetoothIap2(
     }
 
     /** Wraps a [BluetoothSocket] in [BlockingDuplexByteStream] so [com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Pump] can drive it. */
-    private class BluetoothDuplexStream(private val socket: BluetoothSocket) : BlockingDuplexByteStream {
+    internal class BluetoothDuplexStream(private val socket: BluetoothSocket) : BlockingDuplexByteStream {
         private val closed = AtomicBoolean(false)
         private val rxQueue = LinkedBlockingQueue<ByteArray>(64)
         private val reader = Thread({ readLoop() }, "carplay-bt-iap2-rx").apply { isDaemon = true; start() }
@@ -175,7 +175,7 @@ class CarPlayBluetoothIap2(
         }
 
         override fun recv(maxBytes: Int, timeoutMs: Long): ByteArray? {
-            if (closed.get() && rxQueue.isEmpty()) return null
+            if (closed.get() && rxQueue.isEmpty()) return ByteArray(0)
             return try {
                 rxQueue.poll(timeoutMs.coerceAtLeast(1L), TimeUnit.MILLISECONDS)
             } catch (_: InterruptedException) {

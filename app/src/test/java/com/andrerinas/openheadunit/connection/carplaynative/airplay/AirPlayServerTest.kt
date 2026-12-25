@@ -5,9 +5,11 @@ import com.andrerinas.openheadunit.connection.carplaybox.CarPlayBoxAudioFormat
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.AirPlayTouchReport.Contact
 import com.andrerinas.openheadunit.connection.carplaynative.codec.BinaryPlist
 import com.andrerinas.openheadunit.connection.carplaynative.codec.PlistValue
+import com.andrerinas.openheadunit.utils.AppLog
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -28,11 +30,12 @@ class AirPlayServerTest {
         val ended = CopyOnWriteArrayList<String>()
         val beforeSetup = CopyOnWriteArrayList<String>()
         @Volatile var accepts = true
+        @Volatile var whenEnded: () -> Unit = {}
         override fun onControlConnectionAccepted(peer: String) = accepts
         override fun onControlConnection(peer: String) { peers.add(peer) }
         override fun onVideoSize(width: Int, height: Int) { sizes.add(width to height) }
         override fun onStreaming() { streaming.incrementAndGet() }
-        override fun onEnded(reason: String) { ended.add(reason) }
+        override fun onEnded(reason: String) { ended.add(reason); whenEnded() }
         override fun onEndedBeforeSetup(reason: String) { beforeSetup.add(reason) }
     }
 
@@ -480,6 +483,54 @@ class AirPlayServerTest {
         assertTrue(awaitTrue { log.count("ended without a session") == 1 })
         phone().info()
         strangers.drop(2).forEach { assertEquals(200, it.request("OPTIONS", "*").status) }
+    }
+
+    @Test fun overWifiAPhoneThatComesWhileTheOldSessionEndsKeepsItsConnection() {
+        val wifi = wifiServer()
+        val first = session().phone
+        val dropped = AtomicBoolean()
+        // As the wireless manager does: it takes a moment, then drops what is left of the session.
+        events.whenEnded = {
+            awaitTrue(1_000) { events.peers.size == 2 }
+            Thread.sleep(200) // a phone that was let in too early holds the session by now
+            wifi.disconnectCurrent("ended")
+            dropped.set(true)
+        }
+        first.setupStreams(first.stream(110, 5))
+        first.close()
+        assertTrue(awaitTrue { events.ended.size == 1 })
+        val second = phone()
+        second.pair(identity)
+        assertTrue(awaitTrue { dropped.get() && events.peers.size == 2 })
+        assertEquals("the end of the old session cut the new phone off", 200, second.request("POST", "/feedback").status)
+    }
+
+    @Test fun overWifiAPhonePushedOutOfTheWaitingLineTakesNoSession() {
+        wifiServer()
+        val first = session().phone
+        val line = AppLog.LOGGER
+        val pushing = AtomicBoolean()
+        val pushedOut = AtomicBoolean()
+        // The second phone passes pair-verify at the moment four other devices push it out.
+        AppLog.LOGGER = object : AppLog.Logger {
+            override fun println(priority: Int, tag: String, msg: String) {
+                line.println(priority, tag, msg)
+                if (!msg.contains("pair-verify done") || !pushing.compareAndSet(false, true)) return
+                repeat(4) { phone().info() }
+                pushedOut.set(true)
+            }
+        }
+        try {
+            val late = phone()
+            late.pair(identity)
+            assertTrue(late.isClosedByServer())
+            assertTrue(awaitTrue(8_000) { pushedOut.get() })
+            Thread.sleep(300)
+        } finally {
+            AppLog.LOGGER = line
+        }
+        assertEquals("a closed connection took the running session", 200, first.request("POST", "/feedback").status)
+        assertEquals(1, events.peers.size)
     }
 
     @Test fun closeAlsoEndsAConnectionThatWaits() {

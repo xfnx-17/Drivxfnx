@@ -45,9 +45,9 @@ class CarPlayModuleLinkTest {
 
     private fun say(id: Int, body: ByteArray) { toApp.write(ZbtFraming.encodeFrame(body, id)); toApp.flush() }
 
-    private fun startLink(settleMs: Long = 0L): CarPlayModuleLink {
+    private fun startLink(settleMs: Long = 0L, retryMs: Long = 0L): CarPlayModuleLink {
         val source = PipedInputStream(toApp, 65536)
-        return CarPlayModuleLink(isBusy = { false }, retryMs = 0L, settleMs = settleMs, openChannel = { _, control, rfcomm ->
+        return CarPlayModuleLink(isBusy = { false }, retryMs = retryMs, settleMs = settleMs, openChannel = { _, control, rfcomm ->
             ZbtByteChannel(source = source, sink = fromApp, onControlFrame = control, onRfcommData = rfcomm, onClose = null, bufferRfcommData = false)
         }).also { it.onPhone = { stream -> streams.put(stream) }; link = it; it.start() }
     }
@@ -108,6 +108,30 @@ class CarPlayModuleLinkTest {
         ShadowSystemClock.advanceBy(Duration.ofMillis(200))
         say(ZbtMessages.LINK_INFO, linkInfo(0, 1))
         assertNotNull(nextStream())
+    }
+
+    @Test fun `asked to hurry it tries a dropped iPhone at once, but only that one time`() {
+        val link = startLink(retryMs = 15_000)
+        say(ZbtMessages.LINK_INFO, linkInfo(0, 1))
+        nextStream()!!.close()
+        link.retryNow()
+        say(ZbtMessages.LINK_INFO, linkInfo(0, 1))
+        val second = nextStream()
+        assertNotNull("the wait of 15 s was not skipped", second)
+        second.close()
+        say(ZbtMessages.LINK_INFO, linkInfo(0, 1))
+        assertNull(streams.poll(500, TimeUnit.MILLISECONDS))
+        ShadowSystemClock.advanceBy(Duration.ofMillis(15_000))
+        say(ZbtMessages.LINK_INFO, linkInfo(0, 1))
+        assertNotNull(nextStream())
+    }
+
+    @Test fun `closing ends the wait for the module's address`() {
+        val link = startLink()
+        val waited = java.util.concurrent.Executors.newSingleThreadExecutor().submit<ByteArray?> { link.awaitMac(60_000) }
+        Thread.sleep(100)
+        link.close()
+        assertNull(waited.get(2, TimeUnit.SECONDS))
     }
 
     @Test fun `an Android phone gets no stream, and Android Auto takes the slot`() {

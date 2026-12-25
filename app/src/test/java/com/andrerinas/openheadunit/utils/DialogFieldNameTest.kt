@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.utils
 
 import android.app.Activity
+import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -34,6 +35,15 @@ class DialogFieldNameTest {
     fun `the field for a text is named after its dialog`() {
         DialogUtils.showTextInputDialog(activity, R.string.bluetooth_address_s, "AA:BB:CC:DD:EE:FF") {}
         assertEquals(listOf(activity.getString(R.string.bluetooth_address_s)), namesInDialog())
+    }
+
+    @Test
+    fun `a password is not learned by the keyboard, and stays readable`() {
+        DialogUtils.showPasswordDialog(activity, R.string.carplay_wifi_password, R.string.carplay_wifi_password_message, "secret-1") {}
+        val field = fields(ShadowDialog.getLatestDialog().window!!.decorView).single()
+        assertEquals(InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, field.inputType and InputType.TYPE_MASK_VARIATION)
+        assertEquals(InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, field.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        assertEquals("secret-1", field.text.toString())
     }
 
     @Test

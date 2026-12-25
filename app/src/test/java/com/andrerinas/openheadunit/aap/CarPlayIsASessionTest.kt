@@ -1,0 +1,89 @@
+package com.andrerinas.openheadunit.aap
+
+import android.content.Context
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.connection.CommManager
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeManager
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeSession.Phase
+import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager
+import com.andrerinas.openheadunit.connection.wifi.WifiLauncherManager
+import com.andrerinas.openheadunit.media.YouTubeHandoff
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito.CALLS_REAL_METHODS
+import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** Parts written for Android Auto must not take a running CarPlay for "nothing is connected". */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = App::class)
+class CarPlayIsASessionTest {
+
+    private val app: Context = RuntimeEnvironment.getApplication()
+    private val launcher = mock(WifiLauncherManager::class.java)
+    private val wireless = mock(CarPlayWirelessManager::class.java)
+    private val service = mock(AapService::class.java, CALLS_REAL_METHODS).also { made ->
+        doReturn(app).`when`(made).applicationContext
+        // Mockito skips the constructor, so the fields these paths read are put in by hand.
+        set(made, "wifiLauncherManager", launcher)
+        set(made, "carPlayNativeLazy", lazyOf<CarPlayNativeManager?>(null))
+        set(made, "carPlayWirelessLazy", lazyOf<CarPlayWirelessManager?>(wireless))
+        set(made, "hctWppOwnerDelegate", lazy<com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.hct.HctWppOwner> { error("not used here") })
+    }
+    private val instance = AapService::class.java.getDeclaredField("instance").apply { isAccessible = true }
+    private val watching = YouTubeHandoff::class.java.getDeclaredField("context").apply { isAccessible = true }
+
+    private fun set(on: AapService, name: String, value: Any) =
+        AapService::class.java.getDeclaredField(name).apply { isAccessible = true }.set(on, value)
+
+    private fun carPlay(phase: Phase?) {
+        `when`(wireless.isLive).thenReturn(phase != null)
+        `when`(wireless.phase).thenReturn(MutableStateFlow(phase ?: Phase.Idle))
+    }
+
+    @Before fun setUp() { instance.set(null, service) }
+
+    @After fun tearDown() {
+        instance.set(null, null)
+        watching.set(YouTubeHandoff, null)
+    }
+
+    @Test fun `the settings screen leaves the network alone while CarPlay runs or connects`() {
+        for (phase in listOf(Phase.Streaming, Phase.AirPlay)) {
+            carPlay(phase)
+            service.onSettingsScreenChanged(inForeground = true)
+        }
+        verify(launcher, never()).stop()
+        carPlay(null)
+        service.onSettingsScreenChanged(inForeground = true)
+        verify(launcher).stop()
+    }
+
+    @Test fun `a failed Android Auto try does not end the watch that pauses the iPhone`() {
+        val failedTry = CommManager.ConnectionState.Disconnected(settingsRetryOwner = mock(CommManager.ConnectionState.Disconnected::class.java).also {
+            `when`(it.acceptsSettingsRestart(org.mockito.kotlin.any())).thenReturn(true)
+        })
+        val ended = AapService::class.java.getDeclaredMethod("onDisconnected", CommManager.ConnectionState.Disconnected::class.java).apply { isAccessible = true }
+        watching.set(YouTubeHandoff, app)
+        carPlay(Phase.Streaming)
+        assertEquals(CarPlayLive.State.CONNECTED, CarPlayLive.state())
+        ended.invoke(service, failedTry)
+        assertNotNull("nothing pauses the iPhone any more", watching.get(YouTubeHandoff))
+        carPlay(null)
+        ended.invoke(service, failedTry)
+        assertNull(watching.get(YouTubeHandoff))
+    }
+}

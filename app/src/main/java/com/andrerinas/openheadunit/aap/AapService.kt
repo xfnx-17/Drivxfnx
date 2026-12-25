@@ -2224,7 +2224,8 @@ class AapService : Service() {
      * 4. Scheduling a reconnect attempt if applicable (see [scheduleReconnectIfNeeded])
      */
     private fun onDisconnected(state: CommManager.ConnectionState.Disconnected) {
-        com.andrerinas.openheadunit.media.YouTubeHandoff.stop()
+        // Drivxfnx: only a try for Android Auto may have ended here, while CarPlay still needs the watch.
+        if (CarPlayLive.state() != CarPlayLive.State.CONNECTED) com.andrerinas.openheadunit.media.YouTubeHandoff.stop()
         // A failed USB open has no live AAP resources to retire. Its Save loop and fallback
         // still own recovery; an end after the open has run onConnected and needs the full cleanup.
         if (!state.hadPhysicalConnection && state.settingsRetryOwner?.acceptsSettingsRestart(state) == true) return
@@ -3633,8 +3634,10 @@ class AapService : Service() {
 
         // Connecting counts as live: a phone already on its way in is not torn down for this, and
         // the raise suppression is what keeps it off the screen when it lands.
+        // Drivxfnx: CarPlay too, whose iPhone may be on the network the wireless stack would take down.
         val sessionLive = commManager.isConnected ||
-            commManager.connectionState.value is CommManager.ConnectionState.Connecting
+            commManager.connectionState.value is CommManager.ConnectionState.Connecting ||
+            CarPlayLive.state() != CarPlayLive.State.NONE
         val pause = SettingsScreenPausePolicy.pauses(
             settingsForeground = foreground,
             sessionLive = sessionLive,

@@ -1316,7 +1316,7 @@ class SettingsFragment : Fragment() {
                 value = if (password.isEmpty()) getString(R.string.carplay_wifi_password_missing) else "\u2022".repeat(8),
                 searchKeywords = "carplay apple iphone wireless wifi hotspot password",
                 onClick = { _ ->
-                    DialogUtils.showTextInputDialogWithMessage(
+                    DialogUtils.showPasswordDialog(
                         requireContext(), R.string.carplay_wifi_password, R.string.carplay_wifi_password_message, password,
                     ) { typed ->
                         pendingCarPlayWifiPassword = typed.trim()
@@ -1536,7 +1536,7 @@ class SettingsFragment : Fragment() {
                     value = if (manualPassword.isEmpty()) getString(R.string.auto) else "\u2022".repeat(manualPassword.length),
                     searchKeywords = getString(R.string.connection_issue_remedy_hotspot_query),
                     onClick = { _ ->
-                        DialogUtils.showTextInputDialogWithMessage(
+                        DialogUtils.showPasswordDialog(
                             requireContext(),
                             R.string.hotspot_password_override,
                             R.string.hotspot_password_override_message,
@@ -4258,7 +4258,14 @@ class SettingsFragment : Fragment() {
         val listen = now && settings.showsWifi()
         // Not the view's scope: Save may close this screen.
         kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-            if (listen) service.carPlayWirelessManager?.start() else service.carPlayWirelessManagerIfMade?.close()
+            if (!listen) {
+                service.carPlayWirelessManagerIfMade?.close()
+                return@launch
+            }
+            val wireless = service.carPlayWirelessManager ?: return@launch
+            // The password decides which network the iPhone is sent to, and that is chosen at the start. A running CarPlay stays.
+            if (passwordChanged && !wireless.isLive) wireless.close()
+            wireless.start()
         }
     }
 
@@ -5930,7 +5937,7 @@ class SettingsFragment : Fragment() {
                 next()
             }
 
-            CredentialField.HOTSPOT_PASSWORD -> DialogUtils.showTextInputDialogWithMessage(
+            CredentialField.HOTSPOT_PASSWORD -> DialogUtils.showPasswordDialog(
                 requireContext(),
                 R.string.hotspot_password_override,
                 R.string.hotspot_password_override_message,

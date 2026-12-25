@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.utils
 import android.R
 import android.content.Context
 import android.content.DialogInterface
+import android.text.InputType
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
@@ -95,6 +96,15 @@ object DialogUtils {
         }
     }
 
+    /** Drivxfnx: the text stays readable while it is typed, but the keyboard neither suggests nor keeps it. */
+    fun showPasswordDialog(
+        context: Context,
+        titleResId: Int,
+        messageResId: Int,
+        currentValue: String?,
+        onResult: (String) -> Unit,
+    ) = showTextInput(context, titleResId, messageResId, currentValue, null, password = true) { value, _ -> onResult(value) }
+
     /** A checkbox under the field. Its value goes back with OK or Reset; Cancel drops both. */
     data class Checkbox(val labelResId: Int, val descriptionResId: Int?, val checked: Boolean)
 
@@ -104,6 +114,16 @@ object DialogUtils {
         messageResId: Int?,
         currentValue: String?,
         checkbox: Checkbox?,
+        onResult: (String, Boolean) -> Unit,
+    ) = showTextInput(context, titleResId, messageResId, currentValue, checkbox, password = false, onResult)
+
+    private fun showTextInput(
+        context: Context,
+        titleResId: Int,
+        messageResId: Int?,
+        currentValue: String?,
+        checkbox: Checkbox?,
+        password: Boolean,
         onResult: (String, Boolean) -> Unit,
     ) {
         val container = LinearLayout(context).apply {
@@ -129,6 +149,9 @@ object DialogUtils {
 
         val editText = EditText(context).apply {
             setHint(titleResId)
+            if (password) {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            }
             setText(currentValue)
             setSelection(text.length)
         }

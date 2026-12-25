@@ -12,6 +12,7 @@ import com.andrerinas.openheadunit.connection.ConnectionStageTracker
 import com.andrerinas.openheadunit.connection.HeldServerSocket
 import com.andrerinas.openheadunit.connection.SameEndpointConnectPolicy
 import com.andrerinas.openheadunit.connection.UnresponsivePeerPolicy
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import com.andrerinas.openheadunit.connection.wifi.direct.P2pTeardownTracker
 import com.andrerinas.openheadunit.connection.wifi.direct.WifiDirectManager
 import com.andrerinas.openheadunit.connection.wifi.direct.WifiRadioSwitchPolicy
@@ -24,7 +25,6 @@ import java.net.Socket
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class WifiLauncherSharedServices(val service: AapService) {
@@ -38,6 +38,8 @@ class WifiLauncherSharedServices(val service: AapService) {
 
     var localDiscovery: NetworkDiscovery? = null
         private set
+
+    private val rescan by lazy { DiscoveryRescan(service.serviceScope) { CarPlayLive.state() != CarPlayLive.State.NONE } }
 
     /**
      * The hotspot teardown a WiFi Direct bring-up has to run *behind*, or null when none is pending.
@@ -287,8 +289,7 @@ class WifiLauncherSharedServices(val service: AapService) {
                             UnresponsivePeerPolicy.rescanDelayMs(commManager.silentPeerFailures)
                         }
 
-                        service.serviceScope.launch {
-                            delay(delayMs)
+                        rescan.schedule(delayMs) {
                             if (wirelessServer == null) {
                                 AppLog.i("AapService: Discovery loop ends — the wireless server is gone")
                             } else if (commManager.isBusy) {
@@ -302,6 +303,8 @@ class WifiLauncherSharedServices(val service: AapService) {
             )
         }
 
+        // This round replaces the one that waits. A single sweep does not: the loop goes on after it.
+        if (!oneShot) rescan.cancel()
         // Forwarded, not dropped. Both one-shot callers - the Auto-mode retry after an unclean
         // disconnect, and the scan button - were asking for a single sweep and getting the
         // self-rescheduling loop instead.
@@ -312,6 +315,7 @@ class WifiLauncherSharedServices(val service: AapService) {
         if (localDiscovery == null)
             return
 
+        rescan.cancel()
         service.rescanWithoutWaiting = false
         service.discoveryDormantAfterWifiLoss = false
         localDiscovery?.stop()

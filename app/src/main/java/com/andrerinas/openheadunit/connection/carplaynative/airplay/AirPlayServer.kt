@@ -79,7 +79,7 @@ class AirPlayServer(
     private val connectionCount = AtomicInteger()
     private val throttle = KeyFrameThrottle()
     @Volatile private var current: Connection? = null
-    /** Two phones can pass pair-verify at the same moment, each on its own thread. */
+    /** A session begins and ends one at a time: a phone that comes while another leaves waits until that end is reported. [close] and [disconnectCurrent] must not take it, they are called from there. */
     private val takeLock = Any()
     /** With [verifiedOnly]: the connections that did not pass pair-verify yet, oldest first. */
     private val waiting = ArrayDeque<Connection>()
@@ -128,8 +128,8 @@ class AirPlayServer(
 
     /** Drops the active client session (if any) without closing the listening socket. */
     fun disconnectCurrent(reason: String) {
+        // It stays in [current]: cleared here, it could be the next phone's connection by now.
         current?.close(reason, quiet = true)
-        current = null
     }
 
     override fun close() {
@@ -169,9 +169,10 @@ class AirPlayServer(
         oldest?.close("too many connections", quiet = true)
     }
 
-    /** Gives [connection] the session, and the one before it ends. False when the listener refuses or the server is closed. */
+    /** Gives [connection] the session, and the one before it ends. False when it was closed meanwhile, the listener refuses or the server is closed. */
     private fun take(connection: Connection): Boolean = synchronized(takeLock) {
-        synchronized(waiting) { waiting.remove(connection) }
+        val waited = synchronized(waiting) { waiting.remove(connection) }
+        if (verifiedOnly && !waited) return false
         val text = Ipv6Text.of(connection.peer)
         if (!listener.onControlConnectionAccepted(text)) {
             AppLog.w("CarPlayNative: AirPlay connection from $text refused by listener")
@@ -183,12 +184,13 @@ class AirPlayServer(
         !closed.get()
     }
 
-    private fun connectionEnded(connection: Connection, reason: String) {
+    private fun connectionEnded(connection: Connection, reason: String): Unit = synchronized(takeLock) {
         synchronized(waiting) { waiting.remove(connection) }
         if (current !== connection) {
             AppLog.i("CarPlayNative: AirPlay connection ended without a session ($reason)")
             return
         }
+        current = null
         if (!connection.setupDone) {
             AppLog.i("CarPlayNative: AirPlay connection ended before SETUP ($reason)")
             listener.onEndedBeforeSetup(reason)
