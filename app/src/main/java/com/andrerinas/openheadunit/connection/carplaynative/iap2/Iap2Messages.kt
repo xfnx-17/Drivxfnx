@@ -149,16 +149,15 @@ object Iap2Messages {
         return text.ifEmpty { null }
     }
 
-    /** The 0x5703 WiFiInformation reply to 0x5702 RequestWiFiInformation for Wireless CarPlay. */
+    /**
+     * The 0x5703 WiFiInformation reply to 0x5702 RequestWiFiInformation for Wireless CarPlay.
+     * Drivxfnx: it always says WPA2, as [StartWirelessSession] does. An empty [passphrase] means that it is not known here.
+     */
     fun wifiInformation(ssid: String, passphrase: String?, channel: Int? = null): Iap2Frame =
         Iap2Csm.build(WIFI_INFORMATION) {
             string(1, ssid)
-            if (!passphrase.isNullOrEmpty()) {
-                string(2, passphrase)
-                u8(3, 2) // WPA2
-            } else {
-                u8(3, 0) // Open
-            }
+            string(2, passphrase.orEmpty())
+            u8(3, 2) // WPA2
             if (channel != null && channel in 1..255) {
                 u8(4, channel)
             }

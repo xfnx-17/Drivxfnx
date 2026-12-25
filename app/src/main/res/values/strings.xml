@@ -1757,12 +1757,12 @@
     <string name="carplay_wireless_chip">Wireless CarPlay</string>
     <string name="carplay_wireless_chip_description">Connect the iPhone to the car\'s Bluetooth first. Can slow wireless Android Auto.</string>
     <string name="carplay_wifi_password">Wi-Fi password for the iPhone</string>
-    <string name="carplay_wifi_password_missing">Not set for %1$s. Fine if the iPhone is on it too</string>
+    <string name="carplay_wifi_password_missing">Not set for %1$s. Only needed if CarPlay does not start</string>
     <string name="carplay_wifi_password_saved">Saved for %1$s</string>
     <string name="carplay_wifi_password_no_network">Join the Wi-Fi first. The location must be on and allowed</string>
-    <string name="carplay_iphone_not_joined">CarPlay did not start. On the iPhone, open Settings, then Wi-Fi, and join %1$s</string>
+    <string name="carplay_iphone_not_joined">CarPlay did not start. On the iPhone, open Settings, then Wi-Fi, and join %1$s. Joined already? Save the password of %1$s in the settings here once</string>
     <string name="carplay_iphone_own_hotspot">CarPlay did not start. An iPhone cannot use its own hotspot for it. Put the head unit on another Wi-Fi</string>
-    <string name="carplay_wifi_password_message">You do not need this when the iPhone has joined %1$s itself. If you want CarPlay to give it the password, type the one of %1$s here. It has at least 8 characters. It is saved on this unit for this network and sent only to your iPhone.</string>
+    <string name="carplay_wifi_password_message">You do not need this while CarPlay starts by itself. If it does not start after you paired the iPhone, type the password of %1$s here. The iPhone keeps it, so once is enough. It has at least 8 characters. It is saved on this unit for this network and sent only to your iPhone.</string>
     <string name="carplay_native_status">Apple signer</string>
     <string name="carplay_native_checking">Checking this unit...</string>
     <string name="carplay_native_signer_chip">Signer: MFi chip</string>

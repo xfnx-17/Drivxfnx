@@ -46,15 +46,16 @@ Without a cable, after steps 1 to 3 above:
 1. Put the head unit on a Wi-Fi network or phone hotspot that the iPhone can join too.
 2. Turn on **Wireless CarPlay**. With an imported certificate it is already on.
 3. On the iPhone, open **Settings**, then **Wi-Fi**, join the same network and leave **Auto-Join** on. You do this once for
-   each network. The app needs no password for it.
-4. Connect the iPhone to the car's Bluetooth. CarPlay starts by itself.
+   each network.
+4. Connect the iPhone to the car's Bluetooth. CarPlay starts by itself. If it does not after you paired the iPhone, save the
+   network's password once under **Wi-Fi password for the iPhone** in the app's settings.
 
 Good to know:
 
 - Tested with one iPhone on one head unit (Topway / FILIX, Android 10). Other units may not work.
 - Siri and phone calls have had one short test, over USB. The app does not send the head unit's own
   microphone to the iPhone yet.
-- **Wi-Fi password for the iPhone** in the app is optional. A password saved there is sent to the iPhone over Bluetooth, for
+- A password saved under **Wi-Fi password for the iPhone** is sent to the iPhone over Bluetooth, for
   that network only.
 - Keep the iPhone's own Personal Hotspot off. Wireless CarPlay did not start over it, so the head unit needs another
   Wi-Fi or another phone's hotspot.

@@ -280,6 +280,7 @@ class CarPlayWirelessStartTest {
 
         @Synchronized fun offersAgain() = offer.forEach { say(it) }
         @Synchronized fun saysNotAvailable() = say(Iap2Csm.build(0x4E0D) { u8(0, 0) })
+        @Synchronized fun asksForTheWifi() = say(Iap2Csm.build(0x5702))
 
         fun ids() = got.map { it.messageId }
         fun starts(): List<String> = got.filter { it.messageId == 0x4301 }.map { start ->
@@ -414,6 +415,17 @@ class CarPlayWirelessStartTest {
         phone.saysNotAvailable()
         assertTrue(awaitTrue(8_000) { log.count("available=false") == 1 })
         assertTrue("turned away, although it had just spoken", newPhonePairs())
+    }
+
+    @Test fun `an iPhone that asks for the Wi-Fi gets an answer also without a saved password`() {
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
+        phone.asksForTheWifi()
+        assertTrue("it got no answer", awaitTrue(20_000) { 0x5703 in phone.ids() })
+        val answer = phone.got.first { it.messageId == 0x5703 }
+        assertEquals("Home", Iap2Csm.readString(answer.first(1)!!))
+        assertEquals("", Iap2Csm.readString(answer.first(2)!!))
+        assertEquals("told as an open network", 2, Iap2Csm.readU8(answer.first(3)!!))
     }
 
     @Test fun `with a saved password the iPhone gets it, and never lands in the log`() {

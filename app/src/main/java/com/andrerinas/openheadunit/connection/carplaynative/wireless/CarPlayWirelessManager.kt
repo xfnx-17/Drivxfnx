@@ -1035,13 +1035,13 @@ class CarPlayWirelessManager(
                         AppLog.w("CarPlayWireless: BT iAP2 identification rejected")
                     }
                 }
-                Iap2Messages.REQUEST_WIFI_INFORMATION -> sendWifiInformation()
+                Iap2Messages.REQUEST_WIFI_INFORMATION -> sendWifiInformation(asked = true)
                 Iap2Messages.PHONE_TRANSPORT_INFO -> {
                     val phoneBt = Iap2Messages.phoneBluetoothAddress(frame)
                     AppLog.i("CarPlayWireless: phone BT transport info ($phoneBt)")
                     if (wifiInfoSent < 2) {
                         wifiInfoSent++
-                        sendWifiInformation()
+                        sendWifiInformation(asked = false)
                     }
                 }
                 Iap2Messages.CARPLAY_AVAILABILITY -> {
@@ -1105,10 +1105,12 @@ class CarPlayWirelessManager(
             if (!live && (!called || onNotJoined(wifi))) callPhone()
         }
 
-        private fun sendWifiInformation() {
-            // Without its password this would send the iPhone to a network that it cannot join.
-            if (wifi.passphrase.isNullOrEmpty()) return
-            AppLog.i("CarPlayWireless: sending WiFiInformation (ssid='${wifi.ssid}', ch=${wifi.channel})")
+        private fun sendWifiInformation(asked: Boolean) {
+            // Without its password this could send the iPhone to a network that it cannot join. But one that asks and gets
+            // no answer does not come after a new pairing (car, 2026-12-25).
+            val known = !wifi.passphrase.isNullOrEmpty()
+            if (!known && !asked) return
+            AppLog.i("CarPlayWireless: sending WiFiInformation (ssid='${wifi.ssid}', ch=${wifi.channel}, asked=$asked, password=$known)")
             sendFrame(Iap2Messages.wifiInformation(wifi.ssid, wifi.passphrase, wifi.channel))
         }
 
