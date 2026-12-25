@@ -87,6 +87,6 @@ class YouTubeHandoffPolicy {
          */
         fun isOtherApp(packageName: String, own: String): Boolean =
             packageName != own && packageName != "android" && packageName != "com.android.server.telecom" &&
-                packageName.split('.').none { it == "bt" || it.startsWith("btmusic") || it.startsWith("bluetooth") }
+                packageName.lowercase().split('.').none { it.startsWith("bt") || it.startsWith("bluetooth") }
     }
 }

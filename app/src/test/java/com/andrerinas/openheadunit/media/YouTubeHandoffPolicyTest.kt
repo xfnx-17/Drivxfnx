@@ -79,7 +79,7 @@ class YouTubeHandoffPolicyTest {
     fun `any app counts, but not Drivxfnx or the phone's own Bluetooth music`() {
         fun other(name: String) = YouTubeHandoffPolicy.isOtherApp(name, own = "com.xfnx.drivxfnx")
         for (app in listOf("com.google.android.youtube", "com.netflix.mediaclient", "org.streaming.lk21official", "com.tw.radio")) assertEquals(app, true, other(app))
-        for (no in listOf("com.xfnx.drivxfnx", "com.tw.bt", "com.android.bluetooth", "com.android.server.telecom", "android")) assertEquals(no, false, other(no))
+        for (no in listOf("com.xfnx.drivxfnx", "com.tw.bt", "com.android.bluetooth", "com.vendor.btservice", "com.vendor.BTMusic", "com.vendor.Bluetooth", "com.android.server.telecom", "android")) assertEquals(no, false, other(no))
     }
 
     @Test

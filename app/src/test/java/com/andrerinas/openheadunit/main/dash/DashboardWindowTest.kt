@@ -11,6 +11,7 @@ import android.widget.TextView
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
+import com.andrerinas.openheadunit.connection.carplaynative.airplay.awaitTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -160,9 +161,9 @@ class DashboardWindowTest {
     fun `with CarPlay the bar goes back to it and the card waits for the iPhone`() {
         assertTrue(text(R.string.dash_connect_to_play) != null)
         hooks.carPlay = CarPlayLive.State.CONNECTED
-        settle()
+        // The status round reads the radios on a real thread, which is slow the first time.
+        assertTrue(awaitTrue(10_000) { settle(); text(R.string.dash_connect_to_play) == null })
         picture("carplay")
-        assertTrue(text(R.string.dash_connect_to_play) == null)
         assertTrue(text(R.string.dash_carplay_play) != null)
         assertTrue(views().first { it.contentDescription == activity.getString(R.string.dash_play) }.isEnabled)
         assertTrue(text(R.string.projection_platform_carplay) != null)
