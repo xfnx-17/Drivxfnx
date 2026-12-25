@@ -3683,6 +3683,10 @@ class AapService : Service() {
                 "AapService: the settings screen is open, so the wireless stack stops until it " +
                     "closes. A wake poke that works would raise the projection over it."
             )
+            // Drivxfnx: the search over the phone's hotspot wakes no phone, so it goes on after the visit.
+            if (wifiLauncherManager.activeIsStarted && wifiLauncherManager.activeMode == WifiLauncherMode.AUTO) {
+                wirelessRearmPendingForSettings = true
+            }
             wifiLauncherManager.stop()
             return
         }

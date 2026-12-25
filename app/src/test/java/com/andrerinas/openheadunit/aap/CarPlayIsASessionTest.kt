@@ -9,6 +9,7 @@ import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeSession
 import com.andrerinas.openheadunit.connection.carplaynative.MfiChipStore
 import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherManager
+import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.media.YouTubeHandoff
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.CALLS_REAL_METHODS
+import org.mockito.Mockito.after
+import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
@@ -78,6 +81,35 @@ class CarPlayIsASessionTest {
         carPlay(null)
         service.onSettingsScreenChanged(inForeground = true)
         verify(launcher).stop()
+    }
+
+    private fun search(mode: WifiLauncherMode, running: Boolean) {
+        App.provide(app).settings.wifiConnectionMode = mode
+        `when`(launcher.activeMode).thenReturn(mode)
+        `when`(launcher.activeIsStarted).thenReturn(running)
+        doAnswer { `when`(launcher.activeIsStarted).thenReturn(false) }.`when`(launcher).stop()
+    }
+
+    private fun visitSettings() {
+        service.onSettingsScreenChanged(inForeground = true)
+        service.onSettingsScreenChanged(inForeground = false)
+    }
+
+    @Test fun `the search for an Android phone goes on after a look at the settings`() {
+        carPlay(null)
+        search(WifiLauncherMode.AUTO, running = true)
+        visitSettings()
+        visitSettings() // Opened again at once, before the search is back.
+        verify(launcher, timeout(5_000)).setActiveFromSettings(true, true, false)
+    }
+
+    @Test fun `a look at the settings starts no search that was not running, and none in Native mode`() {
+        carPlay(null)
+        search(WifiLauncherMode.AUTO, running = false)
+        visitSettings()
+        search(WifiLauncherMode.NATIVE, running = true)
+        visitSettings()
+        verify(launcher, after(2_500).never()).setActiveFromSettings(true, true, false)
     }
 
     @Test fun `CarPlay over the cable takes the screen, so nobody calls the iPhone over Bluetooth meanwhile`() {
