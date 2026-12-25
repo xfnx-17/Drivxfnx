@@ -15,8 +15,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +77,14 @@ class CarPlayIsASessionTest {
         carPlay(null)
         service.onSettingsScreenChanged(inForeground = true)
         verify(launcher).stop()
+    }
+
+    @Test fun `CarPlay over the cable takes the screen, so nobody calls the iPhone over Bluetooth meanwhile`() {
+        val wired = mock(CarPlayNativeManager::class.java)
+        set(service, "carPlayNativeLazy", lazyOf<CarPlayNativeManager?>(wired))
+        assertFalse(service.screenTaken())
+        `when`(wired.isLive).thenReturn(true)
+        assertTrue(service.screenTaken())
     }
 
     /** The unit's own Apple chip is known, and wireless CarPlay with it is [on]. */

@@ -64,6 +64,7 @@ class CarPlayWirelessManager(
     private val video: BoxVideoSink,
     private val audio: BoxAudioSink,
     private val gate: BoxGate,
+    /** Android Auto runs, or CarPlay over the cable. */
     private val aaSessionLive: () -> Boolean,
     private val displaySize: () -> Pair<Int, Int>,
     private val densityDpi: () -> Int,
@@ -575,6 +576,7 @@ class CarPlayWirelessManager(
             airPlayPort = airPlayPort,
             wifi = wifi,
             isLive = { isLive },
+            mayCall = { !aaSessionLive() && !isDeferred() },
             clock = clock,
             onSong = ::onSong,
             onMetPhone = { metPhoneAtMs = clock() },
@@ -905,6 +907,7 @@ class CarPlayWirelessManager(
         private val airPlayPort: Int,
         private val wifi: WifiNetworkInfo,
         private val isLive: () -> Boolean,
+        private val mayCall: () -> Boolean,
         private val clock: () -> Long,
         private val onSong: (CarPlaySong?) -> Unit,
         private val onMetPhone: () -> Unit,
@@ -1116,7 +1119,9 @@ class CarPlayWirelessManager(
 
         /** Only the phone's own word counts as meeting it. Calling it again must not let a new phone pair for longer. */
         private fun callPhone() {
+            // Set also when it may not be called now: [checkArrival] then calls it later.
             awaitedSinceMs = clock()
+            if (!mayCall()) return
             val msg = Iap2Messages.StartWirelessSession(
                 addresses = wifi.addresses,
                 port = airPlayPort,

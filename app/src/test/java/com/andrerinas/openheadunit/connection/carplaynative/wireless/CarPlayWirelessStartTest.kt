@@ -345,6 +345,17 @@ class CarPlayWirelessStartTest {
         assertTrue("never called again", awaitTrue(30_000) { phone.starts().size > phone.offered })
     }
 
+    @Test fun `an iPhone that speaks to us while a phone has the screen is called only after that`() {
+        androidAuto = true
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(20_000) { 0x5000 in phone.ids() })
+        val since = now()
+        assertTrue(awaitTrue(30_000) { now() - since > 100_000 })
+        assertEquals("called, which ends CarPlay over the cable", 0, phone.starts().size)
+        androidAuto = false
+        assertTrue("never called", awaitTrue(30_000) { phone.starts().isNotEmpty() })
+    }
+
     @Test fun `a saved password that does not bring the iPhone is not kept quiet`() {
         comesAtHome(saved = "wrong pass")
         assertTrue(awaitTrue(30_000) { log.count("did not come") == 1 })

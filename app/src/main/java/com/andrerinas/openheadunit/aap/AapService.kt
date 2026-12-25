@@ -348,10 +348,18 @@ class AapService : Service() {
     /** The manager if one was made, without making it: for a path that must not start native CarPlay. */
     val carPlayNativeManagerIfMade: CarPlayNativeManager? get() = if (carPlayNativeLazy.isInitialized()) carPlayNativeLazy.value else null
 
+    /**
+     * Drivxfnx: a phone has the screen, or is about to, other than an iPhone over Wi-Fi. The cable counts too: an iPhone
+     * that is called over Bluetooth meanwhile ends its CarPlay there (car, 2026-12-25).
+     */
+    internal fun screenTaken(): Boolean =
+        commManager.isConnected || commManager.connectionState.value is CommManager.ConnectionState.Connecting ||
+            carPlayNativeManagerIfMade?.isLive == true
+
     private val carPlayWirelessLazy = lazy {
         CarPlayNativeWiring.wirelessManager(
             this,
-            aaSessionLive = { commManager.isConnected || commManager.connectionState.value is CommManager.ConnectionState.Connecting },
+            aaSessionLive = { screenTaken() },
             onRaiseScreen = { serviceScope.launch(Dispatchers.Main) { raiseCarPlayNative() } },
         )?.also { watchCarPlay(it.nowPlaying, it.phase) }
     }
