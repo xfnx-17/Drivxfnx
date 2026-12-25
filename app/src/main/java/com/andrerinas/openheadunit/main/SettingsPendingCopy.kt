@@ -72,7 +72,7 @@ class SettingsPendingCopy {
     var carPlayBoxEnabled: Boolean? = null
     var carPlayNativeEnabled: Boolean? = null
     var carPlayWirelessChip: Boolean? = null // Drivxfnx
-    var carPlayWifiPassword: String? = null // Drivxfnx
+    var carPlayWifiPasswords: Map<String, String>? = null // Drivxfnx
     var wifiConnectionMode: WifiLauncherMode? = null
     var helperConnectionStrategy: HelperStrategy? = null
     var autoEnableHotspot: Boolean? = null
@@ -216,7 +216,7 @@ class SettingsPendingCopy {
         carPlayBoxEnabled = settings.carPlayBoxEnabled
         carPlayNativeEnabled = settings.carPlayNativeEnabled
         carPlayWirelessChip = settings.carPlayWirelessChip
-        carPlayWifiPassword = settings.carPlayWifiPassword
+        carPlayWifiPasswords = settings.carPlayWifiPasswords
         wifiConnectionMode = settings.wifiConnectionMode
         helperConnectionStrategy = settings.helperConnectionStrategy
         autoEnableHotspot = settings.autoEnableHotspot
@@ -284,7 +284,7 @@ class SettingsPendingCopy {
     fun saveCarPlayNativeTo(settings: Settings) {
         carPlayNativeEnabled?.let { if (it != settings.carPlayNativeEnabled) settings.carPlayNativeEnabled = it }
         carPlayWirelessChip?.let { if (it != settings.carPlayWirelessChip) settings.carPlayWirelessChip = it }
-        carPlayWifiPassword?.let { if (it != settings.carPlayWifiPassword) settings.carPlayWifiPassword = it }
+        carPlayWifiPasswords?.let { if (it != settings.carPlayWifiPasswords) settings.carPlayWifiPasswords = it }
     }
 
     fun differsFrom(settings: Settings): Boolean =
@@ -342,7 +342,7 @@ class SettingsPendingCopy {
         carPlayBoxEnabled != settings.carPlayBoxEnabled ||
         carPlayNativeEnabled != settings.carPlayNativeEnabled ||
         carPlayWirelessChip != settings.carPlayWirelessChip ||
-        carPlayWifiPassword != settings.carPlayWifiPassword ||
+        carPlayWifiPasswords != settings.carPlayWifiPasswords ||
         wifiConnectionMode != settings.wifiConnectionMode ||
         helperConnectionStrategy != settings.helperConnectionStrategy ||
         autoEnableHotspot != settings.autoEnableHotspot ||

@@ -39,6 +39,16 @@ class SettingsBackupManagerTest {
         assertEquals(emptySet<String>(), readKeys - SettingsBackupManager.backupKeys.keys - migrationKeys - grantKeys)
     }
 
+    @Test fun `the CarPlay Wi-Fi passwords are never exported but a reset clears them`() {
+        val settings = Settings(context)
+        settings.carPlayWifiPasswords = mapOf("Home" to "home pass 1")
+        val exported = SettingsBackupManager.exportFromContext(context)
+        assertFalse(exported.contains("home pass 1"))
+        assertFalse(exported.contains(Settings.KEY_CARPLAY_WIFI_PASSWORDS))
+        SettingsBackupManager.resetFromContext(context, applyTheme = false)
+        assertEquals(emptyMap<String, String>(), Settings(context).carPlayWifiPasswords)
+    }
+
     @Test fun `navigation share apps are never exported or imported but a reset clears them`() {
         val key = Settings.KEY_NAVIGATION_UPDATE_SHARE_PACKAGES
         assertFalse(key in SettingsBackupManager.backupKeys)

@@ -10,6 +10,7 @@ import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Build
 import com.andrerinas.openheadunit.connection.wifi.DhcpGatewayFormat
+import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.LocalHotspotPolicy
 import java.nio.ByteOrder
 
 /**
@@ -37,6 +38,13 @@ object DeviceStatus {
             cm?.allNetworks?.any { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true } == true
         else cm?.getNetworkInfo(ConnectivityManager.TYPE_WIFI)?.isConnected == true
     } catch (e: Exception) { false }
+
+    /** The exact name of the Wi-Fi network this unit has joined, or null: none, or Android hides it (location off or not allowed). */
+    @Suppress("DEPRECATION")
+    fun joinedWifiName(context: Context): String? = try {
+        val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        LocalHotspotPolicy.cleanSsid(wifi?.connectionInfo?.ssid)?.takeUnless { it.isEmpty() || it == "<unknown ssid>" || it == "0x" }
+    } catch (e: Exception) { null }
 
     /**
      * The name of the Wi-Fi network this unit is on, when the phone at [phoneIp] is the one providing

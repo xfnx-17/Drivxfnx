@@ -1035,10 +1035,18 @@ class Settings(private val context: Context) {
         get() = prefs.getBoolean("drivxfnx-carplay-wireless-chip", false)
         set(value) { prefs.edit().putBoolean("drivxfnx-carplay-wireless-chip", value).apply() }
 
-    /** Drivxfnx: password of the Wi-Fi this unit has joined, given to the iPhone for wireless CarPlay. Never logged or backed up. */
-    var carPlayWifiPassword: String
-        get() = prefs.getString("drivxfnx-carplay-wifi-password", "") ?: ""
-        set(value) { prefs.edit().putString("drivxfnx-carplay-wifi-password", value).apply() }
+    /**
+     * Drivxfnx: passwords of the Wi-Fi networks this unit joins, by network name, given to the iPhone for wireless CarPlay.
+     * Never logged or backed up. An entry begins with the password: that cannot hold a line break, a network's name can.
+     */
+    var carPlayWifiPasswords: Map<String, String>
+        get() = prefs.getStringSet(KEY_CARPLAY_WIFI_PASSWORDS, null).orEmpty().associate { it.substringAfter('\n') to it.substringBefore('\n') }
+        set(value) {
+            prefs.edit()
+                .remove("drivxfnx-carplay-wifi-password") // Test builds kept one password for every network here.
+                .putStringSet(KEY_CARPLAY_WIFI_PASSWORDS, value.map { (name, password) -> "$password\n$name" }.toSet())
+                .apply()
+        }
 
     /** Drivxfnx: the Apple chip the chip check verified, as MfiChipStore writes it; empty when none. */
     var mfiChipLocation: String
@@ -2526,6 +2534,7 @@ class Settings(private val context: Context) {
         const val KEY_LOG_LEVEL = "log-level"
         const val KEY_ALLOW_EXTERNAL_CONFIGURATION = "allow-external-configuration"
         const val KEY_NAVIGATION_UPDATE_SHARE_PACKAGES = "navigation-update-share-packages"
+        const val KEY_CARPLAY_WIFI_PASSWORDS = "drivxfnx-carplay-wifi-passwords"
         const val KEY_LOG_SOURCE = "log-source"
         const val KEY_LOG_LOCATION = "log-location"
         /** Persist whether log capture should be active across restarts. */

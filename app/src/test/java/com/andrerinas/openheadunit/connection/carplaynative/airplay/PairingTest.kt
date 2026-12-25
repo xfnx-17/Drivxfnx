@@ -39,7 +39,8 @@ class PairingTest {
         val store = PairingStore()
         var allowed = false
         val setup = PairSetup(identity, store, allowed = { allowed })
-        assertEquals(2 to 2, errorOf(setup.handle(tlv(PairingTlv.STATE to byteArrayOf(1)))))
+        assertNotNull(phone.pairSetup(setup::handle).reply[PairingTlv.ERROR])
+        assertNull(store.get("phone-1"))
 
         // A pairing that began in time may not end too late.
         allowed = true
@@ -49,6 +50,22 @@ class PairingTest {
 
         allowed = true
         phone.pairSetup(setup)
+        assertArrayEquals(phone.publicKey, store.get("phone-1"))
+        assertTrue(setup.isNewPhone)
+    }
+
+    @Test
+    fun aKnownPhoneMayPairAgainAtAnyTimeButNoOtherOneInItsName() {
+        val store = PairingStore()
+        phone.pairSetup(PairSetup(identity, store))
+        val setup = PairSetup(identity, store, allowed = { false })
+        phone.pairSetup(setup)
+        assertTrue(setup.complete)
+        assertFalse(setup.isNewPhone)
+
+        val other = PairingClient()
+        assertNotNull(other.pairSetup(setup::handle).reply[PairingTlv.ERROR])
+        assertFalse(setup.complete)
         assertArrayEquals(phone.publicKey, store.get("phone-1"))
     }
 

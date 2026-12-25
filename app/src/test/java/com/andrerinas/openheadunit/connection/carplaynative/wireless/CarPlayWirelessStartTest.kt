@@ -1,8 +1,15 @@
 package com.andrerinas.openheadunit.connection.carplaynative.wireless
 
 import android.content.Context
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
+import android.net.wifi.p2p.WifiP2pGroup
+import android.net.wifi.p2p.WifiP2pManager
+import android.os.Looper
 import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.carplaynative.BoxGate
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeManager
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.AirPlayStorage
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.FakeAirPlayPhone
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.LogCapture
@@ -11,6 +18,7 @@ import com.andrerinas.openheadunit.connection.carplaynative.airplay.RecordingVid
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.StubSigner
 import com.andrerinas.openheadunit.connection.carplaynative.airplay.awaitTrue
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong
+import com.andrerinas.openheadunit.connection.carplaynative.usb.BlockingDuplexByteStream
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtMessages
 import com.andrerinas.openheadunit.utils.AppLog
 import org.junit.After
@@ -19,10 +27,16 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBluetoothAdapter
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.io.IOException
 import java.net.Inet4Address
@@ -41,6 +55,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class CarPlayWirelessStartTest {
 
     private val context: Context = RuntimeEnvironment.getApplication()
+    private var passwords: Map<String, String>
+        get() = App.provide(context).settings.carPlayWifiPasswords
+        set(value) { App.provide(context).settings.carPlayWifiPasswords = value }
     private val before = Thread.getAllStackTraces().keys.toSet()
     private val pool = Executors.newCachedThreadPool()
     private val log = LogCapture()
@@ -57,8 +74,8 @@ class CarPlayWirelessStartTest {
         },
         aaSessionLive = { false }, displaySize = { 1280 to 720 }, densityDpi = { 160 }, onRaiseScreen = {},
     ).also {
-        // With a password typed in, no own network is opened.
-        App.provide(context).settings.carPlayWifiPassword = "secret-1"
+        // With a password saved, no own network is opened.
+        passwords = mapOf("Car" to "secret-1")
         it.findSigner = { StubSigner() }
         it.findWifi = { wifi }
         it.makeModuleLink = { null }
@@ -191,5 +208,147 @@ class CarPlayWirelessStartTest {
         assertTrue(newPhonePairs())
         assertTrue(awaitTrue { manager.isLive })
         assertEquals(null, manager.nowPlaying.value?.title)
+    }
+
+    /** The iPhone's end over the car's Bluetooth. */
+    private class PhoneStream : BlockingDuplexByteStream {
+        @Volatile var sent = 0
+        @Volatile var closed = false
+        override fun send(data: ByteArray) { sent += data.size }
+        override fun recv(maxBytes: Int, timeoutMillis: Long): ByteArray? { Thread.sleep(20); return null }
+        override fun close() { closed = true }
+    }
+
+    private fun iPhoneComes() = PhoneStream().also { links.last().onPhone!!(it) }
+
+    @Test fun `an iPhone is not asked without this Wi-Fi's password, and the user is told once`() {
+        manager.makeModuleLink = { link(answers = true) }
+        var joined = wifi.copy(ssid = "Home", passphrase = null)
+        manager.findWifi = { joined }
+        assertTrue(manager.start())
+        repeat(2) {
+            val refused = iPhoneComes()
+            assertTrue(refused.closed)
+            assertEquals(0, refused.sent)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals(context.getString(R.string.carplay_wifi_password_needed), ShadowToast.getTextOfLatestToast())
+
+        joined = wifi
+        val asked = iPhoneComes()
+        assertTrue(awaitTrue { asked.sent > 0 })
+        assertFalse(asked.closed)
+    }
+
+    @Test fun `the iPhone gets the password of the Wi-Fi that is joined, not of another one`() {
+        passwords = mapOf("Home" to "home pass 1", "Phone" to "hotspot pass 2")
+        fun join(name: String?) = shadowOf(context.getSystemService(Context.WIFI_SERVICE) as WifiManager).setConnectionInfo(
+            WifiInfo.Builder().also { b -> name?.let { b.setSsid(it.toByteArray()) } }.build())
+        join("Home")
+        assertEquals("home pass 1", manager.joinedWifiPassword())
+        join("Phone")
+        assertEquals("hotspot pass 2", manager.joinedWifiPassword())
+        join("Cafe")
+        assertEquals(null, manager.joinedWifiPassword())
+        join(null)
+        assertEquals("a hidden name", null, manager.joinedWifiPassword())
+    }
+
+    /** Wi-Fi Direct with a network that is up. Returns how often it was asked for. */
+    private fun ownNetwork(): AtomicInteger {
+        val asked = AtomicInteger()
+        val group = mock<WifiP2pGroup>()
+        whenever(group.networkName).thenReturn("DIRECT-car")
+        whenever(group.passphrase).thenReturn("own pass 1")
+        val direct = mock<WifiP2pManager>()
+        val channel = mock<WifiP2pManager.Channel>()
+        whenever(direct.initialize(any(), any(), anyOrNull())).thenAnswer { asked.incrementAndGet(); channel }
+        whenever(direct.requestGroupInfo(any(), any())).thenAnswer { (it.arguments[1] as WifiP2pManager.GroupInfoListener).onGroupInfoAvailable(group) }
+        shadowOf(RuntimeEnvironment.getApplication()).setSystemService(Context.WIFI_P2P_SERVICE, direct)
+        return asked
+    }
+
+    @Test fun `with a password saved for any Wi-Fi no own network opens, also before one is joined`() {
+        val asked = ownNetwork()
+        passwords = mapOf("Home" to "home pass 1")
+        manager.findWifi = { wifi.copy(ssid = "Cafe", passphrase = null) }
+        assertTrue(manager.start())
+        assertEquals(0, asked.get())
+        manager.close()
+
+        passwords = emptyMap()
+        assertTrue(manager.start())
+        assertEquals("without any password the unit opens its own", 1, asked.get())
+    }
+
+    private fun starts() = log.count("AirPlay listening on port")
+
+    private fun assertStartedAgain(times: Int) {
+        assertTrue("starts: ${starts()}", awaitTrue { starts() == times && manager.isListening })
+        assertTrue(awaitTrue { alive("carplay-mdns") == 1 && alive("carplay-airplay-accept") == 1 })
+    }
+
+    @Test fun `a Wi-Fi that comes back is announced on again, also with the same address`() {
+        assertTrue(manager.start())
+        // Android names the network that is already joined once more when the app begins to listen.
+        manager.onNetworkJoined()
+        assertEquals(1, starts())
+
+        manager.onWifiLost()
+        var joined: CarPlayWirelessManager.WifiNetworkInfo? = null
+        manager.findWifi = { joined }
+        manager.onNetworkJoined()
+        assertEquals("mobile data came up, no Wi-Fi yet", 1, starts())
+        joined = wifi
+        manager.onNetworkJoined()
+        assertStartedAgain(2)
+        manager.onNetworkJoined()
+        assertEquals(2, starts())
+    }
+
+    @Test fun `a Wi-Fi joined after mobile data takes its place`() {
+        val here = NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }.first { it is Inet4Address && !it.isLoopbackAddress }
+        var joined = wifi.copy(ipv4 = here as Inet4Address, ssid = "", passphrase = null)
+        manager.findWifi = { joined }
+        assertTrue(manager.start())
+        joined = wifi
+        manager.onNetworkJoined()
+        assertStartedAgain(2)
+    }
+
+    @Test fun `CarPlay goes on over a short Wi-Fi loss, and is announced again once it ends`() {
+        ShadowBluetoothAdapter.setIsBluetoothSupported(false)
+        assertTrue(manager.start())
+        assertTrue(newPhonePairs())
+        assertTrue(awaitTrue { manager.isLive })
+        manager.onWifiLost()
+        manager.onNetworkJoined()
+        assertTrue(manager.isLive)
+        assertEquals(1, starts())
+        manager.stopSession("the phone is gone")
+        assertStartedAgain(2)
+    }
+
+    @Test fun `CarPlay that the user left stays off when the Wi-Fi comes back`() {
+        ShadowBluetoothAdapter.setIsBluetoothSupported(false)
+        assertTrue(manager.start())
+        assertTrue(newPhonePairs())
+        assertTrue(awaitTrue { manager.isLive })
+        manager.onWifiLost()
+        manager.stopSession(CarPlayNativeManager.USER_EXIT)
+        manager.onNetworkJoined()
+        Thread.sleep(300)
+        assertFalse(manager.isListening)
+        assertEquals(1, starts())
+    }
+
+    @Test fun `the unit's own network does not close when another Wi-Fi goes and comes`() {
+        ownNetwork()
+        passwords = emptyMap()
+        assertTrue(manager.start())
+        manager.onWifiLost()
+        manager.onNetworkJoined()
+        assertEquals(1, starts())
     }
 }

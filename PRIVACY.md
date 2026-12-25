@@ -36,7 +36,7 @@ Like any website, the outside services see the unit's internet address. Requests
 - For CarPlay: the keys that pair the unit with your iPhone, the iPhone's serial number and Bluetooth address, and a certificate and key if you import them.
 - The last known location (for sunrise and sunset), any places you save for dark mode, the last forecast and the last song with its cover.
 - Log files. They can contain song titles, lyrics, phone names, Wi-Fi names, and Bluetooth and network addresses. They leave the device only when you share them, so check them before posting them publicly.
-- Settings backups, if you make one. They contain hotspot and Wi-Fi Direct passwords, your saved places, and Bluetooth and network addresses, so keep them private. The CarPlay Wi-Fi password is left out of backups and logs.
+- Settings backups, if you make one. They contain hotspot and Wi-Fi Direct passwords, your saved places, and Bluetooth and network addresses, so keep them private. The Wi-Fi passwords for CarPlay are left out of backups and logs.
 
 The app is excluded from Android's cloud backup. Voice audio is not saved.
 

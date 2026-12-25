@@ -7,9 +7,12 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Build
+import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.widget.Toast
 import com.andrerinas.openheadunit.BuildConfig
+import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.connection.carplaybox.BoxAudioSink
 import com.andrerinas.openheadunit.connection.carplaybox.BoxVideoSink
 import com.andrerinas.openheadunit.connection.carplaynative.BoxGate
@@ -32,6 +35,8 @@ import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Messages
 import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2SongFeed
 import com.andrerinas.openheadunit.connection.carplaynative.usb.BlockingDuplexByteStream
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.DeviceStatus
+import com.andrerinas.openheadunit.utils.ToastUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -115,6 +120,12 @@ class CarPlayWirelessManager(
     /** Drivxfnx: a start gave up because no Wi-Fi was joined yet. */
     @Volatile private var waitingForWifi = false
 
+    /** Drivxfnx: the address this run announces itself on, null while it still looks for one. */
+    @Volatile private var announcedOn: Inet4Address? = null
+
+    /** Drivxfnx: the Wi-Fi went away since. What was opened on it stays dead, also when it comes back with the same address. */
+    @Volatile private var wifiLost = false
+
     @Volatile var isLive: Boolean = false
         private set
 
@@ -127,7 +138,7 @@ class CarPlayWirelessManager(
     private var mdns: CarPlayMdnsResponder? = null
     private var bluetooth: CarPlayBluetoothIap2? = null
     @Volatile private var module: CarPlayModuleLink? = null
-    private var lastRefusal: String? = null
+    @Volatile private var lastRefusal: String? = null
     @Volatile private var multicastLock: WifiManager.MulticastLock? = null
     @Volatile private var p2pManager: WifiP2pManager? = null
     @Volatile private var p2pChannel: WifiP2pManager.Channel? = null
@@ -246,8 +257,11 @@ class CarPlayWirelessManager(
             AppLog.i("CarPlayWireless: not started (no MFi identity configured)")
             return giveUp(mine)
         }
-        // Drivxfnx: with the joined network's password typed in, the iPhone meets us there and no own network is opened.
-        if (joinedWifiPassword().isEmpty()) startLocalHotspotIfSupported() else stopLocalHotspot()
+        announcedOn = null
+        wifiLost = false
+        // Drivxfnx: with a password saved for any network, the iPhone meets us on the joined one and no own network is opened.
+        // Not only for the one joined now: after ignition none is yet.
+        if (wifiPasswords().isEmpty()) startLocalHotspotIfSupported() else stopLocalHotspot()
         val wifi = waitForWifiNetwork(mine)
         if (!wanted(mine)) return giveUp(mine)
         if (wifi == null) {
@@ -255,6 +269,7 @@ class CarPlayWirelessManager(
             return giveUp(mine, noWifi = true)
         }
         waitingForWifi = false
+        announcedOn = wifi.ipv4
         val moduleMac = startModuleLink(mine)
         if (!wanted(mine)) return giveUp(mine)
         val (btMacBytes, hasRealBtMac) = moduleMac?.let { it to true } ?: resolveBluetoothMac()
@@ -331,11 +346,29 @@ class CarPlayWirelessManager(
         }
     }
 
-    /** Drivxfnx: a network was joined, which after ignition can be long after the first start gave up. Blocking. */
+    /**
+     * Drivxfnx: a network was joined, which after ignition can be long after the first start gave up. A run that announces
+     * itself on another one, or on this one from before it was lost, starts anew. A live session stays, and [stopSession]
+     * looks again when it ends. Blocking.
+     */
     fun onNetworkJoined() {
-        if (!waitingForWifi) return
-        AppLog.i("CarPlayWireless: Wi-Fi joined, starting now")
-        start()
+        if (waitingForWifi) {
+            AppLog.i("CarPlayWireless: Wi-Fi joined, starting now")
+            start()
+            return
+        }
+        val before = announcedOn ?: return
+        // Without a name it is mobile data, or a network the iPhone cannot be sent to. The address can come later than the network.
+        val now = waitForWifiNetwork(run) { it.ssid.isNotEmpty() } ?: return
+        if (!wifiLost && now.ipv4 == before) return
+        // The unit's own network does not go with the joined one.
+        val mine = synchronized(runLock) { run.takeIf { running.get() && !isLive && hotspotSsid.isNullOrEmpty() } } ?: return
+        AppLog.i("CarPlayWireless: the Wi-Fi is new, starting again on it")
+        if (stopRun(mine)) start()
+    }
+
+    fun onWifiLost() {
+        wifiLost = true
     }
 
     private fun allowsNewPhone(hasBluetooth: Boolean): Boolean {
@@ -390,20 +423,25 @@ class CarPlayWirelessManager(
             // so the iPhone does not auto-reconnect 2 seconds later and can rejoin normal Wi-Fi.
             // Tapping "Start Wireless CarPlay" on the Home screen calls start() again cleanly.
             close()
+        } else if (wasActive) {
+            Thread({ onNetworkJoined() }, "carplay-wifi-again").apply { isDaemon = true; start() }
         }
     }
 
-    fun stopAll() = stopRun(null)
+    fun stopAll() {
+        stopRun(null)
+    }
 
-    /** With [only], stops nothing when that start is over already. */
-    private fun stopRun(only: Int?) {
+    /** With [only], stops nothing and returns false when that start is over already. */
+    private fun stopRun(only: Int?): Boolean {
         val airPlay: AirPlayServer?
         val parts: List<Closeable>
         synchronized(runLock) {
-            if (only != null && !wanted(only)) return
+            if (only != null && !wanted(only)) return false
             run++
             running.set(false)
             waitingForWifi = false
+            announcedOn = null
             // Taken all at once: a start right after this one leaves its own parts here while these still close.
             airPlay = server
             parts = listOfNotNull(bluetooth, module, mdns, server)
@@ -420,6 +458,7 @@ class CarPlayWirelessManager(
         parts.forEach { runCatching { it.close() } }
         // A start that already runs uses the same own network again.
         synchronized(runLock) { if (!running.get()) stopLocalHotspot() }
+        return true
     }
 
     /** Clears any stale BT iAP2 handoff and refreshes mDNS discovery so an idle iPhone reconnects. */
@@ -430,8 +469,33 @@ class CarPlayWirelessManager(
         mdns?.resetDiscovery()
     }
 
-    private fun joinedWifiPassword(): String =
-        com.andrerinas.openheadunit.App.provide(appContext).settings.carPlayWifiPassword
+    private fun wifiPasswords(): Map<String, String> =
+        com.andrerinas.openheadunit.App.provide(appContext).settings.carPlayWifiPasswords
+
+    internal fun joinedWifiPassword(): String? = DeviceStatus.joinedWifiName(appContext)?.let { wifiPasswords()[it] }
+
+    /**
+     * Drivxfnx: the network the iPhone can be sent to, or null. Without a name and a password that it can join with, nothing
+     * is sent: a wrong one can make the iPhone lose the right one. The reason goes to the log once, and to the screen when
+     * the user can help.
+     */
+    private fun networkForPhone(): WifiNetworkInfo? {
+        val wifi = findWifi()
+        val refusal = when {
+            wifi == null -> "no active Wi-Fi"
+            wifi.ssid.isEmpty() -> "the Wi-Fi's name is hidden (is the location on and allowed?)"
+            wifi.passphrase.isNullOrEmpty() -> "no password saved for '${wifi.ssid}'"
+            else -> null
+        }
+        if (refusal != null && refusal != lastRefusal) {
+            AppLog.w("CarPlayWireless: iPhone not asked: $refusal")
+            if (!wifi?.ssid.isNullOrEmpty()) Handler(Looper.getMainLooper()).post {
+                ToastUtils.showToast(appContext, R.string.carplay_wifi_password_needed, Toast.LENGTH_LONG)
+            }
+        }
+        lastRefusal = refusal
+        return wifi.takeIf { refusal == null }
+    }
 
     /** Starts the link over the car's own Bluetooth module and returns the module's address; null where none answers. */
     private fun startModuleLink(mine: Int): ByteArray? {
@@ -453,7 +517,7 @@ class CarPlayWirelessManager(
         return mac
     }
 
-    /** The iPhone is on the car's own Bluetooth. Nothing is sent without a network name and password it can join with. */
+    /** The iPhone is on the car's own Bluetooth. */
     private fun onModuleIap2Connected(
         stream: BlockingDuplexByteStream,
         signer: CarPlaySigner,
@@ -462,15 +526,8 @@ class CarPlayWirelessManager(
         pairingId: String,
         publicKeyHex: String,
     ) {
-        val wifi = resolveWifiNetwork()
-        val refusal = when {
-            wifi == null -> "no active Wi-Fi"
-            wifi.passphrase.isNullOrEmpty() -> "no Wi-Fi password for the iPhone, or the network's name is hidden"
-            else -> null
-        }
-        if (refusal != lastRefusal && refusal != null) AppLog.w("CarPlayWireless: iPhone not asked: $refusal")
-        lastRefusal = refusal
-        if (wifi == null || refusal != null) {
+        val wifi = networkForPhone()
+        if (wifi == null) {
             stream.close()
             return
         }
@@ -534,9 +591,8 @@ class CarPlayWirelessManager(
             return
         }
         recordKnownPhone(appContext, device.address)
-        val wifi = resolveWifiNetwork()
+        val wifi = networkForPhone()
         if (wifi == null) {
-            AppLog.w("CarPlayWireless: BT iAP2 from ${device.address} dropped (no active Wi-Fi)")
             runCatching { stream.close() }
             return
         }
@@ -594,6 +650,7 @@ class CarPlayWirelessManager(
     internal data class WifiNetworkInfo(
         val ipv4: Inet4Address,
         val addresses: List<String>,
+        /** Empty when Android hides it, or when this is not a joined Wi-Fi. */
         val ssid: String,
         val passphrase: String?,
         val channel: Int,
@@ -604,8 +661,8 @@ class CarPlayWirelessManager(
      * the Settings screen stopped the wireless stack) while [CarPlayWirelessManager] stayed armed.
      */
     private fun ensureWifiDirectApReady() {
-        val current = resolveWifiNetwork()
-        if (current != null && !current.passphrase.isNullOrEmpty()) return
+        val current = findWifi()
+        if (wifiPasswords().isNotEmpty() || current != null && !current.passphrase.isNullOrEmpty()) return
         val mine = run
         AppLog.i("CarPlayWireless: Wi-Fi Direct AP missing (current ssid='${current?.ssid ?: "none"}', wpa=${current?.passphrase != null}); recreating group before dialing")
         hotspotSsid = null
@@ -694,10 +751,10 @@ class CarPlayWirelessManager(
         hotspotPassphrase = null
     }
 
-    private fun waitForWifiNetwork(mine: Int): WifiNetworkInfo? {
+    private fun waitForWifiNetwork(mine: Int, fits: (WifiNetworkInfo) -> Boolean = { true }): WifiNetworkInfo? {
         repeat(15) {
             if (!wanted(mine)) return null
-            findWifi()?.let { return it }
+            findWifi()?.takeIf(fits)?.let { return it }
             try { Thread.sleep(300) } catch (_: InterruptedException) { return null }
         }
         return null
@@ -736,15 +793,12 @@ class CarPlayWirelessManager(
             }
             val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
             val info = runCatching { wifiManager?.connectionInfo }.getOrNull()
-            val rawSsid = info?.ssid?.trim('"').orEmpty()
-            val named = rawSsid.isNotEmpty() && rawSsid != "<unknown ssid>"
-            val ssid = if (named) rawSsid else "OpenHeadunit"
-            val joined = named && iface.name.lowercase(Locale.ROOT).startsWith("wlan")
-            if (!named) {
-                AppLog.w("CarPlayWireless: Wi-Fi SSID unavailable (got '$rawSsid'); grant Location permission for exact SSID")
-            }
+            val joined = iface.name.lowercase(Locale.ROOT).startsWith("wlan")
             val channel = frequencyToChannel(info?.frequency ?: 5180)
-            return WifiNetworkInfo(v4, allAddrs, ssid, passphrase = if (joined) joinedWifiPassword().ifEmpty { null } else null, channel = channel)
+            return WifiNetworkInfo(
+                v4, allAddrs, ssid = if (joined) DeviceStatus.joinedWifiName(appContext).orEmpty() else "",
+                passphrase = if (joined) joinedWifiPassword() else null, channel = channel,
+            )
         }
         return null
     }
@@ -774,7 +828,7 @@ class CarPlayWirelessManager(
     private fun startBondedProbe(mine: Int, adapter: BluetoothAdapter, bt: CarPlayBluetoothIap2) {
         Thread({
             while (wanted(mine)) {
-                if (!isLive && !aaSessionLive() && !isDeferred() && !bt.isIap2Connected && runCatching { adapter.isEnabled }.getOrDefault(false)) {
+                if (!isLive && !aaSessionLive() && !isDeferred() && !bt.isIap2Connected && runCatching { adapter.isEnabled }.getOrDefault(false) && networkForPhone() != null) {
                     bt.registerServices()
                     val exclusiveTarget = targetPhoneMac?.takeIf { clock() < targetPhoneUntilMs }
                     val lastPhone = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_LAST_PHONE_BT, null)

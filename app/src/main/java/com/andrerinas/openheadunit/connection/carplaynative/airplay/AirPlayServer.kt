@@ -318,7 +318,7 @@ class AirPlayServer(
             Route.NeedsPairVerify -> Rtsp.Response(RtspRoutes.STATUS_NEEDS_PAIR_VERIFY)
             Route.PairSetup -> {
                 val body = pairSetup.handle(request.body)
-                if (pairSetup.complete) AppLog.i("CarPlayNative: pair-setup done, a new phone is saved")
+                if (pairSetup.complete) AppLog.i("CarPlayNative: pair-setup done, ${if (pairSetup.isNewPhone) "a new phone is saved" else "the phone was known"}")
                 Rtsp.Response(headers = listOf("Content-Type" to RtspRoutes.CONTENT_PAIRING), body = body)
             }
             Route.PairVerify -> Rtsp.Response(headers = listOf("Content-Type" to RtspRoutes.CONTENT_PAIRING), body = pairVerify.handle(request.body))

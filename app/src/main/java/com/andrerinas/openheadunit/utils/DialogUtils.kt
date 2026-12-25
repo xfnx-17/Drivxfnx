@@ -17,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 object DialogUtils {
@@ -100,10 +101,11 @@ object DialogUtils {
     fun showPasswordDialog(
         context: Context,
         titleResId: Int,
-        messageResId: Int,
+        message: CharSequence,
         currentValue: String?,
+        isPossible: (String) -> Boolean = { true },
         onResult: (String) -> Unit,
-    ) = showTextInput(context, titleResId, messageResId, currentValue, null, password = true) { value, _ -> onResult(value) }
+    ) = showTextInput(context, titleResId, message, currentValue, null, password = true, isPossible) { value, _ -> onResult(value) }
 
     /** A checkbox under the field. Its value goes back with OK or Reset; Cancel drops both. */
     data class Checkbox(val labelResId: Int, val descriptionResId: Int?, val checked: Boolean)
@@ -115,15 +117,16 @@ object DialogUtils {
         currentValue: String?,
         checkbox: Checkbox?,
         onResult: (String, Boolean) -> Unit,
-    ) = showTextInput(context, titleResId, messageResId, currentValue, checkbox, password = false, onResult)
+    ) = showTextInput(context, titleResId, messageResId?.let(context::getText), currentValue, checkbox, password = false, onResult = onResult)
 
     private fun showTextInput(
         context: Context,
         titleResId: Int,
-        messageResId: Int?,
+        message: CharSequence?,
         currentValue: String?,
         checkbox: Checkbox?,
         password: Boolean,
+        isPossible: (String) -> Boolean = { true },
         onResult: (String, Boolean) -> Unit,
     ) {
         val container = LinearLayout(context).apply {
@@ -131,9 +134,9 @@ object DialogUtils {
             setPadding(48, 16, 48, 0)
         }
 
-        if (messageResId != null) {
+        if (message != null) {
             val messageText = TextView(context).apply {
-                setText(messageResId)
+                text = message
                 val textColorAttr = TypedValue()
                 context.theme.resolveAttribute(
                     R.attr.textColorSecondary,
@@ -199,6 +202,9 @@ object DialogUtils {
                 WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM,
         )
         dialog.show()
+        val ok = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+        ok.isEnabled = isPossible(editText.text.toString().trim())
+        editText.doAfterTextChanged { ok.isEnabled = isPossible(it.toString().trim()) }
         if (Settings(context).hudMirroring) {
             val root = dialog.window?.findViewById<android.view.View>(android.R.id.content) ?: dialog.window?.decorView
             root?.scaleX = -1.0f

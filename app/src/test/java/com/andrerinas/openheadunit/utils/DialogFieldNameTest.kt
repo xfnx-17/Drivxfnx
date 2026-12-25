@@ -1,18 +1,25 @@
 package com.andrerinas.openheadunit.utils
 
 import android.app.Activity
+import android.content.DialogInterface
+import android.os.Looper
 import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
+import androidx.appcompat.app.AlertDialog
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWifiPasswordPolicy
 import com.andrerinas.openheadunit.main.settings.showNumericInputDialog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
@@ -39,11 +46,32 @@ class DialogFieldNameTest {
 
     @Test
     fun `a password is not learned by the keyboard, and stays readable`() {
-        DialogUtils.showPasswordDialog(activity, R.string.carplay_wifi_password, R.string.carplay_wifi_password_message, "secret-1") {}
+        DialogUtils.showPasswordDialog(activity, R.string.carplay_wifi_password, "Type it", "secret-1") {}
         val field = fields(ShadowDialog.getLatestDialog().window!!.decorView).single()
         assertEquals(InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, field.inputType and InputType.TYPE_MASK_VARIATION)
         assertEquals(InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, field.inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
         assertEquals("secret-1", field.text.toString())
+    }
+
+    @Test
+    fun `a password that no Wi-Fi can have is not taken, and Reset takes the saved one away`() {
+        val taken = mutableListOf<String>()
+        fun open(): AlertDialog {
+            DialogUtils.showPasswordDialog(activity, R.string.carplay_wifi_password, "Type it", "", CarPlayWifiPasswordPolicy::isPossible) { taken += it }
+            return ShadowDialog.getLatestDialog() as AlertDialog
+        }
+        val dialog = open()
+        val ok = dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+        val field = fields(dialog.window!!.decorView).single()
+        assertFalse(ok.isEnabled)
+        field.setText("1234")
+        assertFalse(ok.isEnabled)
+        field.setText("12345678")
+        assertTrue(ok.isEnabled)
+        ok.performClick()
+        open().getButton(DialogInterface.BUTTON_NEUTRAL).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("12345678", ""), taken)
     }
 
     @Test

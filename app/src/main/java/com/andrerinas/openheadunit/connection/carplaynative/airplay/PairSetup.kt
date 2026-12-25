@@ -13,7 +13,10 @@ import com.andrerinas.openheadunit.connection.carplaynative.crypto.Srp6aServer
 class PairSetup(
     private val identity: AirPlayIdentity,
     private val pairings: PairingStore,
-    /** Drivxfnx: the code is public, so the car can say when a new phone may pair. Asked at every step. */
+    /**
+     * Drivxfnx: the code is public, so the car can say when a new phone may pair. Asked at the last step, the first that
+     * names the phone: an iPhone also pairs again when it is known.
+     */
     private val allowed: () -> Boolean = { true },
 ) {
     private var srp: Srp6aServer? = null
@@ -22,11 +25,14 @@ class PairSetup(
     var complete: Boolean = false
         private set
 
+    /** Drivxfnx: whether the phone that completed it was not saved before. */
+    var isNewPhone: Boolean = false
+        private set
+
     /** One TLV8 message in, one out. A bad message gets an error reply, never an exception. */
     fun handle(body: ByteArray): ByteArray {
         val tlv = Tlv8.decode(body)
         val state = PairingTlv.state(tlv)
-        if (!allowed()) return PairingTlv.error(state)
         return try {
             when (state) {
                 1 -> m2()
@@ -87,7 +93,11 @@ class PairSetup(
         val controllerSignKey = CarPlayCrypto.hkdfSha512(key, ascii(CONTROLLER_SIGN_SALT), ascii(CONTROLLER_SIGN_INFO))
         val signed = controllerSignKey + controllerId + controllerKey
         if (!CarPlayCrypto.ed25519Verify(controllerKey, signed, controllerSignature)) return null
-        pairings.save(String(controllerId, Charsets.UTF_8), controllerKey)
+        val name = String(controllerId, Charsets.UTF_8)
+        val known = pairings.get(name)?.contentEquals(controllerKey) == true
+        if (!known && !allowed()) return null
+        isNewPhone = !known
+        pairings.save(name, controllerKey)
 
         val accessoryId = identity.pairingId.toByteArray(Charsets.UTF_8)
         val accessorySignKey = CarPlayCrypto.hkdfSha512(key, ascii(ACCESSORY_SIGN_SALT), ascii(ACCESSORY_SIGN_INFO))

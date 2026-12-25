@@ -3310,6 +3310,7 @@ class AapService : Service() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
+            private var wifi: Network? = null // Drivxfnx
             override fun onAvailable(network: Network) {
                 AppLog.i("NetworkMonitor: Network available: $network")
                 onWifiJoinDetected("NetworkCallback", isConnected = true)
@@ -3318,9 +3319,11 @@ class AapService : Service() {
             override fun onLost(network: Network) {
                 AppLog.w("NetworkMonitor: Network lost: $network")
                 StationStandDown.onStationLeft(this@AapService)
+                if (network == wifi) carPlayWirelessManagerIfMade?.onWifiLost() // Drivxfnx
             }
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 AppLog.d("NetworkMonitor: Capabilities changed: $network → $caps")
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) wifi = network // Drivxfnx
             }
         }
         networkCallback = callback

@@ -91,6 +91,7 @@ import com.andrerinas.openheadunit.utils.SettingsRestoreHandler
 import com.andrerinas.openheadunit.utils.ToastUtils
 import com.andrerinas.openheadunit.utils.NavigationShareControl
 import com.andrerinas.openheadunit.utils.VpnControl
+import com.andrerinas.openheadunit.utils.DeviceStatus
 import com.andrerinas.openheadunit.utils.DialogUtils
 import com.andrerinas.openheadunit.utils.ProjectionSetupQrDialog
 import com.google.android.material.button.MaterialButton
@@ -100,6 +101,7 @@ import com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityFile
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayIdentityImport
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeAvailability
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring
+import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWifiPasswordPolicy
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlaySignerPolicy
 import com.andrerinas.openheadunit.connection.carplaynative.MfiChipLocationPolicy
 import com.andrerinas.openheadunit.connection.carplaynative.MfiChipCheck
@@ -153,7 +155,7 @@ class SettingsFragment : Fragment() {
         // General
         "autoOptimize", "projectionPlatform", "connectionMode", "appLanguage", "listenForUsbDevices", "autoRequestUsbPermission", "usbWirelessDongle",
         // Apple CarPlay
-        "carPlayBoxEnabled", "carPlayNativeEnabled", "carPlayWirelessChip", "carPlayWifiPassword", "carPlayNativeStatus", "carPlayIdentityImport", "carPlayBluetoothAddress",
+        "carPlayBoxEnabled", "carPlayNativeEnabled", "carPlayWirelessChip", "carPlayWifiPasswords", "carPlayNativeStatus", "carPlayIdentityImport", "carPlayBluetoothAddress",
         // Wireless (shown in Basic only when WiFi is among the selected connection modes).
         // The hotspot entries come along with the transport choice: they only render once Hotspot
         // is picked, and on a device that will not let an app read its hotspot configuration the
@@ -260,7 +262,7 @@ class SettingsFragment : Fragment() {
     private var pendingCarPlayBoxEnabled by pending::carPlayBoxEnabled
     private var pendingCarPlayNativeEnabled by pending::carPlayNativeEnabled
     private var pendingCarPlayWirelessChip by pending::carPlayWirelessChip // Drivxfnx
-    private var pendingCarPlayWifiPassword by pending::carPlayWifiPassword // Drivxfnx
+    private var pendingCarPlayWifiPasswords by pending::carPlayWifiPasswords // Drivxfnx
 
     private var pendingWifiConnectionMode by pending::wifiConnectionMode
     private var pendingHelperConnectionStrategy by pending::helperConnectionStrategy
@@ -870,9 +872,9 @@ class SettingsFragment : Fragment() {
         pendingKeepDummyVpnDuringSession?.let { if (it != settings.keepDummyVpnDuringSession) settings.keepDummyVpnDuringSession = it }
         pendingCarPlayBoxEnabled?.let { if (it != settings.carPlayBoxEnabled) settings.carPlayBoxEnabled = it }
         val carPlayWirelessBefore = CarPlayNativeWiring.wirelessEnabled(requireContext())
-        val carPlayPasswordBefore = settings.carPlayWifiPassword
+        val carPlayPasswordsBefore = settings.carPlayWifiPasswords
         pending.saveCarPlayNativeTo(settings)
-        applyCarPlayWireless(carPlayWirelessBefore, settings.carPlayWifiPassword != carPlayPasswordBefore)
+        applyCarPlayWireless(carPlayWirelessBefore, settings.carPlayWifiPasswords != carPlayPasswordsBefore)
 
         // From the start of the save: the Advanced toggle above may already have written wireless.
         val wirelessConfigBefore = wirelessAtStart
@@ -1309,17 +1311,28 @@ class SettingsFragment : Fragment() {
         }
         // Drivxfnx: the iPhone joins the Wi-Fi this unit is on, and Android does not tell an app that password.
         if (pendingCarPlayNativeEnabled == true && (carPlayIdentityValid || pendingCarPlayWirelessChip == true)) {
-            val password = pendingCarPlayWifiPassword.orEmpty()
+            // Android tells the name only with the location allowed and on.
+            val network = DeviceStatus.joinedWifiName(requireContext())
+            val passwords = pendingCarPlayWifiPasswords.orEmpty()
             items.add(SettingItem.SettingEntry(
-                stableId = "carPlayWifiPassword",
+                stableId = "carPlayWifiPasswords",
                 nameResId = R.string.carplay_wifi_password,
-                value = if (password.isEmpty()) getString(R.string.carplay_wifi_password_missing) else "\u2022".repeat(8),
+                value = when (network) {
+                    null -> getString(R.string.carplay_wifi_password_no_network)
+                    in passwords -> getString(R.string.carplay_wifi_password_saved, network)
+                    else -> getString(R.string.carplay_wifi_password_missing, network)
+                },
                 searchKeywords = "carplay apple iphone wireless wifi hotspot password",
                 onClick = { _ ->
-                    DialogUtils.showPasswordDialog(
-                        requireContext(), R.string.carplay_wifi_password, R.string.carplay_wifi_password_message, password,
+                    // The network of the row, also when another one is joined while the user types.
+                    if (network == null) {
+                        ToastUtils.showToast(requireContext(), R.string.carplay_wifi_password_no_network, Toast.LENGTH_LONG, force = true)
+                    } else DialogUtils.showPasswordDialog(
+                        requireContext(), R.string.carplay_wifi_password, getString(R.string.carplay_wifi_password_message, network),
+                        passwords[network], CarPlayWifiPasswordPolicy::isPossible,
                     ) { typed ->
-                        pendingCarPlayWifiPassword = typed.trim()
+                        val others = pendingCarPlayWifiPasswords.orEmpty() - network
+                        pendingCarPlayWifiPasswords = if (typed.isEmpty()) others else others + (network to typed)
                         checkChanges()
                         updateSettingsList()
                     }
@@ -1539,9 +1552,9 @@ class SettingsFragment : Fragment() {
                         DialogUtils.showPasswordDialog(
                             requireContext(),
                             R.string.hotspot_password_override,
-                            R.string.hotspot_password_override_message,
+                            getString(R.string.hotspot_password_override_message),
                             manualPassword,
-                            { newVal ->
+                            onResult = { newVal ->
                                 pendingHotspotPassword = newVal.trim()
                                 checkChanges()
                                 updateSettingsList()
@@ -5940,7 +5953,7 @@ class SettingsFragment : Fragment() {
             CredentialField.HOTSPOT_PASSWORD -> DialogUtils.showPasswordDialog(
                 requireContext(),
                 R.string.hotspot_password_override,
-                R.string.hotspot_password_override_message,
+                getString(R.string.hotspot_password_override_message),
                 pendingHotspotPassword.orEmpty()
             ) { newVal ->
                 pendingHotspotPassword = newVal.trim()

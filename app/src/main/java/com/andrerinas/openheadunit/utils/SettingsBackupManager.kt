@@ -365,7 +365,7 @@ object SettingsBackupManager {
      */
     internal val resetOnlyKeys = setOf(
         Settings.KEY_NAVIGATION_UPDATE_SHARE_PACKAGES,
-        "drivxfnx-carplay-wifi-password", // Drivxfnx: a password stays out of the backup file
+        Settings.KEY_CARPLAY_WIFI_PASSWORDS, // Drivxfnx: a password stays out of the backup file
     )
 
     private val wifiScanBackupKeys = mapOf(

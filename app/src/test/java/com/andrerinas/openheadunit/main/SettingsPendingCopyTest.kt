@@ -30,6 +30,7 @@ class SettingsPendingCopyTest {
         whenever(prefs.getStringSet(any(), anyOrNull())).thenAnswer { (store[it.arguments[0]] as Set<String>?) ?: it.arguments[1] }
         whenever(prefs.contains(any())).thenAnswer { store.containsKey(it.arguments[0]) }
         whenever(editor.putString(any(), anyOrNull())).thenAnswer { store[it.arguments[0] as String] = it.arguments[1]; editor }
+        whenever(editor.remove(any())).thenAnswer { store.remove(it.arguments[0] as String); editor }
         whenever(editor.putInt(any(), any())).thenAnswer { store[it.arguments[0] as String] = it.arguments[1]; editor }
         whenever(editor.putBoolean(any(), any())).thenAnswer { store[it.arguments[0] as String] = it.arguments[1]; editor }
         whenever(editor.putLong(any(), any())).thenAnswer { store[it.arguments[0] as String] = it.arguments[1]; editor }
@@ -118,6 +119,7 @@ class SettingsPendingCopyTest {
                 now is String -> now + "x"
                 now is Set<*> -> now + "x"
                 now is List<*> -> now + "x"
+                now is Map<*, *> -> now + ("x" to "x")
                 now is Enum<*> -> now.javaClass.enumConstants!!.first { it != now }
                 f.type == StoredP2pIdentity::class.java ->
                     if (now == null) StoredP2pIdentity("a", "b") else StoredP2pIdentity("changed", "changed")
@@ -186,10 +188,24 @@ class SettingsPendingCopyTest {
         assertFalse(copy.differsFrom(settings))
         copy.carPlayWirelessChip = true
         assertTrue(copy.differsFrom(settings))
-        copy.carPlayWifiPassword = "a password"
         copy.saveCarPlayNativeTo(settings)
         assertTrue(settings.carPlayWirelessChip)
-        assertEquals("a password", settings.carPlayWifiPassword)
+    }
+
+    @Test fun `each Wi-Fi keeps its own password for the iPhone`() {
+        val store = HashMap<String, Any?>()
+        store["drivxfnx-carplay-wifi-password"] = "one for all"
+        val settings = newSettings(store)
+        val copy = SettingsPendingCopy()
+        copy.loadFrom(settings)
+        assertEquals("nobody knows which network the old one belongs to", emptyMap<String, String>(), copy.carPlayWifiPasswords)
+        val both = mapOf("Home" to "home pass 1", "Phone\nhotspot" to "hotspot pass 2")
+        copy.carPlayWifiPasswords = both
+        assertTrue(copy.differsFrom(settings))
+        copy.saveCarPlayNativeTo(settings)
+        assertEquals(both, settings.carPlayWifiPasswords)
+        assertFalse(copy.differsFrom(settings))
+        assertFalse("the old password stays on the unit", store.containsKey("drivxfnx-carplay-wifi-password"))
     }
 
     @Test fun `the native CarPlay switch is off by default and a save writes it only when changed`() {

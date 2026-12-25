@@ -545,13 +545,14 @@ class AirPlayServerTest {
         val pairings = PairingStore()
         wifiServer(pairings, allowsPairing = { false })
         val unknown = phone()
-        assertTrue(runCatching { unknown.pair(identity) }.isFailure)
-        assertFalse(unknown.pairVerifyUnknown(identity))
+        assertTrue(PairingTlv.ERROR in unknown.pair(identity).m4)
+        assertEquals(null, pairings.get(unknown.client.id))
+        assertEquals(0, log.count("a new phone is saved"))
+        assertFalse(phone().pairVerifyUnknown(identity))
         val known = phone()
         pairings.save(known.client.id, known.client.publicKey)
         assertTrue(known.pairVerifyUnknown(identity))
         assertTrue(awaitTrue { events.peers.size == 1 })
-        assertEquals(0, log.count("a new phone paired"))
     }
 
     @Test fun aServerCannotStartTwice() {
