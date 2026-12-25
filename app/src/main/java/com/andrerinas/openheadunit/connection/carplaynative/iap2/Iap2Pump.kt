@@ -45,7 +45,7 @@ class Iap2Pump(
     fun resendStart() {
         synchronized(lock) {
             if (stopped || failed) return
-            try { apply(control.resendStart()); flush() } catch (e: IOException) { fail("iAP2 stream write failed (${e.javaClass.simpleName})") }
+            try { apply(control.resendStart()); flush() } catch (e: IOException) { fail("iAP2 stream write failed (${why(e)})") }
         }
         fire()
     }
@@ -94,7 +94,7 @@ class Iap2Pump(
                 fire()
             }
         } catch (e: IOException) {
-            if (!stopped) fail("iAP2 stream failed (${e.javaClass.simpleName})")
+            if (!stopped) fail("iAP2 stream failed (${why(e)})")
         } catch (e: RuntimeException) {
             if (!stopped) fail("iAP2 stream failed (${e.javaClass.simpleName})")
         }
@@ -146,6 +146,9 @@ class Iap2Pump(
         val bytes = link.takeOutput()
         if (bytes.isNotEmpty()) stream.send(bytes)
     }
+
+    /** Drivxfnx: with the message, because one class of error has many causes on the cable. */
+    private fun why(e: IOException) = e.message?.let { "${e.javaClass.simpleName}: $it" } ?: e.javaClass.simpleName
 
     private fun fail(reason: String) = synchronized(lock) {
         if (failed) return@synchronized
