@@ -287,6 +287,14 @@ class AapService : Service() {
         }
     }
 
+    /** Drivxfnx: waits for an iPhone over Wi-Fi again, where that is chosen. A wait under way goes on: starting anew would cut off its talk. */
+    fun listenForIPhone() {
+        val settings = App.provide(this).settings
+        if (!settings.showsCarPlay() || !settings.showsWifi() || !CarPlayNativeWiring.wirelessEnabled(applicationContext)) return
+        if (carPlayWirelessManagerIfMade?.isListening == true) return
+        serviceScope.launch(Dispatchers.IO) { carPlayWirelessManager?.start() }
+    }
+
     /** Drivxfnx: what the service follows of a CarPlay session, over cable and Wi-Fi alike. */
     private fun watchCarPlay(
         songs: kotlinx.coroutines.flow.StateFlow<com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong?>,

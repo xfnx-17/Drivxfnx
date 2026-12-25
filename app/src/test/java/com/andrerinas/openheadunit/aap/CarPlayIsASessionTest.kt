@@ -6,9 +6,12 @@ import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeManager
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeSession.Phase
+import com.andrerinas.openheadunit.connection.carplaynative.MfiChipStore
 import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherManager
 import com.andrerinas.openheadunit.media.YouTubeHandoff
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,6 +24,7 @@ import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
+import org.mockito.Mockito.timeout
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
@@ -39,6 +43,7 @@ class CarPlayIsASessionTest {
         doReturn(app).`when`(made).applicationContext
         // Mockito skips the constructor, so the fields these paths read are put in by hand.
         set(made, "wifiLauncherManager", launcher)
+        set(made, "serviceScope", CoroutineScope(Dispatchers.IO))
         set(made, "carPlayNativeLazy", lazyOf<CarPlayNativeManager?>(null))
         set(made, "carPlayWirelessLazy", lazyOf<CarPlayWirelessManager?>(wireless))
         set(made, "hctWppOwnerDelegate", lazy<com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.hct.HctWppOwner> { error("not used here") })
@@ -70,6 +75,33 @@ class CarPlayIsASessionTest {
         carPlay(null)
         service.onSettingsScreenChanged(inForeground = true)
         verify(launcher).stop()
+    }
+
+    /** The unit's own Apple chip is known, and wireless CarPlay with it is [on]. */
+    private fun wirelessCarPlay(on: Boolean) {
+        App.provide(app).settings.apply { carPlayNativeEnabled = true; carPlayWirelessChip = on }
+        MfiChipStore.save(app, MfiChipStore.Location("/dev/i2c-1", 0x10))
+    }
+
+    @Test fun `after the user stopped CarPlay the phone bar listens for the iPhone again`() {
+        wirelessCarPlay(on = true)
+        service.listenForIPhone()
+        verify(wireless, timeout(5_000)).start()
+    }
+
+    @Test fun `a tap on the phone bar while an iPhone is awaited does not cut off its talk`() {
+        wirelessCarPlay(on = true)
+        `when`(wireless.isListening).thenReturn(true)
+        service.listenForIPhone()
+        Thread.sleep(300)
+        verify(wireless, never()).start()
+    }
+
+    @Test fun `without wireless CarPlay nobody listens for an iPhone`() {
+        wirelessCarPlay(on = false)
+        service.listenForIPhone()
+        Thread.sleep(300)
+        verify(wireless, never()).start()
     }
 
     @Test fun `a failed Android Auto try does not end the watch that pauses the iPhone`() {

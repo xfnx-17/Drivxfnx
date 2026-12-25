@@ -2287,6 +2287,8 @@ class HomeFragment : Fragment() {
             handleCarPlayOnlyAction(wireless = true)
             return
         }
+        // Drivxfnx: "Stop Connection" in CarPlay also ends the wait for the iPhone, and this is the way back for both phones.
+        if (!commManager.isConnected) AapService.instance?.listenForIPhone()
         if (showsBringUp(HomePrimaryPolicy.Connection.WIFI)) return
         // With a session up the wireless tile is the way back to it, the same as the USB one. It
         // used to do nothing, and on a page without the main button nothing else led back.
