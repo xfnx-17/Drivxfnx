@@ -493,18 +493,19 @@ class CarPlayWirelessManager(
 
     /**
      * Drivxfnx: the iPhone was asked and did not come, so it is not on [wifi]. The user is told once for each network, but not
-     * for this unit's own Wi-Fi Direct, which has no password that the user could type.
+     * for this unit's own Wi-Fi Direct, which has no password that the user could type. Returns whether to call it again now.
      */
-    private fun onNotJoined(wifi: WifiNetworkInfo) {
-        if (aaSessionLive() || isDeferred() || wifi.ssid == hotspotSsid) return
-        AppLog.w("CarPlayWireless: the iPhone did not come to '${wifi.ssid}' (password saved=${!wifi.passphrase.isNullOrEmpty()})")
-        if (toldToJoin == wifi.ssid) return
-        toldToJoin = wifi.ssid
+    private fun onNotJoined(wifi: WifiNetworkInfo): Boolean {
+        if (aaSessionLive() || isDeferred() || wifi.ssid == hotspotSsid) return false
         val ownHotspot = wifi.ipv4.hostAddress.orEmpty().startsWith(IPHONE_HOTSPOT_SUBNET)
+        if (toldToJoin == wifi.ssid) return !ownHotspot
+        toldToJoin = wifi.ssid
+        AppLog.w("CarPlayWireless: the iPhone did not come to '${wifi.ssid}' (password saved=${!wifi.passphrase.isNullOrEmpty()})")
         val text = if (ownHotspot) R.string.carplay_iphone_own_hotspot else R.string.carplay_iphone_not_joined
         Handler(Looper.getMainLooper()).post {
             ToastUtils.showToast(appContext, appContext.getString(text, wifi.ssid), Toast.LENGTH_LONG)
         }
+        return !ownHotspot
     }
 
     /** Starts the link over the car's own Bluetooth module and returns the module's address; null where none answers. */
@@ -907,7 +908,7 @@ class CarPlayWirelessManager(
         private val clock: () -> Long,
         private val onSong: (CarPlaySong?) -> Unit,
         private val onMetPhone: () -> Unit,
-        private val onNotJoined: (WifiNetworkInfo) -> Unit,
+        private val onNotJoined: (WifiNetworkInfo) -> Boolean,
     ) {
         // Drivxfnx: Bluetooth can fall to a few KB a second and stop for seconds. Small packets let the ACKs through between
         // the pieces of a cover, and a phone that really left ends the stream itself.
@@ -1090,8 +1091,9 @@ class CarPlayWirelessManager(
         private fun checkArrival(now: Long) {
             val live = isLive()
             if (!live && now - awaitedSinceMs < ARRIVAL_WAIT_MS) return
-            awaitedSinceMs = 0L
-            if (!live) onNotJoined(wifi)
+            awaitedSinceMs = if (live) 0L else now
+            // An iPhone that joins the Wi-Fi after its call has run out comes only when it is called again (car, 2026-12-25).
+            if (!live && onNotJoined(wifi)) callPhone()
         }
 
         private fun sendWifiInformation() {
@@ -1108,8 +1110,13 @@ class CarPlayWirelessManager(
             if (!force && startSent && now - lastStartSentMs < 2_000L) return
             startSent = true
             lastStartSentMs = now
-            awaitedSinceMs = now
             onMetPhone()
+            callPhone()
+        }
+
+        /** Only the phone's own word counts as meeting it. Calling it again must not let a new phone pair for longer. */
+        private fun callPhone() {
+            awaitedSinceMs = clock()
             val msg = Iap2Messages.StartWirelessSession(
                 addresses = wifi.addresses,
                 port = airPlayPort,

@@ -71,6 +71,7 @@ class CarPlayWirelessStartTest {
     /** How far the manager's clock runs ahead, so that a wait of seconds is over soon. */
     private val ahead = AtomicLong()
     private fun now() = SystemClock.elapsedRealtime() + ahead.get()
+    @Volatile private var androidAuto = false
     private val wifi = CarPlayWirelessManager.WifiNetworkInfo(
         ipv4 = InetAddress.getByName("127.0.0.1") as Inet4Address, addresses = listOf("127.0.0.1"), ssid = "Car", passphrase = "secret-1", channel = 36,
     )
@@ -80,7 +81,7 @@ class CarPlayWirelessStartTest {
             override fun begin(owner: String, aaSessionLive: Boolean) = true
             override fun end() = Unit
         },
-        aaSessionLive = { false }, displaySize = { 1280 to 720 }, densityDpi = { 160 }, onRaiseScreen = {}, clock = ::now,
+        aaSessionLive = { androidAuto }, displaySize = { 1280 to 720 }, densityDpi = { 160 }, onRaiseScreen = {}, clock = ::now,
     ).also {
         // With a password saved, no own network is opened.
         passwords = mapOf("Car" to "secret-1")
@@ -247,6 +248,10 @@ class CarPlayWirelessStartTest {
     /** An iPhone that talks iAP2 over the car's Bluetooth and offers wireless CarPlay. */
     private inner class TalkingPhone : BlockingDuplexByteStream {
         val got = CopyOnWriteArrayList<Iap2Frame>()
+        /** The clock's step at each read. The server drops a phone that is silent for ten real seconds, so a long wait needs big steps. */
+        @Volatile var stepMs = 100L
+        /** It offers CarPlay in two messages, and each is answered with a start. */
+        val offered = 2
         private val link = Iap2Link().also { it.start(false, now()) }
         private val framer = Iap2Csm.Framer()
         private var identified = false
@@ -267,7 +272,7 @@ class CarPlayWirelessStartTest {
 
         override fun recv(maxBytes: Int, timeoutMillis: Long): ByteArray? {
             Thread.sleep(1)
-            ahead.addAndGet(100)
+            ahead.addAndGet(stepMs)
             return synchronized(this) { link.advanceTime(now()); link.takeOutput().takeIf { it.isNotEmpty() } }
         }
 
@@ -309,11 +314,35 @@ class CarPlayWirelessStartTest {
     @Test fun `an iPhone that does not come has not joined the Wi-Fi, and the user is told once`() {
         comesAtHome()
         assertTrue(awaitTrue(30_000) { log.count("did not come") == 1 })
-        TalkingPhone().also { links.last().onPhone!!(it) }
-        assertTrue(awaitTrue(30_000) { log.count("did not come") == 2 })
+        val again = TalkingPhone().also { links.last().onPhone!!(it) }
+        assertTrue(awaitTrue(30_000) { again.starts().size > again.offered })
         shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(1, log.count("did not come"))
         assertEquals(1, ShadowToast.shownToastCount())
         assertEquals(context.getString(R.string.carplay_iphone_not_joined, "Home"), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test fun `an iPhone that joins the Wi-Fi only after the message is called again, and nobody new gets in by that`() {
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
+        val met = now()
+        assertTrue("not called again", awaitTrue(30_000) { phone.starts().size >= phone.offered + 2 })
+        assertTrue(awaitTrue(60_000) { now() - met > 6 * 60_000 })
+        val calls = phone.starts().size
+        assertTrue("the calls ended", awaitTrue(30_000) { phone.starts().size > calls })
+        assertFalse("each call opened the door for a new phone again", newPhonePairs())
+    }
+
+    @Test fun `an iPhone that did not come is left alone while Android Auto runs, and called again after it`() {
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
+        androidAuto = true
+        val since = now()
+        assertTrue(awaitTrue(30_000) { now() - since > 100_000 })
+        assertEquals(phone.offered, phone.starts().size)
+        assertEquals(0, log.count("did not come"))
+        androidAuto = false
+        assertTrue("never called again", awaitTrue(30_000) { phone.starts().size > phone.offered })
     }
 
     @Test fun `a saved password that does not bring the iPhone is not kept quiet`() {
@@ -337,8 +366,10 @@ class CarPlayWirelessStartTest {
         assertTrue(newPhonePairs())
         assertTrue(awaitTrue { manager.isLive })
         val since = now()
-        assertTrue(awaitTrue(30_000) { now() - since > 60_000 })
+        phone.stepMs = 1_000
+        assertTrue(awaitTrue(8_000) { now() - since > 60_000 })
         assertTrue("CarPlay ended during the test", manager.isLive)
+        assertEquals("called although it is here", phone.offered, phone.starts().size)
         assertEquals(0, log.count("did not come"))
     }
 
