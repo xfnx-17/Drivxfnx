@@ -6,15 +6,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please fill out the details below and **attach an Open Headunit log** whenever possible.
-        See [Capturing Logs](https://github.com/andreknieriem/open-headunit/wiki/Capturing-Logs#option-a-export-from-the-app) (`Settings → Logging → Log Level: Verbose → Start Capture`, reproduce the issue, then **Export Log**).
+        Please fill out the details below and **attach a Drivxfnx log** whenever possible.
+        In the app: open Settings, switch to the Advanced tab, turn on Debug Mode, reproduce the problem, then tap **Export Logs** right after.
+
+        This page is public. A log can hold the names and addresses of your phone and your Wi-Fi network: read it before you attach it.
 
   - type: input
     id: ohu_version
     attributes:
-      label: Open Headunit Version
-      description: Exact version shown in Settings (e.g. 4.1.0-beta3, 4.0.0) and flavor (GitHub / Play Store)
-      placeholder: "4.1.0-beta3 (GitHub)"
+      label: Drivxfnx version
+      description: Exact version shown in Settings, About
+      placeholder: "1.0.0"
     validations:
       required: true
 
@@ -23,6 +25,8 @@ body:
     attributes:
       label: Connection Mode
       options:
+        - CarPlay with a cable
+        - CarPlay without a cable
         - USB (direct phone)
         - USB (wireless dongle, e.g. AAWireless / Carlinkit)
         - Wireless — Native AA (Wi-Fi Direct)
@@ -46,9 +50,9 @@ body:
   - type: input
     id: phone
     attributes:
-      label: Phone & Android Auto Version
-      description: Phone model, Android version, and Android Auto app version
-      placeholder: "e.g. Pixel 9 (Android 16), AA 18.0"
+      label: Phone
+      description: Phone model and Android or iOS version. For Android Auto also the version of that app
+      placeholder: "e.g. Pixel 9 (Android 16), Android Auto 18.0"
     validations:
       required: false
 
@@ -56,7 +60,7 @@ body:
     id: description
     attributes:
       label: What happened?
-      description: Describe the issue clearly and mention if it worked on a previous Open Headunit version.
+      description: Describe the issue clearly and mention if it worked on a previous Drivxfnx version.
     validations:
       required: true
 
@@ -84,7 +88,7 @@ body:
     attributes:
       label: Checklist
       options:
-        - label: I tested on the latest release or beta
+        - label: I tested on the latest release
           required: false
-        - label: I attached an exported Open Headunit log (`OHU_Log_*.txt`)
+        - label: I attached an exported Drivxfnx log (`OHU_Log_*.txt`)
           required: false

@@ -42,9 +42,6 @@ these status checks:
 - **`github` flavor only.** CI builds the `github` flavor. The `playstore`
   flavor also builds (`./gradlew :app:assemblePlaystoreDebug`); it is simply
   not part of the CI job yet.
-- **`main` may show red** on `Build`/`Unit tests` until the known
-  `SettingsFragment.kt:767` smart-cast compile error (issue #659) is fixed.
-  This is expected, not a CI misconfiguration.
 - **Lint gate.** A full lint run stays advisory (`abortOnError = false`). The
   CI job passes `-PlintGate`, which narrows lint to two groups of checks and
   makes them fail the build:
