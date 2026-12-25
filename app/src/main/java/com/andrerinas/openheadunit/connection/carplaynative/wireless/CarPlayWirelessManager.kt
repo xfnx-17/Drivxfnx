@@ -576,7 +576,8 @@ class CarPlayWirelessManager(
             airPlayPort = airPlayPort,
             wifi = wifi,
             isLive = { isLive },
-            mayCall = { !aaSessionLive() && !isDeferred() },
+            // A call ends the CarPlay that runs, over the cable and over Wi-Fi (car, 2026-12-25).
+            mayCall = { !isLive && !aaSessionLive() && !isDeferred() },
             clock = clock,
             onSong = ::onSong,
             onMetPhone = { metPhoneAtMs = clock() },
@@ -1050,6 +1051,8 @@ class CarPlayWirelessManager(
                 }
                 Iap2Messages.WIRELESS_CARPLAY_UPDATE -> {
                     val avail = runCatching { Iap2Messages.wirelessUpdateAvailable(frame) }.getOrNull()
+                    // Also "not available": an iPhone said that and came 0.1 s later, minutes after its last word (car, 2026-12-25).
+                    onMetPhone()
                     AppLog.i("CarPlayWireless: WirelessCarPlayUpdate available=$avail")
                     if (avail == true) sendStartWirelessSession(force = false)
                 }

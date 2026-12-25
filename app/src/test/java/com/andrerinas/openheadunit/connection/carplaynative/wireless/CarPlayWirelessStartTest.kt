@@ -278,6 +278,9 @@ class CarPlayWirelessStartTest {
 
         override fun close() = Unit
 
+        @Synchronized fun offersAgain() = offer.forEach { say(it) }
+        @Synchronized fun saysNotAvailable() = say(Iap2Csm.build(0x4E0D) { u8(0, 0) })
+
         fun ids() = got.map { it.messageId }
         fun starts(): List<String> = got.filter { it.messageId == 0x4301 }.map { start ->
             val params = Iap2Csm.parseParams(start.first(1)!!)
@@ -383,6 +386,34 @@ class CarPlayWirelessStartTest {
         assertTrue("CarPlay ended during the test", manager.isLive)
         assertEquals("called although it is here", phone.offered, phone.starts().size)
         assertEquals(0, log.count("did not come"))
+    }
+
+    @Test fun `an iPhone that offers CarPlay again while it runs is not called, and called again after it`() {
+        ShadowBluetoothAdapter.setIsBluetoothSupported(false)
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
+        assertTrue(newPhonePairs())
+        assertTrue(awaitTrue { manager.isLive })
+        phone.offersAgain()
+        assertTrue(awaitTrue(8_000) { log.count("CarPlay availability") == 2 })
+        val since = now()
+        assertTrue(awaitTrue(8_000) { now() - since > 5_000 })
+        assertTrue("CarPlay ended during the test", manager.isLive)
+        assertEquals("called, which ends the CarPlay that runs", phone.offered, phone.starts().size)
+        manager.stopSession("the phone left")
+        val again = TalkingPhone().also { links.last().onPhone!!(it) }
+        assertTrue("never called again", awaitTrue(20_000) { again.starts().isNotEmpty() })
+    }
+
+    @Test fun `a new iPhone may pair when it speaks up again long after the first talk`() {
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
+        val met = now()
+        assertTrue(awaitTrue(60_000) { now() - met > 6 * 60_000 })
+        phone.stepMs = 1
+        phone.saysNotAvailable()
+        assertTrue(awaitTrue(8_000) { log.count("available=false") == 1 })
+        assertTrue("turned away, although it had just spoken", newPhonePairs())
     }
 
     @Test fun `with a saved password the iPhone gets it, and never lands in the log`() {
