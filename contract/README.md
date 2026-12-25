@@ -133,7 +133,7 @@ or just read the log — every event also prints as `AapService: session state <
 
 ## Deep links and shortcuts
 
-Still supported and unchanged:
+They work from another app and from adb. In Drivxfnx a web page cannot open them:
 
 ```bash
 adb shell am start -a android.intent.action.VIEW -d "headunit://connect?ip=192.168.1.25"

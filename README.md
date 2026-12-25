@@ -11,7 +11,9 @@ head unit into a display for your phone.
 
 - **Android Auto over USB or Wi-Fi.** Plug the phone into the tablet/head unit (USB,
   Android Open Accessory), or connect wirelessly (Android Auto's head unit server,
-  native wireless, Wi-Fi Direct, wireless dongles).
+  native wireless, Wi-Fi Direct, wireless dongles). Tested on one head unit (Topway / FILIX,
+  Android 10): over USB, and with the head unit server over the phone's hotspot. Native wireless
+  did not connect there. The other ways come from Open Headunit and are not tested here.
 - **Apple CarPlay (experimental).** Over USB or without a cable, on head units that can sign for
   it. See [What CarPlay needs](#what-carplay-needs).
 - **Home screen.** The song with its cover, lyrics and buttons, the weather and your favorite
@@ -56,10 +58,19 @@ Good to know:
 - Open Headunit names iOS 17 or later. Older versions are not tested here.
 - A USB CarPlay box needs no Apple signer. This way is not tested.
 
+## Safety and privacy
+
+- Set the app up while parked. The app tells Android Auto and CarPlay that no driving limits apply,
+  so your phone may not lock its keyboard while you drive.
+- Use a Wi-Fi network you trust, such as your own hotspot. With wireless Android Auto on, another
+  device on the same network can connect to the head unit as if it were your phone.
+- No account, no ads, no tracking. The [privacy policy](PRIVACY.md) says what is sent where, and
+  how to switch it off.
+
 ## Credits & license
 
-Drivxfnx is based on [Open Headunit](https://github.com/andreknieriem/headunit-revived)
-by André Rinas, which continues
+Drivxfnx is a modified version of [Open Headunit](https://github.com/andreknieriem/headunit-revived)
+by André Rinas, changed since December 2026. Open Headunit continues
 [Headunit](https://github.com/mikereidis/headunit) by Michael Reid.
 
 Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See
@@ -76,6 +87,10 @@ CarPlay: based on [LIVI](https://github.com/f-io/LIVI) by Lasse Heitgres (GPL-3.
 parts from [xcertplay](https://github.com/shilapi/xcertplay) and
 [DiPlay](https://github.com/shihabal3amri/DiPlay) (both GPL-3.0) and
 [CarLink](https://github.com/F-e-n-y-x/CarLink) (AGPL-3.0).
+Map: [Leaflet](https://leafletjs.com) (BSD) and [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors (ODbL). Video and USB: [FFmpeg](https://ffmpeg.org) and [libusb](https://libusb.info)
+(LGPL-2.1). Lyrics: [LRCLIB](https://lrclib.net).
+All libraries and their licences: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Android Auto is a trademark of Google LLC. Apple, CarPlay, iPhone and Siri are trademarks of
 Apple Inc. Drivxfnx is an independent project. It is not affiliated with, certified or endorsed by

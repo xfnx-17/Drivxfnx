@@ -7,41 +7,61 @@ Drivxfnx (package name `com.xfnx.drivxfnx`) is a free, open-source app published
 ## In short
 
 - No account, no ads, no analytics. The Drivxfnx project runs no servers and receives no data from the app.
-- Lyrics and dashboard weather contact outside services, and both can be switched off in Settings. The map for picking a place does too, but only when you open it.
+- Lyrics and dashboard weather contact outside services. Both are on from the start, and you can switch each one off in Settings. The map for picking a place contacts one too, but only when you open it.
+- Use wireless Android Auto and CarPlay on a network you trust, such as your own hotspot, and install only apps you trust on the unit.
 
 ## What leaves the device
 
 - **Lyrics (LRCLIB, lrclib.net):** the title, artist, album and length of the song from Android Auto or CarPlay are sent to look up lyrics. Turn off: Settings, Lyrics, Off.
-- **Weather (Open-Meteo, open-meteo.com):** the unit's location, rounded to about 1 km, is sent every 30 minutes while the dashboard is shown and location permission is granted. Turn off: Settings, Weather on the dashboard.
+- **Weather (Open-Meteo, open-meteo.com):** the unit's location, rounded to about 1 km, is sent every 30 minutes while the dashboard is on the screen and location permission is granted. Turn off: Settings, Weather on the dashboard.
 - **Town name:** with weather on, Android's own geocoder turns the same rounded location into a town name. On units with Google services, Google provides it.
 - **Map (OpenStreetMap, openstreetmap.org):** when you open the map to pick a place, the map images for the area shown are downloaded, which reveals that area.
-- **Your phone:** Android Auto on the phone receives microphone audio while it asks for it (voice commands, calls), and the unit's GPS position if "GPS for Navigation" is on.
-- **Your iPhone:** CarPlay on the iPhone receives the unit's name, app version, Bluetooth address and screen size, and your taps and button presses. With wireless CarPlay on, it also receives the name and password of the Wi-Fi network the unit is on, so that it can join. It does not receive the unit's location or microphone.
+- **Your phone:** Android Auto on the phone receives your taps and button presses, the unit's Bluetooth address and screen size, the car and unit names set in the app, whether it is day or night, and microphone audio while it asks for it (voice commands, calls). It also receives the unit's GPS position, unless you turn off "Use this unit's GPS in Android Auto". When the unit makes the Wi-Fi network for wireless Android Auto, the phone receives its name and password.
+- **Your iPhone:** CarPlay on the iPhone receives the unit's name, app version, Bluetooth address and screen size, whether it is day or night, and your taps and button presses. With wireless CarPlay on, it also receives the name and password of the Wi-Fi network the unit is on, so that it can join. It does not receive the unit's location or microphone.
 - **USB CarPlay box (optional):** receives your taps, and microphone audio while it asks for it.
 - **Google Play services:** the optional Nearby connection mode uses Google's Nearby library, under Google's privacy policy.
 
-Like any website, these services see the unit's internet address. Lyrics and weather requests carry the app name and version, and the map sends the browser details of Android's web view, which can include the device model. No name, account or device ID is added.
+Like any website, the outside services see the unit's internet address. Requests carry the app name and version, and the map also sends the unit's language. No name, account or device ID is added, and the map keeps no cookies.
+
+## What others near the unit can reach
+
+- **Same network:** with wireless Android Auto on, another device on the same network can connect to the unit as if it were your phone. For wireless CarPlay, a new iPhone is accepted only within 5 minutes after it connected over Bluetooth, and not while CarPlay is running.
+- **Second screen (off from the start):** its network stream has no password and no encryption, so others on the same network can watch that picture.
+- **Other apps on the unit:** they can see that a phone is connected, but not which one, and can start or end a connection. Changing settings or exporting logs needs "Allow external configuration", which is off from the start. The song that plays is given to Android as in any music app, so the system and apps with notification access can read it.
+- **Apps you pick under "Share navigation with apps":** they receive road names, distances and the arrival time from Android Auto. No app is picked from the start.
 
 ## What stays on the device
 
-- Settings, including names and passwords of the Wi-Fi networks used for wireless Android Auto and CarPlay. The CarPlay Wi-Fi password is left out of log files and settings backups.
+- Settings, including names and passwords of the Wi-Fi networks used for wireless Android Auto and CarPlay.
 - For CarPlay: the keys that pair the unit with your iPhone, the iPhone's serial number and Bluetooth address, and a certificate and key if you import them.
 - The last known location (for sunrise and sunset), any places you save for dark mode, the last forecast and the last song with its cover.
 - Log files. They can contain song titles, lyrics, phone names, Wi-Fi names, and Bluetooth and network addresses. They leave the device only when you share them, so check them before posting them publicly.
+- Settings backups, if you make one. They contain hotspot and Wi-Fi Direct passwords, your saved places, and Bluetooth and network addresses, so keep them private. The CarPlay Wi-Fi password is left out of backups and logs.
 
 The app is excluded from Android's cloud backup. Voice audio is not saved.
 
 ## Permissions
 
+You can refuse each of these. The app works without it, except for the function named here.
+
 - **Microphone:** voice commands and calls through Android Auto or a USB CarPlay box.
-- **Location:** weather, sunrise and sunset, dark mode places, GPS for the phone, and Wi-Fi and Bluetooth discovery, for which Android asks for it. "Allow all the time" is optional.
-- **Bluetooth, Wi-Fi, USB:** finding and connecting your phone.
+- **Location:** weather, sunrise and sunset, dark mode places, GPS for the phone, speed on the home screen, and Wi-Fi and Bluetooth discovery, for which Android asks for it. "Allow all the time" is optional.
+- **Bluetooth, Wi-Fi, USB, nearby devices:** finding and connecting your phone.
+- **Notifications:** shows that a connection is running.
+- **Display over other apps:** opens the car screen on top of other apps, and shows the floating button.
+- **Modify system settings (optional):** turns the hotspot on, and changes the screen brightness from the home screen.
+- **Storage (Android 10 and older, optional):** settings backups, exported logs and your own loading picture.
 - **Notification access (optional):** reads which media app is playing. Notifications are not read.
-- **Shizuku or root (optional):** Wi-Fi functions that some head units block for normal apps.
+- **VPN (optional):** a VPN inside the unit that carries no traffic. It is used for Android Auto on the unit itself without internet, or if you turn on "Keep the offline VPN up while connected". Other apps have no internet while it is on.
+- **Device admin (optional):** turns the screen off when the car's power goes away.
+- **System log (optional, Android 12 and older):** reads the steering wheel buttons of some cars. It can be granted only with a computer.
+- **Shizuku, root or the unit's own debugging port (optional):** Wi-Fi functions that some head units block for normal apps, and switching off the maker's own phone apps if you choose that.
+
+The home screen reads the list of apps on the unit so that you can open them. The list is not sent anywhere. The app starts with the unit only if it is your home app, or if you turn on an automatic start or the floating button.
 
 ## Deleting your data
 
-Android Settings, Apps, Drivxfnx, Storage, Clear data removes everything in the app's private storage. So does uninstalling. Delete log files or settings you exported to a shared folder yourself. The project holds no data about you, so there is nothing to request from it.
+Android Settings, Apps, Drivxfnx, Storage, Clear data removes everything in the app's private storage. So does uninstalling. Delete log files or settings you exported to a shared folder yourself. Your phone keeps its own entry for the car: remove it in the phone's Android Auto, CarPlay or Bluetooth settings. The project holds no data about you, so there is nothing to request from it.
 
 ## Children
 

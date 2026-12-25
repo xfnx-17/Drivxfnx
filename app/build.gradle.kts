@@ -27,7 +27,11 @@ android {
 
     val copyRootAssets = tasks.register<Copy>("copyRootAssets") {
         from("${project.rootDir}/CHANGELOG.md", "${project.rootDir}/LICENSE", "${project.rootDir}/LICENSE-LiquidGlass.txt",
-            "${project.rootDir}/PRIVACY.md", "${project.rootDir}/TERMS.md")
+            "${project.rootDir}/PRIVACY.md", "${project.rootDir}/TERMS.md", "${project.rootDir}/THIRD-PARTY-NOTICES.md")
+        // Drivxfnx: the libraries' licences ask for their text in every copy of the app.
+        from(listOf("${project.rootDir}/licenses", "${project.rootDir}/branding/fonts/Inter-LICENSE.txt", "src/main/cpp/ffmpeg/COPYING.LGPLv2.1")) {
+            into("licenses")
+        }
         into("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
     }
 
@@ -283,7 +287,6 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("com.google.android.material:material:1.10.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
-    implementation("androidx.startup:startup-runtime:1.1.1")
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
     // ViewModel and LiveData
     implementation("androidx.core:core-ktx:1.12.0")
@@ -305,7 +308,6 @@ dependencies {
 
     // Navigation Component
     implementation("androidx.navigation:navigation-fragment-ktx:2.3.5")
-    implementation("androidx.navigation:navigation-ui-ktx:2.3.5")
 
     // DexMaker for runtime subclassing (Hotspot Fix)
     implementation("com.linkedin.dexmaker:dexmaker:2.28.3")

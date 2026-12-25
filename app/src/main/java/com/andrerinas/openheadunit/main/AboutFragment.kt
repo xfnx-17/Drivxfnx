@@ -41,22 +41,21 @@ class AboutFragment : Fragment() {
         sb.append("<h3>Issues, bugs, and feedback or questions</h3>")
         sb.append("For help with Drivxfnx, open an issue on its GitHub page:<br/>")
         sb.append("<a href=\"https://github.com/xfnx-17/Drivxfnx/issues\">https://github.com/xfnx-17/Drivxfnx/issues</a><br/><br/>")
-        sb.append("Drivxfnx is based on Open Headunit by André Rinas: <a href=\"https://github.com/andreknieriem/open-headunit\">project page</a>, <a href=\"https://www.paypal.me/anrinas\">donate to André Rinas via PayPal</a><br/><br/>")
+        sb.append("Drivxfnx is a modified version of Open Headunit by André Rinas, changed since December 2026: <a href=\"https://github.com/andreknieriem/open-headunit\">project page</a>, <a href=\"https://www.paypal.me/anrinas\">donate to André Rinas via PayPal</a><br/><br/>")
 
-        sb.append(parseMarkdownToHtml(readAsset("PRIVACY.md"))).append("<br/><br/>")
-        sb.append(parseMarkdownToHtml(readAsset("TERMS.md"))).append("<br/><br/>")
+        sb.append(AboutText.markdown(readAsset("PRIVACY.md"))).append("<br/><br/>")
+        sb.append(AboutText.markdown(readAsset("TERMS.md"))).append("<br/><br/>")
+        // Drivxfnx: these licences ask for their notice in every copy, so the app carries them.
+        sb.append(AboutText.markdown(readAsset("THIRD-PARTY-NOTICES.md"))).append("<br/><br/>")
 
-        sb.append(parseMarkdownToHtml(readAsset("CHANGELOG.md")))
+        sb.append(AboutText.markdown(readAsset("CHANGELOG.md")))
         sb.append("<br/><br/>")
 
         sb.append("<h3>LICENSE</h3>")
-        // License is plain text, preserve newlines
-        val license = readAsset("LICENSE").replace("\n", "<br/>")
-        sb.append(license)
+        sb.append(AboutText.plain(readAsset("LICENSE")))
 
-        // Drivxfnx: the MIT licence asks for its notice in every copy, so the app carries it too.
         sb.append("<br/><br/><h3>Liquid Glass for Android</h3>")
-        sb.append(readAsset("LICENSE-LiquidGlass.txt").replace("\n", "<br/>"))
+        sb.append(AboutText.plain(readAsset("LICENSE-LiquidGlass.txt")))
 
         contentText.text = fromHtml(sb.toString())
         contentText.movementMethod = android.text.method.LinkMovementMethod.getInstance() // Make links clickable
@@ -68,32 +67,6 @@ class AboutFragment : Fragment() {
         } catch (e: Exception) {
             "Error loading $fileName"
         }
-    }
-
-    private fun parseMarkdownToHtml(markdown: String): String {
-        var html = markdown
-        // Headers
-        html = html.replace(Regex("### (.*)"), "<h4>$1</h4>")
-        html = html.replace(Regex("## (.*)"), "<h3>$1</h3>")
-        html = html.replace(Regex("# (.*)"), "<h2>$1</h2>")
-        
-        // Bold
-        html = html.replace(Regex("\\*\\*(.*?)\\*\\*"), "<b>$1</b>")
-        
-        // Lists
-        html = html.replace(Regex("\n- (.*)"), "<br/>&#8226; $1")
-        
-        // Newlines (Markdown preserves single newlines as space, but we want break for readability in log?)
-        // Actually, let's just replace double newlines with paragraph, and single with br?
-        // Simple approach: Replace \n with <br/> but be careful not to break tags.
-        // For list items we already handled the newline prefix.
-        
-        // Let's replace remaining newlines that are not part of tags
-        // This is tricky with regex. 
-        // Better: replace all \n with <br/> at the end?
-        // The list replacement consumed the \n before the dash.
-        
-        return html
     }
 
     private fun fromHtml(html: String): Spanned {
