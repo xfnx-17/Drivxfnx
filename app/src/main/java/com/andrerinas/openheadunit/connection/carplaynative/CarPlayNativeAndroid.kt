@@ -108,7 +108,7 @@ object CarPlayNativeWiring {
             carkit = LockdownCarkitOpener(File(context.noBackupFilesDir, "carplay/pair")),
             storage = AirPlayStorage(File(context.noBackupFilesDir, "carplay/airplay")),
             video = VideoDecoderBoxSink(app.videoDecoder),
-            audio = AudioDecoderBoxSink(app.audioDecoder, app.settings, com.andrerinas.openheadunit.connection.carplaybox.AndroidBoxAudioFocus(context, com.andrerinas.openheadunit.media.YouTubeHandoff::onSpeaker)),
+            audio = speaker(context),
             gate = ArbiterBoxGate,
             // Read at each attach, so a setting or an identity changed mid-session counts at the next one.
             inputs = {
@@ -128,6 +128,11 @@ object CarPlayNativeWiring {
         )
     }
 
+    /** The unit's sound for CarPlay, over cable and Wi-Fi alike. Taking the speaker also tells the watch that pauses the iPhone. */
+    private fun speaker(context: Context) = App.provide(context).let {
+        AudioDecoderBoxSink(it.audioDecoder, it.settings, com.andrerinas.openheadunit.connection.carplaybox.AndroidBoxAudioFocus(context, com.andrerinas.openheadunit.media.YouTubeHandoff::onSpeaker))
+    }
+
     /** Builds the wireless CarPlay manager, or null below API 21. */
     fun wirelessManager(
         service: Context,
@@ -141,7 +146,7 @@ object CarPlayNativeWiring {
         return com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager(
             context = context,
             video = VideoDecoderBoxSink(app.videoDecoder),
-            audio = AudioDecoderBoxSink(app.audioDecoder, app.settings, com.andrerinas.openheadunit.connection.carplaybox.AndroidBoxAudioFocus(context, com.andrerinas.openheadunit.media.YouTubeHandoff::onSpeaker)),
+            audio = speaker(context),
             gate = ArbiterBoxGate,
             aaSessionLive = aaSessionLive,
             displaySize = { metrics.widthPixels to metrics.heightPixels },

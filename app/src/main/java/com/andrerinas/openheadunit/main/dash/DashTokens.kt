@@ -92,10 +92,9 @@ object DashTokens {
         val cardPad: Int,
         val aaBar: Int, val aaIcon: Int, val aaTitle: Int, val drawerW: Int, val quickRow: Int,
     ) {
-        /** Radii from the token sheet: cards/rail/sheet, widgets/rows, art/tiles. Controls are full pills. */
+        /** Radii from the token sheet: cards/rail/sheet, widgets/rows. Controls are full pills. */
         val radiusCard = 28
         val radiusWidget = 20
-        val radiusArt = 16
         /** Quick-settings grabber on the rail edge. */
         val grabberW = 5
         val grabberH = 36
@@ -152,7 +151,6 @@ object DashTokens {
         val body = TextStyle(text, 400, 1.35f, 0f)
         val date = TextStyle(text, 400, 1.3f, 0f)
         val railLabel = TextStyle(text, 500, 0f, -0.01f)
-        val railLabelSelected = TextStyle(text, 600, 0f, -0.01f)
         val caption = TextStyle(text, 400, 1.3f, 0f)
         val captionStrong = TextStyle(text, 600, 0f, 0f)
         val scrubTime = TextStyle(text, 400, 0f, 0f, tabular = true)

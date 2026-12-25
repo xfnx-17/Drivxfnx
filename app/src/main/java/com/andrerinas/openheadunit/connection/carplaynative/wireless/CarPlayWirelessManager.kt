@@ -475,6 +475,19 @@ class CarPlayWirelessManager(
             return
         }
         activeIap2Runner?.stop()
+        talkTo(stream, signer, btMacBytes, macText, pairingId, publicKeyHex, wifi)
+    }
+
+    /** Starts the talk with an iPhone over [stream], whichever Bluetooth brought it. */
+    private fun talkTo(
+        stream: BlockingDuplexByteStream,
+        signer: CarPlaySigner,
+        btMacBytes: ByteArray,
+        macText: String,
+        pairingId: String,
+        publicKeyHex: String,
+        wifi: WifiNetworkInfo,
+    ) {
         val runner = WirelessIap2Runner(
             stream = stream,
             signer = signer,
@@ -520,23 +533,7 @@ class CarPlayWirelessManager(
             runCatching { stream.close() }
             return
         }
-        val runner = WirelessIap2Runner(
-            stream = stream,
-            signer = signer,
-            product = product,
-            serialNumber = pairingId,
-            btMacBytes = btMacBytes,
-            includeBluetoothComponent = true,
-            deviceIdMac = macText,
-            publicKeyHex = publicKeyHex,
-            airPlayPort = airPlayPort,
-            wifi = wifi,
-            clock = clock,
-            onSong = ::onSong,
-            onMetPhone = { metPhoneAtMs = clock() },
-        )
-        activeIap2Runner = runner
-        runner.start()
+        talkTo(stream, signer, btMacBytes, macText, pairingId, publicKeyHex, wifi)
     }
 
     /** What the server of start [mine] reports. After that start was stopped it changes nothing any more. */

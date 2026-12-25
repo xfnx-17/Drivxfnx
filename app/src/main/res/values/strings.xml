@@ -2284,11 +2284,6 @@
     <string name="dash_next">Next track</string>
     <string name="dash_play">Play</string>
     <string name="dash_pause">Pause</string>
-    <string name="dash_speed">Speed</string>
-    <string name="dash_parked">Parked</string>
-    <string name="dash_gps">GPS</string>
-    <string name="dash_no_gps">No GPS</string>
-    <string name="dash_kmh">km/h</string>
     <string name="favorites_full_n">All %1$d favorites are taken</string>
     <string name="favorites_full_stored_n">Already a favorite, but this home screen shows only the first %1$d. Free one of them first.</string>
     <string name="app_window_full">Full screen</string>
@@ -2310,13 +2305,6 @@
     <string name="mfi_probe_no_chip">No Apple MFi chip answers on this unit. Native CarPlay needs one, or a certificate and key that you import.</string>
     <string name="mfi_probe_no_buses">This unit has no I2C buses an app can see. Native CarPlay needs a certificate and key that you import.</string>
     <string name="mfi_probe_no_helper">The helper library did not load on this unit.</string>
-    <string name="dash_time_left">Time left</string>
-    <string name="dash_distance_left">Distance</string>
-    <string name="dash_this_drive">This drive</string>
-    <string name="dash_trip_time">Time</string>
-    <string name="dash_trip_distance">Distance</string>
-    <string name="dash_arrive">Arrive %1$s · %2$s</string>
-    <string name="dash_arrive_only">Arrive %1$s</string>
     <string name="dash_qs_title">Quick settings</string>
     <string name="dash_qs_close">Close</string>
     <string name="dash_qs_night">Night mode</string>

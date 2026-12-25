@@ -271,7 +271,7 @@ class AapService : Service() {
             this,
             aaSessionLive = { commManager.isConnected || commManager.connectionState.value is CommManager.ConnectionState.Connecting },
             ask = { usbLauncherManager.askUsbPermission(it, "CarPlayNative") },
-        )?.also { watchCarPlayNative(it); watchCarPlaySong(it.nowPlaying); watchYouTubeForCarPlay(it.phase); watchCarModeSource(it.phase) }
+        )?.also { watchCarPlayNative(it); watchCarPlay(it.nowPlaying, it.phase) }
     }
 
     /** Raises the native screen once per session. The end counter tells a new session from the old one, as phases can merge. */
@@ -285,6 +285,16 @@ class AapService : Service() {
                 }
             }
         }
+    }
+
+    /** Drivxfnx: what the service follows of a CarPlay session, over cable and Wi-Fi alike. */
+    private fun watchCarPlay(
+        songs: kotlinx.coroutines.flow.StateFlow<com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong?>,
+        phases: kotlinx.coroutines.flow.StateFlow<com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeSession.Phase>,
+    ) {
+        watchCarPlaySong(songs)
+        watchYouTubeForCarPlay(phases)
+        watchCarModeSource(phases)
     }
 
     /** Drivxfnx: YouTube on the head unit pauses the iPhone's music too, as onConnected does for Android Auto. */
@@ -335,7 +345,7 @@ class AapService : Service() {
             this,
             aaSessionLive = { commManager.isConnected || commManager.connectionState.value is CommManager.ConnectionState.Connecting },
             onRaiseScreen = { serviceScope.launch(Dispatchers.Main) { raiseCarPlayNative() } },
-        )?.also { watchCarPlaySong(it.nowPlaying); watchYouTubeForCarPlay(it.phase); watchCarModeSource(it.phase) }
+        )?.also { watchCarPlay(it.nowPlaying, it.phase) }
     }
 
     /** The wireless CarPlay manager, or null below API 21. Stopped in [onDestroy]. */
