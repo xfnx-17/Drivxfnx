@@ -5,7 +5,7 @@
 The first release. It is built on Open Headunit 4.2.0, whose own list of changes follows below.
 
 - Home screen with the song, its cover, lyrics and buttons, the weather and your favorite apps. On head units whose firmware allows app windows, an app can open beside the song.
-- Lyrics strip over Android Auto with the current line of the song.
+- Lyrics strip over Android Auto with the current line of the song. Lyrics come from LRCLIB and LRC.RED; where a song has a time for every word, the line fills up as it is sung.
 - CarPlay with the Apple chip that some head units have. Without a cable it uses a Wi-Fi network that the head unit and the iPhone both join.
 - An app that plays sound on the head unit, such as YouTube, pauses the music on the phone. The music goes on when that app stops.
 - The settings backup also holds the projection platform and the apps hidden from the app drawer.

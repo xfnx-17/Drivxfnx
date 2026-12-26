@@ -13,6 +13,7 @@ Drivxfnx (package name `com.xfnx.drivxfnx`) is a free, open-source app published
 ## What leaves the device
 
 - **Lyrics (LRCLIB, lrclib.net):** the title, artist, album and length of the song from Android Auto or CarPlay are sent to look up lyrics. Turn off: Settings, Lyrics, Off.
+- **Lyrics (LRC.RED, lrc.red):** the title and artist of the song are sent when LRCLIB has no synced lyrics for it, or before LRCLIB is asked if you choose so. Turn off: Settings, Lyrics, Sources, LRCLIB only.
 - **Weather (Open-Meteo, open-meteo.com):** the unit's location, rounded to about 1 km, is sent every 30 minutes while the dashboard is on the screen and location permission is granted. Turn off: Settings, Weather on the dashboard.
 - **Town name:** with weather on, Android's own geocoder turns the same rounded location into a town name. On units with Google services, Google provides it.
 - **Map (OpenStreetMap, openstreetmap.org):** when you open the map to pick a place, the map images for the area shown are downloaded, which reveals that area.
@@ -21,7 +22,7 @@ Drivxfnx (package name `com.xfnx.drivxfnx`) is a free, open-source app published
 - **USB CarPlay box (optional):** receives your taps, and microphone audio while it asks for it.
 - **Google Play services:** the optional Nearby connection mode uses Google's Nearby library, under Google's privacy policy.
 
-Like any website, the outside services see the unit's internet address. Requests carry the app name and version, and the map also sends the unit's language. No name, account or device ID is added, and the map keeps no cookies.
+Like any website, the outside services see the unit's internet address. Requests carry the app name and version, and the map also sends the unit's language. Requests to LRC.RED also carry the address of the app's GitHub page and an email address of the Drivxfnx project, because LRC.RED asks for them. No name, account or device ID of yours is added, and the map keeps no cookies.
 
 ## What others near the unit can reach
 

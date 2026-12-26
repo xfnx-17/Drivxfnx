@@ -49,4 +49,4 @@ The app uses these libraries as separate files, so you can replace them with you
 - Inter 4.001, Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1
 - Map: © OpenStreetMap contributors, Open Database License: https://www.openstreetmap.org/copyright
 - Weather data by Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Drivxfnx rounds the temperatures.
-- Lyrics: LRCLIB (https://lrclib.net). Lyrics belong to their rights holders.
+- Lyrics: LRCLIB (https://lrclib.net) and LRC.RED (https://lrc.red). Lyrics belong to their rights holders.

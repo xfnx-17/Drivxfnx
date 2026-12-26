@@ -21,11 +21,12 @@ head unit into a display for your phone.
   apps. On head units whose firmware allows app windows, an app can open beside the song.
 - **Synced lyrics strip.** Shows the current line of the song playing on the phone
   (e.g. Spotify) in a compact pill over Android Auto. Lyrics come from
-  [LRCLIB](https://lrclib.net); lines wrap and shrink instead of being cut off, and a
-  button shows or hides the strip.
+  [LRCLIB](https://lrclib.net) and [LRC.RED](https://lrc.red); where a song has a time for
+  every word, the line fills up as it is sung. Lines wrap and shrink instead of being cut
+  off, and a button shows or hides the strip.
 - **Settings.** Resolution, DPI, night mode, screen margins, audio, automation
   (auto-start on boot or when a phone is plugged in) and lyrics: mode (off / current
-  line / two lines), position (media card / top centre / bottom centre) and timing
+  line / two lines), sources (who is asked first), position (media card / top centre / bottom centre) and timing
   offset (−3 s … +3 s).
 
 ## What CarPlay needs
@@ -96,7 +97,7 @@ parts from [xcertplay](https://github.com/shilapi/xcertplay) and
 [CarLink](https://github.com/F-e-n-y-x/CarLink) (AGPL-3.0).
 Map: [Leaflet](https://leafletjs.com) (BSD) and [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors (ODbL). Video and USB: [FFmpeg](https://ffmpeg.org) and [libusb](https://libusb.info)
-(LGPL-2.1). Lyrics: [LRCLIB](https://lrclib.net).
+(LGPL-2.1). Lyrics: [LRCLIB](https://lrclib.net) and [LRC.RED](https://lrc.red).
 All libraries and their licences: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Android Auto is a trademark of Google LLC. Apple, CarPlay, iPhone and Siri are trademarks of
