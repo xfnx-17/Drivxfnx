@@ -200,6 +200,38 @@ class SettingsBackupManagerTest {
         assertEquals("COMPACT", prefs.getString("dpi-auto-layout", null))
     }
 
+    @Test fun `the projection platform and the hidden apps survive a move to a new installation`() {
+        val old = Settings(context)
+        old.projectionPlatform = Settings.ProjectionPlatform.BOTH
+        old.drawerHiddenApps = setOf("com.example.radio/.Main")
+        val backup = SettingsBackupManager.exportFromContext(context)
+        prefs.edit().clear().commit()
+        // The new installation reads the platform before the user restores anything, which stores it.
+        assertEquals(Settings.ProjectionPlatform.ANDROID_AUTO, Settings(context).projectionPlatform)
+
+        val restored = SettingsBackupManager.importFromJson(context, backup, applyTheme = false)
+        assertTrue("projection-platform" in restored.changedKeys)
+        assertEquals(Settings.ProjectionPlatform.BOTH, Settings(context).projectionPlatform)
+        assertEquals(setOf("com.example.radio/.Main"), Settings(context).drawerHiddenApps)
+    }
+
+    @Test fun `a backup from before the platform was saved brings CarPlay back when it was on`() {
+        fun restore(stored: Settings.ProjectionPlatform, vararg values: Pair<String, Any>): Settings.ProjectionPlatform {
+            prefs.edit().clear().putString("projection-platform", stored.key).commit()
+            SettingsBackupManager.importFromJson(context, SettingsBackupManager.exportToJson(mapOf(*values), "test", 1), applyTheme = false)
+            return Settings(context).projectionPlatform
+        }
+        val androidAuto = Settings.ProjectionPlatform.ANDROID_AUTO
+        val carPlay = Settings.ProjectionPlatform.CARPLAY
+        assertEquals(Settings.ProjectionPlatform.BOTH, restore(androidAuto, "carplay-native-enabled" to true))
+        assertEquals(Settings.ProjectionPlatform.BOTH, restore(androidAuto, "carplay-box-enabled" to true))
+        assertEquals(androidAuto, restore(androidAuto, "carplay-native-enabled" to false))
+        assertEquals(androidAuto, restore(androidAuto, "fps-limit" to 30))
+        // A platform that has CarPlay already is the user's own choice, and a newer backup says it itself.
+        assertEquals(carPlay, restore(carPlay, "carplay-native-enabled" to true))
+        assertEquals(androidAuto, restore(androidAuto, "carplay-native-enabled" to true, "projection-platform" to "android_auto"))
+    }
+
     @Test fun `runtime state media widget bindings permissions and ESP32 are excluded`() {
         val excluded = mapOf(
             "cached-surface-width" to 1920,

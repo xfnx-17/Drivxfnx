@@ -51,6 +51,24 @@ class SettingsRestoreHandlerTest {
         assertTrue(context.services.single().getBooleanExtra(AapService.EXTRA_SETTINGS_REARM, false))
     }
 
+    @Test fun `the search for Android Auto follows a restored projection platform`() {
+        fun restore(from: Settings.ProjectionPlatform, to: Settings.ProjectionPlatform): List<String?> {
+            context.services.clear()
+            settings.projectionPlatform = from
+            val before = SettingsRestoreHandler.capture(context, settings)
+            settings.projectionPlatform = to
+            SettingsRestoreHandler.apply(context, settings, before, setOf("projection-platform"))
+            return context.services.map { it.action }
+        }
+        settings.connectionModes = setOf(Settings.ConnectionMode.WIFI)
+        val androidAuto = Settings.ProjectionPlatform.ANDROID_AUTO
+        val carPlay = Settings.ProjectionPlatform.CARPLAY
+        val both = Settings.ProjectionPlatform.BOTH
+        assertEquals(listOf(AapService.ACTION_STOP_WIRELESS), restore(androidAuto, carPlay))
+        assertEquals(listOf(AapService.ACTION_START_WIRELESS), restore(carPlay, both))
+        assertEquals(emptyList<String>(), restore(androidAuto, both))
+    }
+
     @Test fun `restoring automatic Bluetooth startup rearms the wireless launcher`() {
         settings.connectionModes = setOf(Settings.ConnectionMode.WIFI)
         settings.nativeAaEnableBluetooth = false

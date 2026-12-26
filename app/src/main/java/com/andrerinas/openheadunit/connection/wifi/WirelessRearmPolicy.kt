@@ -25,7 +25,7 @@ object WirelessRearmPolicy {
         /** Which hotspot the Native Hotspot transport runs on, fixed when its launcher is built. */
         val useSystemHotspot: Boolean,
         val bluetoothManagerServiceName: String,
-        /** Whether WiFi is one of the chosen connection modes; unchecking it stops the stack. */
+        /** Whether WiFi is one of the chosen connection modes, for a platform with Android Auto; losing either stops the stack. */
         val wirelessSelected: Boolean,
         /** The band and channel a group is created on, both frozen by createGroup. */
         val wifiDirectBand: Int,
@@ -52,7 +52,7 @@ object WirelessRearmPolicy {
         nativeApStrategy = settings.nativeApStrategy,
         useSystemHotspot = settings.useSystemHotspot,
         bluetoothManagerServiceName = settings.bluetoothManagerServiceName,
-        wirelessSelected = settings.showsWifi(),
+        wirelessSelected = settings.showsWifi() && settings.showsAndroidAuto(),
         wifiDirectBand = settings.wifiDirectBand,
         fiveGhzChannel = settings.fiveGhzChannel,
         externalBtZbtTransport = settings.externalBtZbtTransport,

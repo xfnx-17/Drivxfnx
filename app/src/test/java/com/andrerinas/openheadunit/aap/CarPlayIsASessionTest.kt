@@ -16,6 +16,8 @@ import com.andrerinas.openheadunit.connection.wifi.WifiLauncherManager
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.connection.wifi.direct.StationStandDown
 import com.andrerinas.openheadunit.media.YouTubeHandoff
+import com.andrerinas.openheadunit.utils.Settings
+import com.andrerinas.openheadunit.utils.SettingsRestoreHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -208,6 +210,28 @@ class CarPlayIsASessionTest {
         wirelessCarPlay(on = false)
         service.listenForIPhone()
         Thread.sleep(300)
+        verify(wireless, never()).start()
+    }
+
+    /** Restores a backup while the service runs, as on the first screen of a new installation. */
+    private fun restoreBackup(change: () -> Unit) {
+        val settings = App.provide(app).settings
+        val before = SettingsRestoreHandler.capture(app, settings)
+        change()
+        SettingsRestoreHandler.apply(app, settings, before, emptySet())
+    }
+
+    @Test fun `a restored backup with CarPlay on listens for the iPhone without a restart`() {
+        restoreBackup {
+            wirelessCarPlay(on = true)
+            App.provide(app).settings.projectionPlatform = Settings.ProjectionPlatform.BOTH
+        }
+        verify(wireless, timeout(5_000)).start()
+    }
+
+    @Test fun `a restored backup without CarPlay ends the wait for the iPhone`() {
+        restoreBackup { wirelessCarPlay(on = false) }
+        verify(wireless, timeout(5_000)).close()
         verify(wireless, never()).start()
     }
 

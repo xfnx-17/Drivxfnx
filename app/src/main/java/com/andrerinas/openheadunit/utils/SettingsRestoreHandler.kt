@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.aap.AapService
+import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.connection.wifi.WirelessRearmPolicy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.esp32.Esp32RelaySession
@@ -54,7 +55,12 @@ object SettingsRestoreHandler {
         val after = WirelessRearmPolicy.capture(settings, Esp32RelaySession.hasSavedEsp32Relay(context))
         if (WirelessRearmPolicy.requiresRearm(before.wireless, after)) {
             AapService.applyWirelessSettings(context,
-                startWireless = settings.wifiConnectionMode != WifiLauncherMode.MANUAL && settings.showsWifi())
+                startWireless = settings.wifiConnectionMode != WifiLauncherMode.MANUAL && after.wirelessSelected)
+        }
+        // Drivxfnx: the wait for an iPhone follows the restored choice at once, not only after the next start of the app.
+        AapService.instance?.run {
+            if (CarPlayNativeWiring.wirelessEnabled(context) && settings.showsWifi()) listenForIPhone()
+            else carPlayWirelessManagerIfMade?.close()
         }
         context.sendBroadcast(Intent(AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).setPackage(context.packageName))
         if (SettingsBackupManager.requiresProjectionRestart(changedKeys) && App.provide(context).commManager.isConnected) {

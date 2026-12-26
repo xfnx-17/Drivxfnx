@@ -64,6 +64,8 @@ object SettingsBackupManager {
         "raise-projection-during-call" to ValueType.BOOLEAN,
         "drivxfnx-pause-music-for-youtube" to ValueType.BOOLEAN,
         "drivxfnx-carplay-wireless-chip" to ValueType.BOOLEAN,
+        "drivxfnx-drawer-hidden" to ValueType.STRING_SET,
+        "projection-platform" to ValueType.STRING,
         "car-signal-invert" to ValueType.BOOLEAN,
         "dpi-floor-override" to ValueType.BOOLEAN,
         "auto-restart-wifi-p2p-stuck" to ValueType.BOOLEAN,
@@ -510,7 +512,7 @@ object SettingsBackupManager {
         val prefs = context.getSharedPreferences(Settings.PREFS_NAME, Context.MODE_PRIVATE)
         val importData = parseImportJson(json)
         val existing = backupPreferences(context)
-        val values = withLayoutCleared(importData.values, existing)
+        val values = withCarPlayShown(withLayoutCleared(importData.values, existing), existing)
         val changedKeys = values.filter { (key, value) -> existing[key] != value }.keys
 
         removeSupersededKeys(prefs, values.keys)
@@ -535,6 +537,14 @@ object SettingsBackupManager {
         val stale = "dpi-pixel-density" in values && "dpi-auto-layout" !in values &&
             !(existing["dpi-auto-layout"] as? String).isNullOrEmpty()
         return if (stale) values + ("dpi-auto-layout" to "") else values
+    }
+
+    /** Drivxfnx: a backup from before the platform key with CarPlay on would leave it hidden behind the platform stored at the first start. */
+    private fun withCarPlayShown(values: Map<String, Any>, existing: Map<String, *>): Map<String, Any> {
+        val hidden = "projection-platform" !in values &&
+            (values["carplay-native-enabled"] == true || values["carplay-box-enabled"] == true) &&
+            existing["projection-platform"] == Settings.ProjectionPlatform.ANDROID_AUTO.key
+        return if (hidden) values + ("projection-platform" to Settings.ProjectionPlatform.BOTH.key) else values
     }
 
     fun resetFromContext(context: Context, applyTheme: Boolean = true): ResetResult {
