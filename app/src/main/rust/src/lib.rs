@@ -5,9 +5,10 @@
 
 mod java;
 mod picture;
+mod sound;
 
 use java::Java;
-use jni_sys::{jboolean, jfloatArray, jint, jintArray, jobject, JNIEnv, JNI_FALSE, JNI_TRUE};
+use jni_sys::{jboolean, jfloat, jfloatArray, jint, jintArray, jobject, jshortArray, JNIEnv, JNI_FALSE, JNI_TRUE};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// Runs one call. A panic must not cross into Kotlin: it counts as failed, like `None`.
@@ -36,6 +37,44 @@ pub unsafe extern "system" fn Java_com_andrerinas_openheadunit_utils_RustCore_na
         let planes = [java.floats(red, small)?, java.floats(green, small)?, java.floats(blue, small)?];
         let picture = picture::enlarge(&planes, (w as usize, h as usize), (out_w as usize, out_h as usize), radius);
         java.put_ints(out, &picture)?;
+        Some(JNI_TRUE)
+    })
+}
+
+/// `RustCore.nativeMixIn`: false when it failed, and then `mix` is untouched.
+///
+/// # Safety
+/// Only for the JVM, which passes a valid `env` and arrays of the declared types.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_andrerinas_openheadunit_utils_RustCore_nativeMixIn(
+    env: *mut JNIEnv, _this: jobject, mix: jintArray, sound: jshortArray, gain: jfloat,
+) -> jboolean {
+    guarded(JNI_FALSE, || {
+        let java = Java(env);
+        let n = java.len(mix)?;
+        let mut sum = java.ints(mix, n)?;
+        sound::mix_in(&mut sum, &java.shorts(sound, n)?, gain);
+        java.put_ints(mix, &sum)?;
+        Some(JNI_TRUE)
+    })
+}
+
+/// `RustCore.nativeFinishMix`: `music` may be null. False when it failed, and then `state` and `out` are untouched.
+///
+/// # Safety
+/// Only for the JVM, which passes a valid `env` and arrays of the declared types.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_andrerinas_openheadunit_utils_RustCore_nativeFinishMix(
+    env: *mut JNIEnv, _this: jobject, mix: jintArray, music: jintArray, state: jfloatArray, out: jshortArray,
+) -> jboolean {
+    guarded(JNI_FALSE, || {
+        let java = Java(env);
+        let n = java.len(mix)?;
+        let mut fades = java.floats(state, 8)?;
+        let music = if music.is_null() { None } else { Some(java.ints(music, n)?) };
+        let finished = sound::finish(&java.ints(mix, n)?, music.as_deref(), &mut fades);
+        java.put_shorts(out, &finished)?;
+        java.put_floats(state, &fades)?;
         Some(JNI_TRUE)
     })
 }

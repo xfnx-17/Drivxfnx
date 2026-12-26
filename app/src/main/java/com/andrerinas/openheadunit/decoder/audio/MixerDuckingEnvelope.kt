@@ -26,4 +26,13 @@ internal class MixerDuckingEnvelope(private val sampleRate: Int = 48000) {
         }
         return gain
     }
+
+    /** Drivxfnx: the fade as the four numbers RustCore.finishMix works on, and back. */
+    fun save(to: FloatArray, at: Int) {
+        to[at] = gain; to[at + 1] = target; to[at + 2] = step; to[at + 3] = remaining.toFloat()
+    }
+
+    fun load(from: FloatArray, at: Int) {
+        gain = from[at]; remaining = from[at + 3].toInt()
+    }
 }

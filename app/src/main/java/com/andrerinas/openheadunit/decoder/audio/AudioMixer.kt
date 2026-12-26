@@ -4,6 +4,7 @@ import android.media.AudioManager
 import android.os.Process
 import android.os.SystemClock
 import com.andrerinas.openheadunit.utils.AppLog
+import com.andrerinas.openheadunit.utils.RustCore
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
@@ -110,6 +111,7 @@ class AudioMixer(
     private val renderDeadline = PcmRenderDeadline()
     private val limiter = MixerSoftClipper()
     private val ducking = MixerDuckingEnvelope(OUTPUT_SAMPLE_RATE)
+    private val fades = FloatArray(8)
 
     /** Ask the mixer thread to re-enter STARTED on its output, so the media keys come back to us. */
     internal fun requestMediaKeyReclaim() {
@@ -347,6 +349,8 @@ class AudioMixer(
             if (!active || gain == 0f) continue
             val destination = if (duckMediaForSpeech && state.isMediaSink) mediaBuffer else mixBuffer
             mixed = true
+            // Drivxfnx: the loops from here on are in sound.rs too, with the same result (RustParityTest): change both.
+            if (RustCore.mixIn(destination, channelBuffer, gain)) continue
             if (gain == 1f) {
                 // PCM16 integers are represented exactly by Float, so unity multiplication
                 // and conversion can be replaced with integer addition without rounding.
@@ -357,6 +361,7 @@ class AudioMixer(
         }
         ducking.setSpeechActive(duckMediaForSpeech && speechActive)
         limiter.setEnabled(activeChannels > 1 || boosted)
+        if (mixed && finishInRust()) return outputBuffer
         if (limiter.isSettledDry && (!duckMediaForSpeech || ducking.isSettledUnity)) {
             val mix = mixBuffer
             val out = outputBuffer
@@ -388,6 +393,16 @@ class AudioMixer(
             outputBuffer[i] = limiter.process(mixBuffer[i])
         }
         return outputBuffer
+    }
+
+    /** Drivxfnx: the rest of [renderCycle] in Rust. False: nothing was changed. */
+    private fun finishInRust(): Boolean {
+        ducking.save(fades, 0)
+        limiter.save(fades, 4)
+        if (!RustCore.finishMix(mixBuffer, if (duckMediaForSpeech) mediaBuffer else null, fades, outputBuffer)) return false
+        ducking.load(fades, 0)
+        limiter.load(fades, 4)
+        return true
     }
 
     /** Renders one bank into [target] with its per-cycle bookkeeping. Returns whether it has audio. */
@@ -529,7 +544,7 @@ class AudioMixer(
         var renderBurst = renderBurstFrames(device)
         recordDiagnostic(SystemClock.elapsedRealtime(), "opened ${device.name}, stream=$stream, capacity=${device.capacityFrames} frames, " +
             "effective=${device.bufferFrames} frames, staging=${device.stagingBufferFrames}, " +
-            "burst=${device.burstFrames}, minimum=$tuningMinimum, maximum=${policy.maximumFrames}, cycle=${MIX_INTERVAL_MS}ms")
+            "burst=${device.burstFrames}, minimum=$tuningMinimum, maximum=${policy.maximumFrames}, cycle=${MIX_INTERVAL_MS}ms, rust=${RustCore.ready}")
         val lifecycle = MixerOutputLifecycle(keepOutputActive)
         var nextReportMs = SystemClock.elapsedRealtime() + 10_000L
         var nextTuneMs = 0L

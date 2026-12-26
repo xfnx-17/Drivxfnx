@@ -1,6 +1,6 @@
 //! Copies between Kotlin arrays and Rust. Every length is checked first, so the JVM never has to throw.
 
-use jni_sys::{jarray, jfloatArray, jint, jintArray, jsize, JNIEnv};
+use jni_sys::{jarray, jfloatArray, jint, jintArray, jshort, jshortArray, jsize, JNIEnv};
 
 pub struct Java(pub *mut JNIEnv);
 
@@ -41,5 +41,9 @@ impl Java {
     }
 
     reads!(floats, jfloatArray, f32, GetFloatArrayRegion);
+    reads!(ints, jintArray, jint, GetIntArrayRegion);
+    reads!(shorts, jshortArray, jshort, GetShortArrayRegion);
+    writes!(put_floats, jfloatArray, f32, SetFloatArrayRegion);
     writes!(put_ints, jintArray, jint, SetIntArrayRegion);
+    writes!(put_shorts, jshortArray, jshort, SetShortArrayRegion);
 }

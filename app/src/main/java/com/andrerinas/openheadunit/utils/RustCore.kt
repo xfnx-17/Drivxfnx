@@ -27,11 +27,27 @@ object RustCore {
         return if (nativeEnlarge(planes[0], planes[1], planes[2], w, h, out, outW, outH, radius)) out else null
     }
 
+    /** Adds [sound], as loud as [gain] says, to [mix]. False: nothing was added. */
+    fun mixIn(mix: IntArray, sound: ShortArray, gain: Float): Boolean = ready && nativeMixIn(mix, sound, gain)
+
+    /**
+     * [mix] and the ducked [music] as 16-bit sound in [out]. [fades] holds the ducking and the limiter fade, four numbers
+     * each, and moves on with the samples. False: nothing was changed.
+     */
+    fun finishMix(mix: IntArray, music: IntArray?, fades: FloatArray, out: ShortArray): Boolean =
+        ready && nativeFinishMix(mix, music, fades, out)
+
     private fun selfTest(): Boolean {
+        val mix = intArrayOf(1, -40_000)
+        val sound = ShortArray(2)
+        if (!nativeMixIn(mix, shortArrayOf(100, -100), 0.5f) || !mix.contentEquals(intArrayOf(51, -40_050))) return false
+        if (!nativeFinishMix(mix, null, FloatArray(8), sound) || !sound.contentEquals(shortArrayOf(51, -32768))) return false
         val gray = enlargeNow(Array(3) { FloatArray(4) { 100f } }, 2, 2, 4, 4, 1)
         return gray != null && gray.all { it ushr 24 == 0xFF && it and 0xFF in 99..101 }
     }
 
     private external fun nativeEnlarge(red: FloatArray, green: FloatArray, blue: FloatArray, w: Int, h: Int,
                                        out: IntArray, outW: Int, outH: Int, radius: Int): Boolean
+    private external fun nativeMixIn(mix: IntArray, sound: ShortArray, gain: Float): Boolean
+    private external fun nativeFinishMix(mix: IntArray, music: IntArray?, state: FloatArray, out: ShortArray): Boolean
 }

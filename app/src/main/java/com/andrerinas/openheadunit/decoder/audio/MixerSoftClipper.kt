@@ -35,4 +35,13 @@ internal class MixerSoftClipper {
         }
         return (sample + (clipped - sample) * wet).toInt().coerceIn(-32768, 32767).toShort()
     }
+
+    /** Drivxfnx: the fade as the four numbers RustCore.finishMix works on, and back. */
+    fun save(to: FloatArray, at: Int) {
+        to[at] = wet; to[at + 1] = target; to[at + 2] = step; to[at + 3] = remaining.toFloat()
+    }
+
+    fun load(from: FloatArray, at: Int) {
+        wet = from[at]; remaining = from[at + 3].toInt()
+    }
 }
