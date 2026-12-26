@@ -29,6 +29,15 @@ class LrcRedTest {
         assertEquals(listOf(hit("kita", "Feby Putri", 232.6), LrcRedHit("USRC17607839", "no length", "x", null)), hits)
     }
 
+    /** Their rule: few requests. The search is not repeated when only the lyrics were lost. */
+    @Test fun aSongIsSearchedForOnce() {
+        val c = client("/search.json" to """{"hits":[{"isrc":"IDA012300001","title":"kita","artist":"Feby Putri","duration":232.6}]}""")
+        repeat(2) { assertEquals("IDA012300001", c.find(track)?.isrc) }
+        assertEquals(1, asked.size)
+        repeat(2) { assertNull(c.find(track.copy(title = "Halu"))) }
+        assertEquals("also when nothing fitted", 2, asked.size)
+    }
+
     @Test fun nothingFoundIsNotAnError() {
         assertEquals(emptyList<LrcRedHit>(), client().search(track))
         assertEquals(emptyList<LyricLine>(), client().lines("IDA012300001"))

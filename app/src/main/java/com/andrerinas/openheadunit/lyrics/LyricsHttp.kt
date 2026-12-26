@@ -30,12 +30,11 @@ class LyricsHttp(
 ) {
     /** The text at [url], or null when there is none (HTTP 404). */
     fun get(url: URL): String? {
-        val conn = LyricsNetworks.open(url, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network() else null)
+        val conn = LyricsNetworks.open(url, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network() else null, userAgent)
         try {
             if (conn is HttpsURLConnection && context != null) {
                 ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
             }
-            conn.setRequestProperty("User-Agent", userAgent)
             conn.connectTimeout = TIMEOUT_MS
             conn.readTimeout = TIMEOUT_MS
             return when (val code = conn.responseCode) {
@@ -55,7 +54,7 @@ class LyricsHttp(
             val n = it.read(part)
             if (n < 0) break
             out.write(part, 0, n)
-            if (out.size() > MAX_BYTES) throw IOException("answer too long")
+            check(out.size() <= MAX_BYTES) { "answer too long" }
         }
         out.toString("UTF-8")
     }

@@ -52,6 +52,7 @@ object LyricsRepository {
     private const val TAG = "Lyrics"
     private const val CACHE_SIZE = 50
     private const val TICK_MS = 200L
+    private const val LENGTH_WAIT_MS = 1_000L
     private val RETRY_DELAYS_MS = longArrayOf(20_000, 60_000, 120_000)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -165,12 +166,14 @@ object LyricsRepository {
             setState(LyricsState.Loading(track))
             val lookup = LyricsLookup(track, sources()) { ask(it, track) }
             lookupJob = scope.launch {
+                // CarPlay tells the length a moment after the title. That counts as a new song, so nobody is asked for this one.
+                if (track.durationSec == null) delay(LENGTH_WAIT_MS)
                 var attempt = 0
                 while (isActive) {
                     val result = runLookup(lookup, track, willRetry = attempt < RETRY_DELAYS_MS.size)
                     synchronized(lock) {
                         // A blocking request outlives cancel(), so its late answer is dropped here.
-                        if (!isActive || switchedOff()) return@launch
+                        if (!isActive || track != currentTrack || switchedOff()) return@launch
                         if (result !is LyricsState.Failed && lookup.complete) cache[track] = result
                         publish(track, result)
                     }
@@ -281,7 +284,7 @@ object LyricsRepository {
         if (track.artist.isBlank()) return LyricsState.NotFound(track)
         if (!lrcRedPause.isOver(SystemClock.elapsedRealtime())) throw LyricsHttpException(429)
         try {
-            val hit = LrcRedMatchPolicy.pick(lrcRed.search(track), track)
+            val hit = lrcRed.find(track)
             val lines = if (hit == null || !mayAsk(LyricsSource.LRC_RED, track)) emptyList() else lrcRed.lines(hit.isrc)
             lrcRedPause.answered()
             return if (hit == null || lines.isEmpty()) LyricsState.NotFound(track)

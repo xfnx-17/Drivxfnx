@@ -65,7 +65,7 @@ class LyricsLookupTest {
 
     @Test fun lrcRedIsAskedAgainWhenItWasNeverReached() {
         val l = lookup(LRCLIB, LRC_RED, lrclib = { throw UnknownHostException() }, red = { throw UnknownHostException() })
-        assertThrows(UnknownHostException::class.java) { l.run() }
+        repeat(3) { assertThrows(UnknownHostException::class.java) { l.run() } }
         answers = mapOf(LRCLIB to { none }, LRC_RED to { synced(LRC_RED) })
         assertEquals(synced(LRC_RED), l.run())
     }
@@ -76,6 +76,13 @@ class LyricsLookupTest {
         answers = answers + (LRC_RED to { synced(LRC_RED) })
         assertEquals(synced(LRC_RED), l.run())
         assertEquals("LRCLIB had answered", listOf(LRCLIB, LRC_RED, LRC_RED), asked)
+        asked.clear()
+        val silent = lookup(LRCLIB, LRC_RED, red = { throw SocketTimeoutException() })
+        assertThrows(SocketTimeoutException::class.java) { silent.run() }
+        repeat(3) { assertEquals(none, silent.run()) }
+        assertEquals("only once more", 2, asked.count { it == LRC_RED })
+        val tooLong = lookup(LRCLIB, LRC_RED, red = { throw IllegalStateException("answer too long") })
+        assertEquals(none, tooLong.run())
         assertEquals("plain lyrics are shown at once", plain,
             lookup(LRCLIB, LRC_RED, lrclib = { plain }, red = { throw SocketTimeoutException() }).run())
     }

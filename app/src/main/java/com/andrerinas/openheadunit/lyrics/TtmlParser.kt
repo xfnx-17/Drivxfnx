@@ -99,8 +99,6 @@ object TtmlParser {
         val seconds = when {
             t.endsWith("ms") -> t.dropLast(2).toDoubleOrNull()?.div(1_000)
             t.endsWith("s") -> t.dropLast(1).toDoubleOrNull()
-            t.endsWith("m") -> t.dropLast(1).toDoubleOrNull()?.times(60)
-            t.endsWith("h") -> t.dropLast(1).toDoubleOrNull()?.times(3_600)
             else -> t.split(':').fold(0.0 as Double?) { sum, part -> part.toDoubleOrNull()?.let { sum?.times(60)?.plus(it) } }
         }
         return seconds?.takeIf { it in 0.0..86_400.0 }?.let { Math.round(it * 1_000) }

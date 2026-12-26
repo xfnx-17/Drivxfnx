@@ -15,6 +15,14 @@ data class LrcRedHit(val isrc: String, val title: String, val artist: String, va
  */
 class LrcRedClient(private val fetch: (URL) -> String?) {
 
+    @Volatile private var lastFound: Pair<TrackInfo, LrcRedHit?>? = null
+
+    /** The recording that is [track], or null. Remembered, so that lyrics lost on the way need no second search. */
+    fun find(track: TrackInfo): LrcRedHit? {
+        lastFound?.let { (song, hit) -> if (song == track) return hit }
+        return LrcRedMatchPolicy.pick(search(track), track).also { lastFound = track to it }
+    }
+
     fun search(track: TrackInfo): List<LrcRedHit> {
         val q = "${LrcRedMatchPolicy.withoutGuests(track.title)} ${track.artist}".trim()
         val body = fetch(URL("$SITE/search.json?q=${URLEncoder.encode(q, "UTF-8")}")) ?: return emptyList()

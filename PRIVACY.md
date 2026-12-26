@@ -13,7 +13,7 @@ Drivxfnx (package name `com.xfnx.drivxfnx`) is a free, open-source app published
 ## What leaves the device
 
 - **Lyrics (LRCLIB, lrclib.net):** the title, artist, album and length of the song from Android Auto or CarPlay are sent to look up lyrics. Turn off: Settings, Lyrics, Off.
-- **Lyrics (LRC.RED, lrc.red):** the title and artist of the song are sent when LRCLIB has no synced lyrics for it, or before LRCLIB is asked if you choose so. Turn off: Settings, Lyrics, Sources, LRCLIB only.
+- **Lyrics (LRC.RED, lrc.red):** the title and artist of the song are sent when LRCLIB has no synced lyrics for it or does not answer, or before LRCLIB is asked if you choose so. Turn off: Settings, Lyrics, Sources, LRCLIB only.
 - **Weather (Open-Meteo, open-meteo.com):** the unit's location, rounded to about 1 km, is sent every 30 minutes while the dashboard is on the screen and location permission is granted. Turn off: Settings, Weather on the dashboard.
 - **Town name:** with weather on, Android's own geocoder turns the same rounded location into a town name. On units with Google services, Google provides it.
 - **Map (OpenStreetMap, openstreetmap.org):** when you open the map to pick a place, the map images for the area shown are downloaded, which reveals that area.

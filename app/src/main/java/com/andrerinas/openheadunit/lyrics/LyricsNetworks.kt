@@ -79,9 +79,9 @@ object LyricsNetworks {
     const val USER_AGENT = "Drivxfnx/${BuildConfig.VERSION_NAME}"
 
     /** Opens [url] over [network] when given, else over the system default. */
-    fun open(url: java.net.URL, network: Network?): java.net.HttpURLConnection =
+    fun open(url: java.net.URL, network: Network?, userAgent: String = USER_AGENT): java.net.HttpURLConnection =
         ((if (network != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network.openConnection(url)
-        else url.openConnection()) as java.net.HttpURLConnection).apply { setRequestProperty("User-Agent", USER_AGENT) }
+        else url.openConnection()) as java.net.HttpURLConnection).apply { setRequestProperty("User-Agent", userAgent) }
 
     /** The link back that LRC.RED asks for wherever its lyrics are shown. */
     fun openLrcRed(context: Context) {

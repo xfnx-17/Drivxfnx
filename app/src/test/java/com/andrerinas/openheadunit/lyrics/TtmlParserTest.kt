@@ -80,7 +80,6 @@ class TtmlParserTest {
     @Test fun times() {
         assertEquals(3_723_004L, TtmlParser.timeMs("1:02:03.004"))
         assertEquals(62_345L, TtmlParser.timeMs("62.345s"))
-        assertEquals(90_000L, TtmlParser.timeMs("1.5m"))
         assertNull(TtmlParser.timeMs(null))
         assertNull(TtmlParser.timeMs(""))
         assertNull(TtmlParser.timeMs("-5"))

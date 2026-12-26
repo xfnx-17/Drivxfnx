@@ -14,6 +14,7 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.main.dash.DashTokens
 import com.andrerinas.openheadunit.main.dash.NowPlayingCard
 import com.andrerinas.openheadunit.main.dash.NowPlayingRepository
+import com.andrerinas.openheadunit.utils.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -119,6 +120,26 @@ class LrcRedOnScreenTest {
         assertNotNull(credit(card))
         card.setSong(NowPlayingRepository.Song("Song", "Artist", null, null, 200, playing = false, live = false), isConnected = false)
         assertEquals(null, credit(card))
+    }
+
+    /** The smallest screen, both lines, and a line that needs all the room. */
+    @Test @Config(qualifiers = "w1024dp-h600dp-land-mdpi") fun fullStripOnASmallScreen() {
+        App.provide(activity).settings.lyricsMode = Settings.LYRICS_MODE_TWO_LINES
+        val long = "Dan bila nanti kau tak lagi di sini aku akan tetap menunggu di tempat yang sama seperti dulu"
+        for (position in listOf(Settings.LYRICS_POSITION_MEDIA_CARD, Settings.LYRICS_POSITION_TOP_CENTER, Settings.LYRICS_POSITION_BOTTOM_CENTER)) {
+            App.provide(activity).settings.lyricsPosition = position
+            val strip = show(LyricsStripView(activity) { false }, 1024, 600)
+            at(1_500)
+            lyrics(LyricsState.Found(track, listOf(LyricLine(0, long, listOf(LyricWord(0, 3_000, 0, long.length))), LyricLine(4_000, long)),
+                null, LyricsSource.LRC_RED, "1"))
+            val credit = credit(strip)
+            assertWhole(credit)
+            val at = android.graphics.Rect(0, 0, credit!!.width, credit.height)
+            strip.offsetDescendantRectToMyCoords(credit, at)
+            assertTrue("$position: $at", at.top >= 0 && at.bottom <= 600 && at.left >= 0 && at.right <= 1024)
+            val pill = credit.parent as ViewGroup
+            assertTrue("$position: cut by the pill", credit.bottom <= pill.height - pill.paddingBottom)
+        }
     }
 
     @Test fun strip() {
