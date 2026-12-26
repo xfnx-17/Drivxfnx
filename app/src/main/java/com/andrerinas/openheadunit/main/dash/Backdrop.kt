@@ -26,7 +26,8 @@ import kotlin.math.max
 /**
  * Drivxfnx: the one picture behind Home, quick settings and All apps: the colours of the playing
  * song's cover, darkened, or soft spots of colour without one. Made off the main thread, once per
- * song, and shared by every [BackdropView]; let go when the last one leaves the screen for good.
+ * song, and shared by every [BackdropView]. The last one is kept: Home builds a new home screen on every
+ * press, and a slow unit (Allwinner T3) needs seconds for the picture.
  */
 object Backdrop {
 
@@ -35,29 +36,29 @@ object Backdrop {
     private val lock = Mutex()
     private var key: Key? = null
     private var made: Bitmap? = null
-    private var views = 0
 
     /** What tells one picture from the next: metadata for the same song comes in several times. */
     fun songKey(s: NowPlayingRepository.Song?): Any? = s?.let { listOf(it.title, it.artist, it.album, it.art != null) }
 
-    /** The picture for [song] at a quarter of a [w] x [h] window: it is only soft colour. */
+    /** The picture for [song] at an eighth of a [w] x [h] window: it is only soft colour. */
     suspend fun get(song: NowPlayingRepository.Song?, night: Boolean, w: Int, h: Int): Bitmap? = withContext(Dispatchers.Default) {
         lock.withLock {
             val art = song?.art
             val want = Key(if (art != null) songKey(song) else null, art != null, night, w, h)
-            made?.takeIf { key == want } ?: make(art, night, max(1, w / 4), max(1, h / 4))?.also { key = want; made = it }
+            made?.takeIf { key == want } ?: make(art, night, max(1, w / 8), max(1, h / 8))?.also { key = want; made = it }
         }
     }
 
     private fun make(art: Bitmap?, night: Boolean, w: Int, h: Int): Bitmap? = try {
         val start = SystemClock.elapsedRealtime()
+        val cpu = SystemClock.currentThreadTimeMillis()
         val grid = BackdropPixels.GRID
         val gw = if (w >= h) grid else max(8, grid * w / h)
         val gh = if (w >= h) max(8, grid * h / w) else grid
         val planes = art?.let { BackdropPixels.fromCover(shrink(it, gw, gh), gw, gh) } ?: BackdropPixels.spots(gw, gh)
         val px = BackdropPixels.finish(planes, night, w, h)
         Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).also {
-            AppLog.i("Dashboard: backdrop ${w}x$h from ${if (art != null) "the cover" else "spots"} in ${SystemClock.elapsedRealtime() - start} ms")
+            AppLog.i("Dashboard: backdrop ${w}x$h from ${if (art != null) "the cover" else "spots"} in ${SystemClock.elapsedRealtime() - start} ms, ${SystemClock.currentThreadTimeMillis() - cpu} ms of it working")
         }
     } catch (e: RuntimeException) {
         AppLog.w("Dashboard: no backdrop: ${e.message}")
@@ -82,14 +83,6 @@ object Backdrop {
         setScale(scale, scale)
         postTranslate((w - b.width * scale) / 2f, (h - b.height * scale) / 2f)
     }
-
-    fun enter() { views++ }
-
-    fun leave() {
-        if (--views > 0) return
-        key = null
-        made = null
-    }
 }
 
 /**
@@ -111,13 +104,10 @@ class BackdropView(context: Context, private val night: Boolean) : View(context)
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); Backdrop.enter() }
-
     override fun onDetachedFromWindow() {
         stop()
         old = null
         now = null
-        Backdrop.leave()
         super.onDetachedFromWindow()
     }
 
