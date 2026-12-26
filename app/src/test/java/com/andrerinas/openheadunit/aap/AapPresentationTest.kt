@@ -109,6 +109,14 @@ class AapPresentationTest {
         send("One", null)
         scheduler.drain()
         assertEquals("a song that comes back", "cover of one", received.last().albumArt.toStringUtf8())
+        send("Intro", "cover of album A", album = "A")
+        send("Intro", null, album = "B")
+        scheduler.drain()
+        assertFalse("the same name on another album", received.last().hasAlbumArt())
+        send("", "cover of an ad")
+        send("", null)
+        scheduler.drain()
+        assertFalse("no title", received.last().hasAlbumArt())
     }
 
     @Test fun navigationUsesCapturedSnapshotAndRetirementClearsBroadcast() {

@@ -12,9 +12,11 @@ internal class AapMediaPlayback(
 ) {
     private var latestStatus = MediaPlayback.MediaPlaybackStatus.getDefaultInstance()
 
+    private class Cover(val album: String, val art: ByteString)
+
     /** Drivxfnx: the covers of the last songs, by title and artist: the album may come later. */
-    private val covers = object : LinkedHashMap<Pair<String, String>, ByteString>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, String>, ByteString>) = size > MAX_COVERS
+    private val covers = object : LinkedHashMap<Pair<String, String>, Cover>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, String>, Cover>) = size > MAX_COVERS
     }
 
     /** The transport has already reassembled and validated this complete protobuf message. */
@@ -39,9 +41,11 @@ internal class AapMediaPlayback(
      * keeps only the newest message. So a song without a cover gets the one it came with before.
      */
     private fun withCover(meta: MediaPlayback.MediaMetaData): MediaPlayback.MediaMetaData {
+        if (meta.song.isBlank()) return meta
         val song = meta.song to meta.artist
-        if (!meta.albumArt.isEmpty) covers[song] = meta.albumArt
-        else covers[song]?.let { return meta.toBuilder().setAlbumArt(it).build() }
+        if (!meta.albumArt.isEmpty) covers[song] = Cover(meta.album, meta.albumArt)
+        else covers[song]?.takeIf { it.album == meta.album || it.album.isEmpty() || meta.album.isEmpty() }
+            ?.let { return meta.toBuilder().setAlbumArt(it.art).build() }
         return meta
     }
 

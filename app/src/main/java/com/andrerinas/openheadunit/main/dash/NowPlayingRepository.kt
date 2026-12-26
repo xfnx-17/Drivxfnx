@@ -36,7 +36,7 @@ object NowPlayingRepository {
     val song: StateFlow<Song?> = mutable.asStateFlow()
 
     @Volatile private var loaded = false
-    /** The cover of the last message that had one: the phone sends a song several times. */
+    /** The bytes of the last cover that could be opened: the phone sends a song several times. */
     private var lastArt: ByteArray? = null
 
     /** Load the saved last song once (cheap; call from the dashboard). */
@@ -72,10 +72,11 @@ object NowPlayingRepository {
         val old = mutable.value
         val sameSong = old != null && old.title == title && old.artist == artist
         val sameArt = sameSong && (artBytes == null || old?.art != null && artBytes.contentEquals(lastArt))
-        val art = if (sameArt) old?.art else artBytes?.let(::decode)
-        if (artBytes != null) lastArt = artBytes
+        val newArt = if (sameArt) null else artBytes?.let(::decode)
+        if (newArt != null) lastArt = artBytes
+        val art = newArt ?: if (sameSong) old?.art else null
         mutable.value = Song(title, artist, album, art, durationSec, playing = old?.playing ?: false, live = true)
-        save(context.applicationContext, title, artist, album, durationSec, artBytes, keepArt = sameArt)
+        save(context.applicationContext, title, artist, album, durationSec, artBytes.takeIf { newArt != null }, keepArt = sameSong)
     }
 
     fun onPlaying(playing: Boolean) {
@@ -121,9 +122,8 @@ object NowPlayingRepository {
                     .putInt("duration", durationSec ?: -1).apply()
                 val file = File(app.filesDir, ART_FILE)
                 when {
-                    keepArt -> Unit
                     artBytes != null -> file.writeBytes(artBytes)
-                    else -> file.delete()
+                    !keepArt -> file.delete()
                 }
             } catch (e: Exception) {
                 AppLog.w("Dashboard: could not save the last song: ${e.message}")
