@@ -135,6 +135,7 @@ import com.andrerinas.openheadunit.connection.usb.UsbPlugInPolicy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.esp32.Esp32RelaySession
 import com.andrerinas.openheadunit.connection.wifi.LinkLossTeardownPolicy
 import com.andrerinas.openheadunit.connection.wifi.LinkLossTrigger
+import com.andrerinas.openheadunit.connection.wifi.WifiHold
 import com.andrerinas.openheadunit.connection.wifi.modes.helper.HelperStrategy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.ConnectByNameGate
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.LocalHotspotPolicy
@@ -528,8 +529,6 @@ class AapService : Service() {
     /** When the live session started projecting, for [SessionStateIntent.EXTRA_UPTIME_MS]. */
     @Volatile private var projectingSinceMs = 0L
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    // Drivxfnx: see registerNetworkMonitor.
-    private var wifiHold: ConnectivityManager.NetworkCallback? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var lowLatencyWifiLock: WifiManager.WifiLock? = null
 
@@ -3348,25 +3347,19 @@ class AapService : Service() {
         val request = NetworkRequest.Builder().build()
         cm.registerNetworkCallback(request, callback)
         AppLog.i("NetworkMonitor: Registered network change listener")
-        // Drivxfnx: only a request of our own keeps this unit on the Wi-Fi. Without it Android leaves the Wi-Fi 30 s after it got
-        // a network it likes better, such as the hotspot of an iPhone on the cable, and does not join it again while that one is there.
-        val hold = ConnectivityManager.NetworkCallback()
-        try {
-            cm.requestNetwork(NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), hold)
-            wifiHold = hold
-        } catch (e: RuntimeException) { // Android 6.0 refuses it.
-            AppLog.w("NetworkMonitor: could not ask to stay on the Wi-Fi (${e.javaClass.simpleName})")
-        }
+        WifiHold.serviceRuns(this, true) // Drivxfnx
     }
 
     private fun unregisterNetworkMonitor() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return
-        for (callback in listOfNotNull(networkCallback, wifiHold)) {
-            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            try { cm.unregisterNetworkCallback(callback) } catch (e: Exception) { }
+        WifiHold.serviceRuns(this, false) // Drivxfnx
+        networkCallback?.let {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                try { cm.unregisterNetworkCallback(it) } catch (e: Exception) { }
+            }
+            networkCallback = null
         }
-        networkCallback = null
-        wifiHold = null
     }
 
     /** When the current USB deferral started, so the budget is measured across its retries. */

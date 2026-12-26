@@ -11,8 +11,10 @@ import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeManager
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeSession.Phase
 import com.andrerinas.openheadunit.connection.carplaynative.MfiChipStore
 import com.andrerinas.openheadunit.connection.carplaynative.wireless.CarPlayWirelessManager
+import com.andrerinas.openheadunit.connection.wifi.WifiHold
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherManager
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
+import com.andrerinas.openheadunit.connection.wifi.direct.StationStandDown
 import com.andrerinas.openheadunit.media.YouTubeHandoff
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Parts written for Android Auto must not take a running CarPlay for "nothing is connected". */
@@ -137,7 +140,28 @@ class CarPlayIsASessionTest {
         doReturn(cm).`when`(service).getSystemService(Context.CONNECTIVITY_SERVICE)
         `when`(cm.requestNetwork(any(NetworkRequest::class.java) ?: NetworkRequest.Builder().build(),
             any(ConnectivityManager.NetworkCallback::class.java) ?: ConnectivityManager.NetworkCallback())).thenThrow(SecurityException("Android 6.0"))
-        AapService::class.java.getDeclaredMethod("registerNetworkMonitor").apply { isAccessible = true }.invoke(service)
+        for (name in listOf("registerNetworkMonitor", "unregisterNetworkMonitor"))
+            AapService::class.java.getDeclaredMethod(name).apply { isAccessible = true }.invoke(service)
+    }
+
+    @Test fun `a unit that hosts its own Wi-Fi Direct group is not kept on another Wi-Fi meanwhile`() {
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        fun requests() = shadowOf(cm).networkCallbacks.size
+        val before = requests()
+        WifiHold.serviceRuns(app, true)
+        try {
+            assertEquals(before + 1, requests())
+            StationStandDown.standDown(app)
+            assertEquals(before, requests())
+            StationStandDown.restore(app)
+            assertEquals("the group is gone", before + 1, requests())
+        } finally {
+            WifiHold.serviceRuns(app, false)
+        }
+        assertEquals(before, requests())
+        StationStandDown.standDown(app)
+        StationStandDown.restore(app)
+        assertEquals("the service is gone", before, requests())
     }
 
     @Test fun `CarPlay over the cable takes the screen, so nobody calls the iPhone over Bluetooth meanwhile`() {

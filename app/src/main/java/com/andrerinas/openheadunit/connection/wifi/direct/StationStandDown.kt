@@ -10,6 +10,7 @@ import android.os.SystemClock
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.connection.ConnectionStage
 import com.andrerinas.openheadunit.connection.ConnectionStageTracker
+import com.andrerinas.openheadunit.connection.wifi.WifiHold
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.AppPermissions
 import com.andrerinas.openheadunit.utils.ConnectionIssue
@@ -258,6 +259,7 @@ object StationStandDown {
      * @return true when the unit was asked to leave, so the caller can give it [VERIFY_DELAY_MS].
      */
     fun standDown(context: Context): Boolean {
+        WifiHold.pause(context, true) // Drivxfnx
         val settings = try {
             App.provide(context).settings
         } catch (e: Exception) {
@@ -362,6 +364,7 @@ object StationStandDown {
      * stand-downs: a force-stop or a crash runs no teardown, so the next service start restores too.
      */
     fun restore(context: Context) = synchronized(this) {
+        WifiHold.pause(context, false) // Drivxfnx
         restoreLocked(context)
     }
 
