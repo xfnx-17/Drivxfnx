@@ -32,6 +32,8 @@ class FakeIphone : IphoneUsbPipe {
 
     fun listen(port: Int, handler: (BlockingDuplexByteStream) -> Unit) { listeners[port] = handler }
 
+    /** One frame at a time: the listener's thread and the host's writer both send, and split reads of two frames must not mix. */
+    @Synchronized
     fun sendToHost(bytes: ByteArray) {
         if (readSplit <= 0) toHost.add(bytes) else bytes.toList().chunked(readSplit).forEach { toHost.add(it.toByteArray()) }
     }
@@ -95,8 +97,7 @@ class FakeIphone : IphoneUsbPipe {
     }
 
     private fun emit(segment: ByteArray, acknowledgement: Int) {
-        val out = synchronized(this) { UsbmuxCodec.frame(UsbmuxCodec.PROTOCOL_TCP, sequence++ and 0xffff, acknowledgement, segment) }
-        sendToHost(out)
+        synchronized(this) { sendToHost(UsbmuxCodec.frame(UsbmuxCodec.PROTOCOL_TCP, sequence++ and 0xffff, acknowledgement, segment)) }
     }
 
     private inner class DeviceConn(val devicePort: Int, val hostPort: Int, var ack: Int) : BlockingDuplexByteStream {
