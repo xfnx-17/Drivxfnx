@@ -91,6 +91,26 @@ class AapPresentationTest {
         assertFalse(statuses.single().hasState())
     }
 
+    // Drivxfnx: on a slow unit two messages for one song wait together, and only the first may hold the cover.
+    @Test fun aCoverIsKeptWhenTheSameSongComesAgainWithoutItBeforeTheScreenIsReady() {
+        val scheduler = PresentationScheduler()
+        val received = mutableListOf<MediaPlayback.MediaMetaData>()
+        val playback = AapMediaPlayback({ received.add(it) }, null, scheduler.queue())
+        fun send(song: String, cover: String?, album: String = "") = playback.process(AapMessage(Channel.ID_MPB, 32771,
+            MediaPlayback.MediaMetaData.newBuilder().setSong(song).setArtist("Artist").setAlbum(album)
+                .apply { if (cover != null) albumArt = com.google.protobuf.ByteString.copyFromUtf8(cover) }.build()))
+        send("One", "cover of one")
+        send("One", null, album = "told later")
+        scheduler.drain()
+        assertEquals("cover of one", received.last().albumArt.toStringUtf8())
+        send("Two", null)
+        scheduler.drain()
+        assertFalse("another song never gets it", received.last().hasAlbumArt())
+        send("One", null)
+        scheduler.drain()
+        assertEquals("a song that comes back", "cover of one", received.last().albumArt.toStringUtf8())
+    }
+
     @Test fun navigationUsesCapturedSnapshotAndRetirementClearsBroadcast() {
         mockConstruction(AapNavigationHelper::class.java).use { helpers ->
             val scheduler = PresentationScheduler()
