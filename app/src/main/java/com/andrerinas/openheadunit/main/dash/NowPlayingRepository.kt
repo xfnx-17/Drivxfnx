@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * The song Android Auto is playing, for the dashboard's now-playing card.
@@ -38,6 +39,8 @@ object NowPlayingRepository {
     @Volatile private var loaded = false
     /** The bytes of the last cover that could be opened: the phone sends a song several times. */
     private var lastArt: ByteArray? = null
+    /** One after the other: the cover of the newest message has to be the one that stays. */
+    private val saver = Executors.newSingleThreadExecutor()
 
     /** Load the saved last song once (cheap; call from the dashboard). */
     fun init(context: Context) {
@@ -115,7 +118,7 @@ object NowPlayingRepository {
     }
 
     private fun save(app: Context, title: String, artist: String, album: String?, durationSec: Int?, artBytes: ByteArray?, keepArt: Boolean) {
-        Thread {
+        saver.execute {
             try {
                 app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString("title", title).putString("artist", artist).putString("album", album)
@@ -128,6 +131,6 @@ object NowPlayingRepository {
             } catch (e: Exception) {
                 AppLog.w("Dashboard: could not save the last song: ${e.message}")
             }
-        }.start()
+        }
     }
 }
