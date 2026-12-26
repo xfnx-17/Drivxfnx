@@ -10,11 +10,11 @@ import java.io.InputStream
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-/** A lyrics service answered with an HTTP status other than 200/404. [retryAfterSec]: how long it asked to wait. */
+/** A service answered with an HTTP status other than 200/404. [retryAfterSec]: how long it asked to wait. */
 class LyricsHttpException(val code: Int, val retryAfterSec: Long? = null) : IOException("HTTP $code")
 
 /**
- * Drivxfnx: the request every lyrics source makes. Blocking: call it off the main thread.
+ * Drivxfnx: the request every lyrics source makes, and the weather. Blocking: call it off the main thread.
  *
  * [context] lets Android < 5 use TLS 1.2 and up-to-date root certificates (Conscrypt), as
  * the platform HTTPS stack there can't reach these services.

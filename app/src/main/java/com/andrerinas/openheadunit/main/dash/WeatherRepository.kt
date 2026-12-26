@@ -6,10 +6,9 @@ import android.content.pm.PackageManager
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationManager
-import android.os.Build
 import androidx.core.content.ContextCompat
+import com.andrerinas.openheadunit.lyrics.LyricsHttp
 import com.andrerinas.openheadunit.lyrics.LyricsNetworks
-import com.andrerinas.openheadunit.ssl.ConscryptInitializer
 import com.andrerinas.openheadunit.utils.AppLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +21,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.net.URL
 import java.util.Locale
-import javax.net.ssl.HttpsURLConnection
 
 /**
  * Weather for the dashboard from Open-Meteo, refreshed every 30 minutes while the dashboard is
@@ -100,20 +98,8 @@ object WeatherRepository {
         }
     }
 
-    private fun get(context: Context, address: String): String {
-        val url = URL(address)
-        val network = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) LyricsNetworks.pick(context)?.first else null
-        val conn = LyricsNetworks.open(url, network)
-        try {
-            if (conn is HttpsURLConnection) ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
-            conn.connectTimeout = 8_000
-            conn.readTimeout = 8_000
-            if (conn.responseCode != 200) throw java.io.IOException("HTTP ${conn.responseCode}")
-            return conn.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            conn.disconnect()
-        }
-    }
+    private fun get(context: Context, address: String): String =
+        LyricsHttp(context) { LyricsNetworks.pick(context)?.first }.get(URL(address)) ?: throw java.io.IOException("HTTP 404")
 
     @SuppressLint("MissingPermission")
     private fun lastLocation(context: Context): Location? {
