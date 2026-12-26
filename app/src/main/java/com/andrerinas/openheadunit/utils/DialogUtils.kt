@@ -44,7 +44,8 @@ object DialogUtils {
                     return@setOnEditorActionListener false
                 }
                 if (index == fields.lastIndex) {
-                    dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.performClick()
+                    // performClick() also presses a button that is switched off.
+                    dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.takeIf { it.isEnabled }?.performClick()
                 } else {
                     fields[index + 1].requestFocus()
                 }
@@ -105,7 +106,7 @@ object DialogUtils {
         currentValue: String?,
         isPossible: (String) -> Boolean = { true },
         onResult: (String) -> Unit,
-    ) = showTextInput(context, titleResId, message, currentValue, null, password = true, isPossible) { value, _ -> onResult(value) }
+    ): AlertDialog = showTextInput(context, titleResId, message, currentValue, null, password = true, isPossible) { value, _ -> onResult(value) }
 
     /** A checkbox under the field. Its value goes back with OK or Reset; Cancel drops both. */
     data class Checkbox(val labelResId: Int, val descriptionResId: Int?, val checked: Boolean)
@@ -117,7 +118,9 @@ object DialogUtils {
         currentValue: String?,
         checkbox: Checkbox?,
         onResult: (String, Boolean) -> Unit,
-    ) = showTextInput(context, titleResId, messageResId?.let(context::getText), currentValue, checkbox, password = false, onResult = onResult)
+    ) {
+        showTextInput(context, titleResId, messageResId?.let(context::getText), currentValue, checkbox, password = false, onResult = onResult)
+    }
 
     private fun showTextInput(
         context: Context,
@@ -128,7 +131,7 @@ object DialogUtils {
         password: Boolean,
         isPossible: (String) -> Boolean = { true },
         onResult: (String, Boolean) -> Unit,
-    ) {
+    ): AlertDialog {
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 16, 48, 0)
@@ -210,6 +213,7 @@ object DialogUtils {
             root?.scaleX = -1.0f
         }
         editText.requestFocus()
+        return dialog
     }
 
     /**

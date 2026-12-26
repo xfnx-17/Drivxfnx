@@ -4276,9 +4276,7 @@ class SettingsFragment : Fragment() {
                 return@launch
             }
             val wireless = service.carPlayWirelessManager ?: return@launch
-            // The password decides which network the iPhone is sent to, and that is chosen at the start. A running CarPlay stays.
-            if (passwordChanged && !wireless.isLive) wireless.close()
-            wireless.start()
+            if (passwordChanged) wireless.startAgain() else wireless.start()
         }
     }
 

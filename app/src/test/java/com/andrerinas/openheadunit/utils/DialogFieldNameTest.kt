@@ -6,6 +6,7 @@ import android.os.Looper
 import android.text.InputType
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import com.andrerinas.openheadunit.App
@@ -66,6 +67,9 @@ class DialogFieldNameTest {
         assertFalse(ok.isEnabled)
         field.setText("1234")
         assertFalse(ok.isEnabled)
+        field.onEditorAction(EditorInfo.IME_ACTION_DONE)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("the keyboard's Done took it", dialog.isShowing)
         field.setText("12345678")
         assertTrue(ok.isEnabled)
         ok.performClick()

@@ -325,6 +325,7 @@ class MainActivity : BaseActivity() {
 
         observeConnectionStateForOverlay()
         observeConnectionStage()
+        askForCarPlayWifiPassword()
     }
 
     /**

@@ -25,6 +25,9 @@ import com.andrerinas.openheadunit.connection.carplaynative.iap2.Iap2Link
 import com.andrerinas.openheadunit.connection.carplaynative.usb.BlockingDuplexByteStream
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.zbt.ZbtMessages
 import com.andrerinas.openheadunit.utils.AppLog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -250,6 +253,7 @@ class CarPlayWirelessStartTest {
         val got = CopyOnWriteArrayList<Iap2Frame>()
         /** The clock's step at each read. The server drops a phone that is silent for ten real seconds, so a long wait needs big steps. */
         @Volatile var stepMs = 100L
+        @Volatile var gone = false
         /** It offers CarPlay in two messages, and each is answered with a start. */
         val offered = 2
         private val link = Iap2Link().also { it.start(false, now()) }
@@ -273,6 +277,7 @@ class CarPlayWirelessStartTest {
         override fun recv(maxBytes: Int, timeoutMillis: Long): ByteArray? {
             Thread.sleep(1)
             ahead.addAndGet(stepMs)
+            if (gone) return ByteArray(0)
             return synchronized(this) { link.advanceTime(now()); link.takeOutput().takeIf { it.isNotEmpty() } }
         }
 
@@ -318,11 +323,85 @@ class CarPlayWirelessStartTest {
     @Test fun `an iPhone that does not come has not joined the Wi-Fi, and the user is told once`() {
         comesAtHome()
         assertTrue(awaitTrue(30_000) { log.count("did not come") == 1 })
-        val again = TalkingPhone().also { links.last().onPhone!!(it) }
-        assertTrue(awaitTrue(30_000) { again.starts().size > again.offered })
+        links.last().onPhone!!(TalkingPhone())
+        assertTrue("the box is not there for the home screen", awaitTrue(30_000) { log.count("did not come") == 2 && CarPlayWirelessManager.passwordWanted.value == "Home" })
         shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(1, log.count("did not come"))
         assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals(context.getString(R.string.carplay_wifi_password_needed, "Home"), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test fun `the password is asked for only after the iPhone stayed away, and once`() {
+        val phone = comesAtHome()
+        phone.stepMs = 1
+        assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
+        phone.asksForTheWifi()
+        assertTrue(awaitTrue(8_000) { log.count("asks for the Wi-Fi") == 1 })
+        assertEquals("an iPhone asks at every connection, also when it comes", null, CarPlayWirelessManager.passwordWanted.value)
+        phone.stepMs = 100
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+        CarPlayWirelessManager.stopAskingForPassword()
+        val calls = phone.starts().size
+        assertTrue(awaitTrue(30_000) { phone.starts().size > calls + 2 })
+        assertEquals("asked again after the user said no", null, CarPlayWirelessManager.passwordWanted.value)
+    }
+
+    @Test fun `no message covers the box that the home screen shows`() {
+        val home = CoroutineScope(Dispatchers.Unconfined).launch { CarPlayWirelessManager.passwordWanted.collect {} }
+        comesAtHome()
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+        assertTrue(awaitTrue { log.count("did not come") == 1 })
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, ShadowToast.shownToastCount())
+        home.cancel()
+    }
+
+    @Test fun `the password is no longer asked for once the iPhone came`() {
+        ShadowBluetoothAdapter.setIsBluetoothSupported(false)
+        comesAtHome()
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+        assertTrue(newPhonePairs())
+        assertTrue(awaitTrue { manager.isLive })
+        assertTrue(awaitTrue { CarPlayWirelessManager.passwordWanted.value == null })
+    }
+
+    @Test fun `the password is asked for only while the iPhone that needs it is there`() {
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+        phone.gone = true
+        assertTrue("asked although the iPhone left", awaitTrue { CarPlayWirelessManager.passwordWanted.value == null })
+    }
+
+    @Test fun `a short try to reach an Android phone does not put the question off`() {
+        val phone = comesAtHome()
+        assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
+        val called = now()
+        androidAuto = true
+        assertTrue(awaitTrue { now() - called > 5_000 })
+        androidAuto = false
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+        assertTrue("asked only after ${now() - called} ms", now() - called < 70_000)
+    }
+
+    @Test fun `a question that went away without an answer comes again`() {
+        comesAtHome()
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+        manager.close()
+        assertTrue(awaitTrue { CarPlayWirelessManager.passwordWanted.value == null })
+        assertTrue(manager.start())
+        links.last().onPhone!!(TalkingPhone())
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+    }
+
+    @Test fun `a password typed into the box reaches the iPhone, and a wrong one is told`() {
+        comesAtHome()
+        assertTrue(awaitTrue(30_000) { CarPlayWirelessManager.passwordWanted.value == "Home" })
+        passwords = passwords + ("Home" to "typed pass 1")
+        assertTrue(manager.startAgain())
+        val phone = TalkingPhone().also { links.last().onPhone!!(it) }
+        assertTrue(awaitTrue(20_000) { phone.starts().isNotEmpty() })
+        assertTrue(phone.starts().all { it == "typed pass 1" })
+        assertTrue("kept quiet", awaitTrue(30_000) { log.count("did not come") == 2 })
+        shadowOf(Looper.getMainLooper()).idle()
         assertEquals(context.getString(R.string.carplay_iphone_not_joined, "Home"), ShadowToast.getTextOfLatestToast())
     }
 
@@ -365,6 +444,7 @@ class CarPlayWirelessStartTest {
         comesAtHome(saved = "wrong pass")
         assertTrue(awaitTrue(30_000) { log.count("did not come") == 1 })
         shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("asked for a password that is there", null, CarPlayWirelessManager.passwordWanted.value)
         assertEquals(context.getString(R.string.carplay_iphone_not_joined, "Home"), ShadowToast.getTextOfLatestToast())
     }
 
@@ -373,6 +453,7 @@ class CarPlayWirelessStartTest {
         assertTrue(awaitTrue(30_000) { log.count("did not come") == 1 })
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(context.getString(R.string.carplay_iphone_own_hotspot), ShadowToast.getTextOfLatestToast())
+        assertEquals("no password helps there", null, CarPlayWirelessManager.passwordWanted.value)
     }
 
     @Test fun `an iPhone that came is not sent to the Wi-Fi settings`() {
@@ -417,15 +498,14 @@ class CarPlayWirelessStartTest {
         assertTrue("turned away, although it had just spoken", newPhonePairs())
     }
 
-    @Test fun `an iPhone that asks for the Wi-Fi gets an answer also without a saved password`() {
+    @Test fun `an iPhone that asks for the Wi-Fi is not told one without its password`() {
         val phone = comesAtHome()
         assertTrue(awaitTrue(20_000) { phone.starts().size == phone.offered })
         phone.asksForTheWifi()
-        assertTrue("it got no answer", awaitTrue(20_000) { 0x5703 in phone.ids() })
-        val answer = phone.got.first { it.messageId == 0x5703 }
-        assertEquals("Home", Iap2Csm.readString(answer.first(1)!!))
-        assertEquals("", Iap2Csm.readString(answer.first(2)!!))
-        assertEquals("told as an open network", 2, Iap2Csm.readU8(answer.first(3)!!))
+        assertTrue(awaitTrue(8_000) { log.count("asks for the Wi-Fi") == 1 })
+        val since = now()
+        assertTrue(awaitTrue(8_000) { now() - since > 2_000 })
+        assertFalse(0x5703 in phone.ids())
     }
 
     @Test fun `with a saved password the iPhone gets it, and never lands in the log`() {
