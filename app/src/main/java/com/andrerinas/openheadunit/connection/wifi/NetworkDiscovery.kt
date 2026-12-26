@@ -120,6 +120,9 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
 
     @Volatile private var probeHelperPort: Boolean = true
 
+    /** Drivxfnx: the joined WiFi, read once per scan. */
+    @Volatile private var station: NetworkAddresses.Station? = null
+
     /**
      * [oneShot] belongs to the scan being started, not to the instance, because callers that want
      * a single sweep and callers that want the 10 s re-arm now share one instance.
@@ -196,6 +199,7 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
             // the outgoing scan keeps its own dedupe while it winds down.
             reportedIps.clear()
             probeHelperPort = readProbeHelperPort()
+            station = NetworkAddresses.station(context)
             try {
                 // On the phone's hotspot with no WiFi joined there is nobody to find: skip the
                 // sweep, and let the loop come back as it always does. Joining the hotspot kicks
@@ -464,6 +468,7 @@ class NetworkDiscovery(private val context: Context, private val listener: Liste
     private fun checkPort(ip: String, port: Int, timeout: Int = 500): Socket? {
         val socket = Socket()
         return try {
+            station?.bind(socket, ip)
             socket.connect(InetSocketAddress(ip, port), timeout)
             socket
         } catch (e: Exception) {

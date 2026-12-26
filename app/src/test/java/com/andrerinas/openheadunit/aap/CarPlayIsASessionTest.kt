@@ -1,6 +1,9 @@
 package com.andrerinas.openheadunit.aap
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
@@ -23,6 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.Mockito.after
 import org.mockito.Mockito.doAnswer
@@ -110,6 +115,29 @@ class CarPlayIsASessionTest {
         search(WifiLauncherMode.NATIVE, running = true)
         visitSettings()
         verify(launcher, after(2_500).never()).setActiveFromSettings(true, true, false)
+    }
+
+    @Test fun `the unit asks Android to stay on its Wi-Fi as long as the service runs`() {
+        // An iPhone on the cable brings a network of its own. Android then left the Wi-Fi after 30 s, and Android Auto with it.
+        val cm = mock(ConnectivityManager::class.java)
+        doReturn(cm).`when`(service).getSystemService(Context.CONNECTIVITY_SERVICE)
+        fun call(name: String) = AapService::class.java.getDeclaredMethod(name).apply { isAccessible = true }.invoke(service)
+        call("registerNetworkMonitor")
+        val request = ArgumentCaptor.forClass(NetworkRequest::class.java)
+        val hold = ArgumentCaptor.forClass(ConnectivityManager.NetworkCallback::class.java)
+        verify(cm).requestNetwork(request.capture() ?: NetworkRequest.Builder().build(), hold.capture() ?: ConnectivityManager.NetworkCallback())
+        assertTrue(request.value.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))
+        assertFalse("a hotspot without internet counts too", request.value.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET))
+        call("unregisterNetworkMonitor")
+        verify(cm).unregisterNetworkCallback(hold.value)
+    }
+
+    @Test fun `a unit that refuses the request for the Wi-Fi still starts`() {
+        val cm = mock(ConnectivityManager::class.java)
+        doReturn(cm).`when`(service).getSystemService(Context.CONNECTIVITY_SERVICE)
+        `when`(cm.requestNetwork(any(NetworkRequest::class.java) ?: NetworkRequest.Builder().build(),
+            any(ConnectivityManager.NetworkCallback::class.java) ?: ConnectivityManager.NetworkCallback())).thenThrow(SecurityException("Android 6.0"))
+        AapService::class.java.getDeclaredMethod("registerNetworkMonitor").apply { isAccessible = true }.invoke(service)
     }
 
     @Test fun `CarPlay over the cable takes the screen, so nobody calls the iPhone over Bluetooth meanwhile`() {
