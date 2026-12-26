@@ -12,6 +12,10 @@ import com.andrerinas.openheadunit.connection.carplaynative.CarPlayNativeWiring
 import com.andrerinas.openheadunit.connection.wifi.WifiLauncherMode
 import com.andrerinas.openheadunit.connection.wifi.WirelessRearmPolicy
 import com.andrerinas.openheadunit.connection.wifi.modes.nativeaa.esp32.Esp32RelaySession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Applies restored preferences independently of the screen that imported them. */
 object SettingsRestoreHandler {
@@ -53,21 +57,30 @@ object SettingsRestoreHandler {
     fun apply(context: Context, settings: Settings, before: Snapshot, changedKeys: Set<String>): Boolean {
         val recreate = requiresRecreation(before, settings)
         val after = WirelessRearmPolicy.capture(settings, Esp32RelaySession.hasSavedEsp32Relay(context))
-        if (WirelessRearmPolicy.requiresRearm(before.wireless, after)) {
-            AapService.applyWirelessSettings(context,
-                startWireless = settings.wifiConnectionMode != WifiLauncherMode.MANUAL && after.wirelessSelected)
+        fun applyToService() {
+            if (WirelessRearmPolicy.requiresRearm(before.wireless, after)) {
+                AapService.applyWirelessSettings(context,
+                    startWireless = settings.wifiConnectionMode != WifiLauncherMode.MANUAL && after.wirelessSelected)
+            }
+            // Drivxfnx: the wait for an iPhone follows the restored choice at once, not only after the next start of the app.
+            AapService.instance?.listenForIPhoneUnlessTaken()
+            if (SettingsBackupManager.requiresProjectionRestart(changedKeys) && App.provide(context).commManager.isConnected) {
+                ToastUtils.showToast(context, context.getString(R.string.stopping_service), Toast.LENGTH_SHORT, force = true)
+                ContextCompat.startForegroundService(context,
+                    Intent(context, AapService::class.java).setAction(AapService.ACTION_STOP_SERVICE))
+            }
         }
-        // Drivxfnx: the wait for an iPhone follows the restored choice at once, not only after the next start of the app.
-        AapService.instance?.run {
-            if (CarPlayNativeWiring.wirelessEnabled(context) && settings.showsWifi()) listenForIPhone()
-            else carPlayWirelessManagerIfMade?.close()
+        val service = AapService.instance
+        val endedCarPlay = service?.carPlayWirelessManagerIfMade
+            ?.takeUnless { CarPlayNativeWiring.wirelessEnabled(context) && settings.showsWifi() }
+        if (endedCarPlay == null) applyToService()
+        // Off the main thread: it says goodbye over the network and waits for its threads. First of all: it may remove the
+        // Wi-Fi Direct network that Android Auto is about to use. A service that was stopped meanwhile is not started again.
+        else CoroutineScope(Dispatchers.IO).launch {
+            endedCarPlay.close()
+            withContext(Dispatchers.Main) { if (AapService.instance === service) applyToService() }
         }
         context.sendBroadcast(Intent(AapService.ACTION_REQUEST_NIGHT_MODE_UPDATE).setPackage(context.packageName))
-        if (SettingsBackupManager.requiresProjectionRestart(changedKeys) && App.provide(context).commManager.isConnected) {
-            ToastUtils.showToast(context, context.getString(R.string.stopping_service), Toast.LENGTH_SHORT, force = true)
-            ContextCompat.startForegroundService(context,
-                Intent(context, AapService::class.java).setAction(AapService.ACTION_STOP_SERVICE))
-        }
         AppThemeManager.reapply(context, settings)
         return recreate
     }

@@ -657,10 +657,15 @@ class SettingsFragment : Fragment() {
         ToastUtils.showToast(requireContext(), getString(R.string.mfi_chip_check_running), Toast.LENGTH_SHORT, force = true)
         viewLifecycleOwner.lifecycleScope.launch {
             val report = withContext(Dispatchers.IO) {
-                MfiChipCheck.run(MfiChipStore.location(appContext)).also { r -> r.chip?.let { MfiChipStore.save(appContext, it) } }
+                MfiChipCheck.run(MfiChipStore.location(appContext)).also { r ->
+                    r.chip?.let {
+                        MfiChipStore.save(appContext, it)
+                        // After a restored backup the CarPlay switches are on already and only the chip was missing.
+                        // In here, as the rest is not reached when this screen is closed during the check.
+                        AapService.instance?.listenForIPhoneUnlessTaken()
+                    }
+                }
             }
-            // After a restored backup the CarPlay switches are on already and only the chip was missing.
-            AapService.instance?.listenForIPhone()
             if (!isAdded) return@launch
             checkCarPlayNative()
             MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)

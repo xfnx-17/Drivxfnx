@@ -296,6 +296,14 @@ class AapService : Service() {
         serviceScope.launch(Dispatchers.IO) { carPlayWirelessManager?.start() }
     }
 
+    /**
+     * Drivxfnx: the same after a restored backup or the signer test, but not beside another phone: the start may take over the
+     * Wi-Fi Direct network of Android Auto. The wait then begins with the next start of the app or a tap on the phone bar.
+     */
+    fun listenForIPhoneUnlessTaken() {
+        if (!screenTaken()) listenForIPhone()
+    }
+
     /** Drivxfnx: what the service follows of a CarPlay session, over cable and Wi-Fi alike. */
     private fun watchCarPlay(
         songs: kotlinx.coroutines.flow.StateFlow<com.andrerinas.openheadunit.connection.carplaynative.iap2.CarPlaySong?>,

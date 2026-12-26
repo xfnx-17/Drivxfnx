@@ -1,9 +1,11 @@
 package com.andrerinas.openheadunit.aap
 
+import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Looper
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.connection.CommManager
 import com.andrerinas.openheadunit.connection.carplaynative.CarPlayLive
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.Mockito.after
 import org.mockito.Mockito.doAnswer
@@ -46,6 +49,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Parts written for Android Auto must not take a running CarPlay for "nothing is connected". */
 @RunWith(RobolectricTestRunner::class)
@@ -213,6 +219,15 @@ class CarPlayIsASessionTest {
         verify(wireless, never()).start()
     }
 
+    /** Runs what is posted to the main thread until [done], for five seconds at most. */
+    private fun awaitOnMain(done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 5_000
+        while (!done() && System.currentTimeMillis() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+    }
+
     /** Restores a backup while the service runs, as on the first screen of a new installation. */
     private fun restoreBackup(change: () -> Unit) {
         val settings = App.provide(app).settings
@@ -233,6 +248,52 @@ class CarPlayIsASessionTest {
         restoreBackup { wirelessCarPlay(on = false) }
         verify(wireless, timeout(5_000)).close()
         verify(wireless, never()).start()
+    }
+
+    @Test fun `CarPlay is stopped off the main thread, and before Android Auto takes the network again`() {
+        // The last goodbye to the iPhone needs the network, and closing may remove the Wi-Fi Direct group both share.
+        val order = CopyOnWriteArrayList<String>()
+        doAnswer { order.add("CarPlay closed, on main=${Looper.myLooper() == Looper.getMainLooper()}") }.`when`(wireless).close()
+        doAnswer { order.add("Android Auto") }.`when`(launcher).setActiveFromSettings(anyBoolean(), anyBoolean(), anyBoolean())
+        App.provide(app).settings.connectionModes = setOf(Settings.ConnectionMode.WIFI)
+        search(WifiLauncherMode.AUTO, running = true)
+        restoreBackup {
+            wirelessCarPlay(on = false)
+            App.provide(app).settings.externalBtZbtTransport = !App.provide(app).settings.externalBtZbtTransport
+        }
+        awaitOnMain { order.size == 2 }
+        assertEquals(listOf("CarPlay closed, on main=false", "Android Auto"), order.toList())
+    }
+
+    @Test fun `a service that ended while CarPlay was being stopped is not started again`() {
+        val closed = CountDownLatch(1)
+        doAnswer { instance.set(null, null); closed.countDown() }.`when`(wireless).close()
+        App.provide(app).settings.connectionModes = setOf(Settings.ConnectionMode.WIFI)
+        restoreBackup {
+            wirelessCarPlay(on = false)
+            App.provide(app).settings.externalBtZbtTransport = !App.provide(app).settings.externalBtZbtTransport
+        }
+        assertTrue(closed.await(5, TimeUnit.SECONDS))
+        val end = System.currentTimeMillis() + 500
+        awaitOnMain { System.currentTimeMillis() > end }
+        assertNull(shadowOf(app as Application).nextStartedService)
+    }
+
+    @Test fun `a restored backup starts no wait for an iPhone beside Android Auto`() {
+        @Suppress("UNCHECKED_CAST")
+        val state = CommManager::class.java.getDeclaredField("_connectionState").apply { isAccessible = true }
+            .get(App.provide(app).commManager) as MutableStateFlow<CommManager.ConnectionState>
+        for (busy in listOf(CommManager.ConnectionState.Connecting, CommManager.ConnectionState.TransportStarted)) {
+            state.value = busy
+            restoreBackup {
+                wirelessCarPlay(on = true)
+                App.provide(app).settings.projectionPlatform = Settings.ProjectionPlatform.BOTH
+            }
+        }
+        verify(wireless, after(500).never()).start()
+        state.value = CommManager.ConnectionState.Disconnected()
+        restoreBackup { }
+        verify(wireless, timeout(5_000)).start()
     }
 
     @Test fun `a failed Android Auto try does not end the watch that pauses the iPhone`() {
