@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.main.dash
 
+import com.andrerinas.openheadunit.utils.RustCore
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
@@ -66,9 +67,15 @@ object BackdropPixels {
     fun finish(p: Planes, night: Boolean, outW: Int, outH: Int): IntArray {
         saturate(p)
         darken(p, night)
+        // The scaling leaves faint creases where the small pixels met: a blur this wide takes them away.
+        val radius = max(1, max(outW, outH) / GRID / 2)
+        return RustCore.enlarge(p.c, p.w, p.h, outW, outH, radius) ?: enlarge(p, outW, outH, radius)
+    }
+
+    /** What picture.rs does too, with the same result (RustParityTest): change both. */
+    internal fun enlarge(p: Planes, outW: Int, outH: Int, radius: Int): IntArray {
         val big = scale(p, outW, outH)
-        // The scaling leaves faint creases where the small pixels met.
-        blur(big, max(1, max(outW, outH) / GRID / 2), 2)
+        blur(big, radius, 2)
         return dither(big)
     }
 

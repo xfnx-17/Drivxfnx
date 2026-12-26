@@ -50,6 +50,18 @@ jobs:
           echo "sdkmanager failed after 3 attempts" >&2
           exit 1
 
+      # The version and the Android targets are pinned in app/src/main/rust/rust-toolchain.toml.
+      - name: Install pinned Rust
+        working-directory: app/src/main/rust
+        run: |
+          for attempt in 1 2 3; do
+            rustup toolchain install && exit 0
+            echo "rustup attempt $attempt failed; retrying in 15s..." >&2
+            sleep 15
+          done
+          echo "rustup failed after 3 attempts" >&2
+          exit 1
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
@@ -102,6 +114,22 @@ jobs:
 
       - name: Run unit tests
         run: ./gradlew :app:testGithubDebugUnitTest --stacktrace
+
+      # The version and the Android targets are pinned in app/src/main/rust/rust-toolchain.toml.
+      - name: Install pinned Rust
+        working-directory: app/src/main/rust
+        run: |
+          for attempt in 1 2 3; do
+            rustup toolchain install && exit 0
+            echo "rustup attempt $attempt failed; retrying in 15s..." >&2
+            sleep 15
+          done
+          echo "rustup failed after 3 attempts" >&2
+          exit 1
+
+      # On its own: the unit tests above do every sum in Kotlin.
+      - name: Compare Rust with Kotlin
+        run: ./gradlew :app:testGithubDebugUnitTest -PrustParity --tests '*RustParityTest' --stacktrace
 
       # Gradle populates the Kotlin compiler/runtime cache used by this host harness.
       # Explicit bash preserves a Python failure through tee, so this check fails too.

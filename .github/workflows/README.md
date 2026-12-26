@@ -67,7 +67,10 @@ these status checks:
 - **Toolchain:** Temurin JDK 21, plus the pinned NDK `29.0.14206865` and
   CMake `3.22.1` installed via `sdkmanager`. The
   `sdkmanager` install is retried up to three times because its downloads
-  occasionally arrive corrupt on GitHub-hosted runners.
+  occasionally arrive corrupt on GitHub-hosted runners. Every APK also needs Rust
+  (https://rustup.rs): `app/src/main/rust/rust-toolchain.toml` pins the version, and
+  Gradle compiles the library itself. The unit tests need no Rust; `-PrustParity
+  --tests '*RustParityTest'` compares the Rust sums with the Kotlin ones.
 - **Action pinning:** all actions (GitHub first-party and third-party alike)
   are pinned to major-version tags. Maintainers who want stricter supply-chain
   hygiene can repin them to full commit SHAs and drop the `ref-pin` policy in

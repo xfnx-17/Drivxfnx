@@ -40,6 +40,18 @@ jobs:
           echo "sdkmanager failed after 3 attempts" >&2
           exit 1
 
+      # The version and the Android targets are pinned in app/src/main/rust/rust-toolchain.toml.
+      - name: Install pinned Rust
+        working-directory: app/src/main/rust
+        run: |
+          for attempt in 1 2 3; do
+            rustup toolchain install && exit 0
+            echo "rustup attempt $attempt failed; retrying in 15s..." >&2
+            sleep 15
+          done
+          echo "rustup failed after 3 attempts" >&2
+          exit 1
+
       # The repository has no .gitignore. Without this, Gradle's own folders count as changes and the app names its commit "-dirty".
       - name: Ignore build folders
         run: printf '%s\n' .gradle/ .kotlin/ .cxx/ build/ local.properties >> .git/info/exclude

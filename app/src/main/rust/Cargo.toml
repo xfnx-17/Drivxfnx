@@ -1,0 +1,18 @@
+# Drivxfnx: the app's heavy sums. Built for the four Android ABIs by the cargoBuild task in app/build.gradle.kts.
+[package]
+name = "drivxfnx_core"
+version = "1.0.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jni-sys = "=0.3.0"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

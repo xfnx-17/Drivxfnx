@@ -28,6 +28,7 @@ The app uses these libraries as separate files, so you can replace them with you
 - libsu 6.0.0, Copyright John Wu
 - dexmaker 2.28.3, Copyright 2016 LinkedIn Corp., with dalvik-dx, Copyright The Android Open Source Project
 - Guava ListenableFuture and Error Prone annotations, Copyright Google; JetBrains annotations, Copyright JetBrains s.r.o.
+- The Rust standard library 1.101.0, Copyright The Rust Project Contributors, and jni-sys 0.3.0, Copyright 2015 The rust-jni-sys Developers
 - Material Symbols (icons), Copyright Google: https://github.com/google/material-design-icons
 
 ## Under the BSD and MIT licences

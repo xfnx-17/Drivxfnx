@@ -353,3 +353,55 @@ tasks.withType<Test>().configureEach {
     maxParallelForks = 2
     maxHeapSize = "1536m"
 }
+
+// Drivxfnx: the Rust library (src/main/rust), always compiled from source, for the four ABIs of the APK.
+// rust-toolchain.toml pins the compiler, Cargo.lock the libraries. Without cargo the APK does not build.
+val rustDir = file("src/main/rust")
+val rustOut = layout.buildDirectory.dir("rust").get().asFile
+val rustAbis = mapOf(
+    "armeabi-v7a" to "armv7-linux-androideabi",
+    "arm64-v8a" to "aarch64-linux-android",
+    "x86" to "i686-linux-android",
+    "x86_64" to "x86_64-linux-android",
+)
+
+fun Exec.cargoBuild(vararg targets: String) {
+    val installed = File(System.getProperty("user.home"), ".cargo/bin").listFiles().orEmpty()
+        .firstOrNull { it.nameWithoutExtension == "cargo" }
+    workingDir = rustDir
+    environment("CARGO_TARGET_DIR", rustOut)
+    commandLine(listOf(installed?.path ?: "cargo", "build", "--release", "--locked") + targets.flatMap { listOf("--target", it) })
+}
+
+val rustForAndroid = tasks.register<Exec>("rustForAndroid") {
+    cargoBuild(*rustAbis.values.toTypedArray())
+    val clang = File(android.ndkDirectory, "toolchains/llvm/prebuilt").listFiles().orEmpty().flatMap { it.resolve("bin").listFiles().orEmpty().toList() }
+        .first { it.name == "clang" || it.name == "clang.exe" }
+    for (target in rustAbis.values) {
+        val name = "CARGO_TARGET_" + target.uppercase().replace('-', '_')
+        environment(name + "_LINKER", clang.path)
+        // Android 5 (API 21) is the oldest that Rust and this NDK build for. Older units keep Kotlin's sums.
+        environment(name + "_RUSTFLAGS", "-Clink-arg=--target=" + target.replace("armv7-", "armv7a-") + "21 -Clink-arg=-Wl,-z,max-page-size=16384")
+    }
+}
+
+val rustLibs = tasks.register<Sync>("rustLibs") {
+    dependsOn(rustForAndroid)
+    for ((abi, target) in rustAbis) from(rustOut.resolve("$target/release/libdrivxfnx_core.so")) { into(abi) }
+    into(layout.buildDirectory.dir("generated/rustLibs"))
+}
+
+android.sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/rustLibs"))
+tasks.configureEach { if (name.startsWith("merge") && name.endsWith("JniLibFolders")) dependsOn(rustLibs) }
+
+// -PrustParity --tests '*RustParityTest': compares Rust with Kotlin on this computer. On its own, because a second
+// Robolectric class loader cannot load the same library.
+if (providers.gradleProperty("rustParity").isPresent) {
+    val rustForThisComputer = tasks.register<Exec>("rustForThisComputer") { cargoBuild() }
+    tasks.withType<Test>().configureEach {
+        dependsOn(rustForThisComputer)
+        inputs.files(fileTree(rustDir)) // or Gradle would hand out the old result after a change in Rust only
+        systemProperty("rustParity", "1")
+        systemProperty("java.library.path", rustOut.resolve("release").path)
+    }
+}
