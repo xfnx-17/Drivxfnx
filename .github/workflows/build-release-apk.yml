@@ -1,0 +1,70 @@
+name: Build Release APK
+
+# The release APK, left unsigned: no key is stored on GitHub. It is signed by hand afterwards.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Assemble github release APK (unsigned)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      # The versions are pinned in app/build.gradle.kts. Retried as in android-ci.yml: downloads sometimes arrive corrupt.
+      - name: Install pinned NDK and CMake
+        run: |
+          for attempt in 1 2 3; do
+            sdkmanager "ndk;29.0.14206865" "cmake;3.22.1" && exit 0
+            echo "sdkmanager attempt $attempt failed; retrying in 15s..." >&2
+            sleep 15
+          done
+          echo "sdkmanager failed after 3 attempts" >&2
+          exit 1
+
+      # The repository has no .gitignore. Without this, Gradle's own folders count as changes and the app names its commit "-dirty".
+      - name: Ignore build folders
+        run: printf '%s\n' .gradle/ .kotlin/ .cxx/ build/ local.properties >> .git/info/exclude
+
+      # No cache: a release is built from nothing but the sources and the downloads of this run.
+      - name: Assemble github release APK
+        run: ./gradlew :app:assembleGithubRelease --no-daemon --no-build-cache --stacktrace
+
+      - name: Show what was built
+        run: |
+          cd app/build/outputs/apk/github/release
+          test -z "$(git status --porcelain)" || { git status --porcelain; exit 1; }
+          { echo "Commit \`$GITHUB_SHA\`"; echo '```'; sha256sum ./*.apk; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: app/build/outputs/apk/github/release/*.apk
+          archive: false
+          if-no-files-found: error
+
+      # Turns the short names in a crash report of this build back into the real ones.
+      - name: Upload mapping.txt
+        uses: actions/upload-artifact@v7
+        with:
+          name: drivxfnx-release-mapping
+          path: app/build/outputs/mapping/githubRelease/mapping.txt
+          if-no-files-found: error

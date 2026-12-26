@@ -91,3 +91,10 @@ these status checks:
   go to `j$.*` classes, so the check does not see them. The baseline
   lists the calls that exist today. To rebuild it, run the script with
   `--write-baseline`.
+
+## `build-release-apk.yml` — Build Release APK
+
+Started by hand (Actions tab, "Run workflow"). It builds the `github` release variant without a key, so the APK
+is unsigned and cannot be installed yet. The summary shows the commit and the SHA-256. The APK is signed outside
+GitHub with `apksigner`, and no key or password is stored here. `mapping.txt` is uploaded beside it: keep it, it
+is needed to read a crash report of that build.
