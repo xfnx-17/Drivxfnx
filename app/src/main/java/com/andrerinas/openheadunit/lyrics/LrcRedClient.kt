@@ -48,7 +48,7 @@ class LrcRedClient(private val fetch: (URL) -> String?) {
     companion object {
         const val SITE = "https://lrc.red"
         /** Where LRC.RED can reach the people behind the app. It is not asked while this is empty. */
-        const val CONTACT = ""
+        const val CONTACT = "afeefnaem@hacktivisthaven.tech"
         const val USER_AGENT = "${LyricsNetworks.USER_AGENT} (https://github.com/xfnx-17/Drivxfnx; $CONTACT)"
         private val ISRC = Regex("[A-Z]{2}[A-Z0-9]{3}[0-9]{7}")
     }
