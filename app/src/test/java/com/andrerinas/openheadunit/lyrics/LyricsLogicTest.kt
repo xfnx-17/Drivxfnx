@@ -25,6 +25,9 @@ class LyricsLogicTest {
 
     @Test fun keepsEmptyInstrumentalBreakLines() {
         val lines = LrcParser.parse("[00:05.00] sing\n[00:09.00]\n[00:12.000] again")
+        // LRC.RED puts a time before every word and after the last one.
+        assertEquals(listOf(LyricLine(13_940, "Tahun lalu, berjuta <3")),
+            LrcParser.parse("[00:13.94]<00:13.94>Tahun <00:14.55>lalu, <00:15.37>berjuta <00:16.25><3 <00:17.86>"))
         assertEquals(listOf("sing", "", "again"), lines.map { it.text })
         assertEquals(12_000L, lines[2].timeMs)
     }

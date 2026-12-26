@@ -25,10 +25,11 @@ data class LyricLine(val timeMs: Long, val text: String, val words: List<LyricWo
  *     [00:24.39] Tersesak beriring kabut
  *     [01:02.00][02:10.50] a line sung twice
  *
- * Metadata tags like [ar:Artist] are skipped. Lines come back sorted by time.
+ * Metadata tags like [ar:Artist] and word times like <00:24.39> are skipped. Lines come back sorted by time.
  */
 object LrcParser {
     private val TIME_TAG = Regex("""\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]""")
+    private val WORD_TAG = Regex("""<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>""")
 
     fun parse(lrc: String): List<LyricLine> {
         val out = ArrayList<LyricLine>()
@@ -49,7 +50,7 @@ object LrcParser {
                 rest = rest.substring(m.range.last + 1)
             }
             if (times.isEmpty()) continue
-            val text = rest.trim()
+            val text = rest.replace(WORD_TAG, "").trim()
             for (t in times) out += LyricLine(t, text)
         }
         out.sortBy { it.timeMs }
