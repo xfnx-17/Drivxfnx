@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.lyrics
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
 import java.io.StringReader
+import java.text.Bidi
 
 /**
  * Drivxfnx: parses TTML lyrics, where a line can carry a time for every word or syllable:
@@ -10,6 +11,7 @@ import java.io.StringReader
  *     <p begin="24.39" end="27.1"><span begin="24.39" end="25.0">Ter</span><span ...>sesak</span></p>
  *
  * Times count from the start of the song. Background vocals are left out, unless a line has nothing else.
+ * A line in two writing directions has no single place up to which it is sung, so it gets no word times.
  */
 object TtmlParser {
     private const val METADATA = "http://www.w3.org/ns/ttml#metadata"
@@ -85,7 +87,10 @@ object TtmlParser {
             if (piece.spaceAfter) text.append(' ')
         }
         val time = begin ?: words.firstOrNull()?.beginMs ?: return null
-        return if (text.isBlank()) null else LyricLine(time, text.trimEnd().toString(), words)
+        if (text.isBlank()) return null
+        val shown = text.trimEnd().toString()
+        val twoDirections = words.isNotEmpty() && Bidi(shown, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).isMixed
+        return LyricLine(time, shown, if (twoDirections) emptyList() else words)
     }
 
     /** "1:02.345", "62.345", "62.345s" and "62345ms" are all the same moment. Null when there is no time. */

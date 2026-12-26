@@ -18,6 +18,14 @@ jobs:
         with:
           persist-credentials: false
 
+      # The settings and the texts name LRC.RED, but without its contact address the app never asks it.
+      - name: Check that LRC.RED has its contact address
+        run: |
+          if grep -q 'const val CONTACT = ""' app/src/main/java/com/andrerinas/openheadunit/lyrics/LrcRedClient.kt; then
+            echo "LrcRedClient.CONTACT is empty" >&2
+            exit 1
+          fi
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:

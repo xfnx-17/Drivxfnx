@@ -168,19 +168,18 @@ object LyricsRepository {
                 var attempt = 0
                 while (isActive) {
                     val result = runLookup(lookup, track, willRetry = attempt < RETRY_DELAYS_MS.size)
-                    // A blocking request outlives cancel(), so its late answer is dropped here.
-                    if (!isActive || switchedOff()) return@launch
-                    if (result !is LyricsState.Failed) {
-                        if (lookup.complete) synchronized(lock) { cache[track] = result }
+                    synchronized(lock) {
+                        // A blocking request outlives cancel(), so its late answer is dropped here.
+                        if (!isActive || switchedOff()) return@launch
+                        if (result !is LyricsState.Failed && lookup.complete) cache[track] = result
                         publish(track, result)
-                        return@launch
                     }
-                    publish(track, result)
-                    if (!result.willRetry) return@launch
+                    if (result !is LyricsState.Failed || !result.willRetry) return@launch
                     delay(RETRY_DELAYS_MS[attempt++])
-                    synchronized(lock) { if (track != currentTrack) return@launch }
-                    if (switchedOff()) return@launch
-                    setState(LyricsState.Loading(track))
+                    synchronized(lock) {
+                        if (!isActive || track != currentTrack || switchedOff()) return@launch
+                        setState(LyricsState.Loading(track))
+                    }
                 }
             }
         }

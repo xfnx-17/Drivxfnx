@@ -18,16 +18,24 @@ class WordFill(
 ) {
     private var line: LyricLine? = null
     private var drawn = -1f
+    private var lastMs = 0L
 
     /** Call a few times a second with the line on screen, or null when it is not a lyric. */
     fun show(current: LyricLine?) {
         line = current?.takeIf { it.words.isNotEmpty() }
-        if ((line?.sungAt(positionMs()) ?: drawn) != drawn) view.invalidate()
+        if ((line?.sungAt(steadyMs()) ?: drawn) != drawn) view.invalidate()
+    }
+
+    /** The phone tells whole seconds, so the position can step back a little: the fill then waits instead of going back. */
+    private fun steadyMs(): Long {
+        val now = positionMs()
+        if (now !in lastMs - STEP_BACK_MS until lastMs) lastMs = now
+        return lastMs
     }
 
     /** Draws [layout] when the line has word times, else false. Goes on by itself while a word is sung. */
     fun draw(canvas: Canvas, layout: Layout): Boolean {
-        val sung = line?.sungAt(positionMs()) ?: return false
+        val sung = line?.sungAt(steadyMs()) ?: return false
         if (sung != drawn) view.postInvalidateDelayed(FRAME_MS)
         drawn = sung
         val paint = layout.paint
@@ -60,5 +68,8 @@ class WordFill(
         return from + (to - from) * (sung - at)
     }
 
-    private companion object { const val FRAME_MS = 40L }
+    private companion object {
+        const val FRAME_MS = 40L
+        const val STEP_BACK_MS = 1_000L
+    }
 }

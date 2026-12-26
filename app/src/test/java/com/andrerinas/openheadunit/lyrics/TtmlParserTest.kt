@@ -49,6 +49,13 @@ class TtmlParserTest {
         assertTrue(lines.all { it.words.isEmpty() })
     }
 
+    @Test fun aLineInTwoWritingDirectionsHasNoWordTimes() {
+        fun words(text: String) = TtmlParser.parse(ttml("""<p begin="1" end="4"><span begin="1" end="2">$text</span></p>""")).single().words.size
+        assertEquals(0, words("\u05E9\u05DC\u05D5\u05DD my love"))
+        assertEquals(1, words("\u05E9\u05DC\u05D5\u05DD!"))
+        assertEquals(1, words("my love, 2 of us!"))
+    }
+
     @Test fun aLineWithoutItsOwnTimeStartsWithItsFirstWord() {
         assertEquals(7_000L, TtmlParser.parse(ttml("""<p><span begin="7" end="8">Go</span></p>""")).single().timeMs)
     }

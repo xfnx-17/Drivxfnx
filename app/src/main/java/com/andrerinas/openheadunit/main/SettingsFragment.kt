@@ -758,8 +758,11 @@ class SettingsFragment : Fragment() {
         pendingShowNavigationNotifications?.let { if (it != settings.showNavigationNotifications) settings.showNavigationNotifications = it }
         pendingNavigationUpdateSharePackages?.let { if (it != settings.navigationUpdateSharePackages) settings.navigationUpdateSharePackages = it }
         pendingSyncMediaSessionAaMetadata?.let { if (it != settings.syncMediaSessionWithAaMetadata) settings.syncMediaSessionWithAaMetadata = it }
-        pendingLyricsMode?.let { if (it != settings.lyricsMode) { settings.lyricsMode = it; com.andrerinas.openheadunit.lyrics.LyricsRepository.onModeChanged() } }
-        pendingLyricsSources?.let { if (it != settings.lyricsSources) { settings.lyricsSources = it; com.andrerinas.openheadunit.lyrics.LyricsRepository.onSourcesChanged() } }
+        // Both are stored before a lookup starts: it may only ask whom the new settings allow.
+        val newLyricsMode = pendingLyricsMode?.takeIf { it != settings.lyricsMode }?.also { settings.lyricsMode = it }
+        val newLyricsSources = pendingLyricsSources?.takeIf { it != settings.lyricsSources }?.also { settings.lyricsSources = it }
+        if (newLyricsSources != null) com.andrerinas.openheadunit.lyrics.LyricsRepository.onSourcesChanged()
+        if (newLyricsMode != null) com.andrerinas.openheadunit.lyrics.LyricsRepository.onModeChanged()
         pendingHomeDashboard?.let { if (it != settings.homeDashboard) settings.homeDashboard = it }
         pendingDashboardWeather?.let {
             if (it != settings.dashboardWeather) settings.dashboardWeather = it

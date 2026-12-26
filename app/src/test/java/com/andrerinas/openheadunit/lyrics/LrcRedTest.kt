@@ -70,6 +70,29 @@ class LrcRedTest {
         assertNull(pick(hit("", "", 233.0)))
     }
 
+    @Test fun oneSharedWordIsNotTheSameArtist() {
+        val t = TrackInfo("Hold On", "The Alpha Band", null, 200)
+        assertNull(pick(hit("Hold On", "The Others", 202.0), t = t))
+        assertNull(pick(hit("Hold On", "", 202.0), t = t))
+        assertEquals("Alpha Band", pick(hit("Hold On", "Alpha Band", 202.0), t = t)?.artist)
+        assertEquals("Queen & David Bowie", pick(hit("Under Pressure", "Queen & David Bowie", 248.0),
+            t = TrackInfo("Under Pressure", "Queen", null, 248))?.artist)
+    }
+
+    @Test fun aLongerTitleIsAnotherSongUnlessTheRestIsAnAddition() {
+        fun same(phone: String, found: String) =
+            pick(hit(found, "Tulus", 211.0), t = TrackInfo(phone, "Tulus", null, 210)) != null
+        assertEquals(false, same("Love", "Love Story"))
+        assertEquals(false, same("Love Story", "Love"))
+        assertEquals(false, same("Love - Part 1", "Love - Part 2"))
+        assertEquals(false, same("Love - Remastered 2011", "Halu - Remastered 2011"))
+        assertEquals(false, same("Tulus - Monokrom", "Tulus - Gajah"))
+        assertEquals(true, same("Love - Remastered 2011", "Love"))
+        assertEquals(true, same("Love", "Love (Live)"))
+        assertEquals(true, same("Love (Live)", "Love - Live"))
+        assertEquals(true, same("Tulus - Monokrom (Official Video)", "Monokrom"))
+    }
+
     @Test fun accentsCaseAndGuestsDoNotMatter() {
         val t = TrackInfo("Déjà Vu (feat. Somebody)", "BEYONCÉ, Somebody", null, 240)
         assertEquals("Deja vu", pick(hit("Deja vu", "Beyoncé", 241.0), t = t)?.title)

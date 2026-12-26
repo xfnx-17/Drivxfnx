@@ -54,6 +54,26 @@ class WordFillTest {
         return bright(0, w * 4 / 10) to bright(w * 6 / 10, w)
     }
 
+    @Test fun aSmallStepBackDoesNotDimTheWordsAgainButASeekDoes() {
+        val text = "mmmmmmmmmm"
+        val paint = TextPaint().apply { textSize = 40f }
+        @Suppress("DEPRECATION")
+        val layout = StaticLayout(text, paint, 1_000, Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false)
+        var at = 0L
+        val fill = WordFill(View(RuntimeEnvironment.getApplication()), Color.WHITE, Color.BLUE) { at }
+        fill.show(LyricLine(0, text, listOf(LyricWord(0, 10_000, 0, 10))))
+        fun brightUntil(ms: Long): Int {
+            at = ms
+            val picture = Bitmap.createBitmap(1_000, layout.height, Bitmap.Config.ARGB_8888)
+            fill.draw(Canvas(picture), layout)
+            return (999 downTo 0).firstOrNull { x -> (0 until picture.height).any { y -> Color.red(picture.getPixel(x, y)) > 200 } } ?: -1
+        }
+        val before = brightUntil(5_900)
+        assertEquals("the phone says 5", before, brightUntil(5_000))
+        assertTrue("and it goes on", brightUntil(6_500) > before)
+        assertTrue("a seek", brightUntil(2_000) < before)
+    }
+
     @Test fun leftToRightFillsFromTheLeft() {
         assertEquals(false to false, brightHalves("mmmmmmmmmm", 0))
         assertEquals(true to false, brightHalves("mmmmmmmmmm", 5))
