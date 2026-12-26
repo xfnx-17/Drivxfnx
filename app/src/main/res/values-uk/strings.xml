@@ -532,7 +532,7 @@
      ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Ваші дані</b><br/>
-        Без облікового запису, реклами та стеження. Назви пісень надсилаються до LRCLIB для пошуку текстів. Ваше місцезнаходження, округлене приблизно до 1 км, надсилається до Open-Meteo для погоди на головному екрані. І те, і інше можна вимкнути в налаштуваннях. Політика конфіденційності та повні умови: %1$s, %2$s.
+        Без облікового запису, реклами та стеження. Назви пісень надсилаються до LRCLIB і LRC.RED для пошуку текстів. Ваше місцезнаходження, округлене приблизно до 1 км, надсилається до Open-Meteo для погоди на головному екрані. І те, і інше можна вимкнути в налаштуваннях. Політика конфіденційності та повні умови: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2083,7 +2083,13 @@
     <string name="carplay_connecting">Підключення до Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Вийти з Apple CarPlay?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Показує синхронізований текст пісні, що грає на телефоні, у невеликій смузі над Android Auto. Тексти беруться з LRCLIB (lrclib.net), тому пристрою потрібен інтернет. «Два рядки» також показує наступний рядок, приглушено.</string>
+    <string name="lyrics_mode_help">Показує синхронізований текст пісні, що грає на телефоні, у невеликій смузі над Android Auto. Тексти беруться з LRCLIB (lrclib.net) і LRC.RED (lrc.red), тому пристрою потрібен інтернет. «Два рядки» також показує наступний рядок, приглушено.</string>
+    <string name="lyrics_sources">Джерела</string>
+    <string name="lyrics_sources_lrclib_first">Спочатку LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Спочатку LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Лише LRCLIB</string>
+    <string name="lyrics_sources_help">У кого текст запитується спочатку. Друге джерело запитується, лише якщо в першого немає синхронізованого тексту. LRC.RED часто знає час кожного слова, тож рядок заповнюється під час співу. З варіантом «Лише LRCLIB» до LRC.RED нічого не надсилається.</string>
+    <string name="lyrics_credit_lrcred">Текст: lrc.red</string>
     <string name="lyrics_position_help">Де розташована смуга з текстом. «Картка медіа» розміщує її в порожній верхній частині музичної картки ліворуч на розділеному екрані. Позиції масштабуються під розмір екрана.</string>
     <string name="lyrics_offset_help">Зсуньте кожен рядок пізніше (+) або раніше (−), якщо текст з’являється до або після співу. Крок 0,1 секунди.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

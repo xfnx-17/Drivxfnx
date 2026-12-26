@@ -325,13 +325,13 @@ class SettingsFilterPolicyTest {
 
     @Test
     fun `CarPlay only keeps the lyrics switch, which also decides whether its songs are looked up`() {
-        val rows = listOf("lyricsMode", "lyricsPosition", "lyricsOffset", "lyricsStatus")
+        val rows = listOf("lyricsMode", "lyricsSources", "lyricsPosition", "lyricsOffset", "lyricsStatus")
             .map { SettingItem.SettingEntry(stableId = it, nameResId = LANGUAGE, value = "", onClick = {}) }
         val shown = SettingsFilterPolicy.filter(
             items = listOf(SettingItem.SubHeader("lyricsHeader", DEBUG)) + rows, query = "", advanced = true,
             showsUsb = true, showsWifi = true, basicIds = emptySet(), text = ::text, showsAndroidAuto = false,
         ).map { it.stableId }
-        assertEquals(listOf("lyricsHeader", "lyricsMode", "lyricsOffset", "lyricsStatus"), shown)
+        assertEquals(listOf("lyricsHeader", "lyricsMode", "lyricsSources", "lyricsOffset", "lyricsStatus"), shown)
     }
 
     @Test

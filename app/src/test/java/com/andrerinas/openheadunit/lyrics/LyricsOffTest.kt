@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.utils.SettingsBackupManager
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -58,6 +59,20 @@ class LyricsOffTest {
         val context = playWithLyricsOff()
         SettingsBackupManager.resetFromContext(context, applyTheme = false)
         assertNotEquals(LyricsState.Idle, LyricsRepository.state.value)
+    }
+
+    /** "LRCLIB only" has to count at once, also for a song whose lyrics are on screen. */
+    @Test fun anImportThatChangesTheSourcesLooksUpTheCurrentSongAgain() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        LyricsRepository.init(context)
+        LyricsRepository.onTrack("Song", "Artist", null, 200)
+        val found = LyricsState.Found(TrackInfo("Song", "Artist", null, 200), listOf(LyricLine(0, "la")), null, LyricsSource.LRC_RED, "IDA012300001")
+        @Suppress("UNCHECKED_CAST")
+        (LyricsRepository::class.java.getDeclaredField("_state").apply { isAccessible = true }.get(LyricsRepository) as MutableStateFlow<LyricsState>).value = found
+        val json = SettingsBackupManager.exportToJson(mapOf(Settings.KEY_LYRICS_SOURCES to Settings.LYRICS_SOURCES_LRCLIB_ONLY), "test", 1)
+        SettingsBackupManager.importFromJson(context, json, applyTheme = false)
+        assertEquals(Settings.LYRICS_SOURCES_LRCLIB_ONLY, Settings(context).lyricsSources)
+        assertNotEquals(found, LyricsRepository.state.value)
     }
 
     /** The privacy policy says Off sends nothing: a lookup would leave Idle for Loading at once. */

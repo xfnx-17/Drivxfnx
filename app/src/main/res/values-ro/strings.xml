@@ -531,7 +531,7 @@
      ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Datele tale</b><br/>
-        Fără cont, fără reclame, fără urmărire. Titlurile melodiilor sunt trimise la LRCLIB pentru a găsi versurile. Locația ta, rotunjită la aproximativ 1 km, este trimisă la Open-Meteo pentru vremea de pe ecranul principal. Ambele pot fi dezactivate în setări. Politica de confidențialitate și termenii compleți: %1$s, %2$s.
+        Fără cont, fără reclame, fără urmărire. Titlurile melodiilor sunt trimise la LRCLIB și LRC.RED pentru a găsi versurile. Locația ta, rotunjită la aproximativ 1 km, este trimisă la Open-Meteo pentru vremea de pe ecranul principal. Ambele pot fi dezactivate în setări. Politica de confidențialitate și termenii compleți: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2051,7 +2051,13 @@
     <string name="carplay_connecting">Se conectează la Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Ieși din Apple CarPlay?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Afișează versurile sincronizate ale melodiei redate pe telefon într-o bandă mică deasupra Android Auto. Versurile vin de la LRCLIB (lrclib.net), deci această unitate are nevoie de internet. Două rânduri arată și rândul următor, estompat.</string>
+    <string name="lyrics_mode_help">Afișează versurile sincronizate ale melodiei redate pe telefon într-o bandă mică deasupra Android Auto. Versurile vin de la LRCLIB (lrclib.net) și LRC.RED (lrc.red), deci această unitate are nevoie de internet. Două rânduri arată și rândul următor, estompat.</string>
+    <string name="lyrics_sources">Surse</string>
+    <string name="lyrics_sources_lrclib_first">Întâi LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Întâi LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Doar LRCLIB</string>
+    <string name="lyrics_sources_help">Cui i se cer versurile mai întâi. Cealaltă sursă este întrebată doar dacă prima nu are versuri sincronizate. LRC.RED știe adesea timpul fiecărui cuvânt, așa că rândul se umple pe măsură ce este cântat. Cu Doar LRCLIB nu se trimite nimic la LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">Versuri: lrc.red</string>
     <string name="lyrics_position_help">Unde stă banda cu versuri. Cardul media o plasează în partea de sus goală a cardului de muzică din stânga ecranului împărțit. Pozițiile se adaptează la dimensiunea ecranului.</string>
     <string name="lyrics_offset_help">Mută fiecare rând mai târziu (+) sau mai devreme (−) dacă versurile apar înainte sau după ce sunt cântate. În pași de 0,1 secunde.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

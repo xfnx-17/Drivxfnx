@@ -29,7 +29,10 @@ sealed class LyricsState {
     data class NoTitle(val artist: String) : LyricsState()
     data class Loading(val track: TrackInfo) : LyricsState()
     /** [lines] is empty when only [plainLyrics] exist (no time stamps). */
-    data class Found(val track: TrackInfo, val lines: List<LyricLine>, val plainLyrics: String?, val sourceId: Long) : LyricsState() {
+    data class Found(
+        val track: TrackInfo, val lines: List<LyricLine>, val plainLyrics: String?,
+        val source: LyricsSource, val sourceId: String,
+    ) : LyricsState() {
         val isSynced get() = lines.isNotEmpty()
     }
     data class Instrumental(val track: TrackInfo) : LyricsState()
@@ -53,15 +56,13 @@ object LyricsRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var appContext: Context? = null
-    private val client by lazy {
-        LrclibClient(appContext).apply {
-            // Bind each request to a network that really reaches the internet (normally the
-            // phone's hotspot in Headunit Server mode), never one Android hasn't validated.
-            networkProvider = {
-                appContext?.let { ctx -> LyricsNetworks.pick(ctx)?.first }
-            }
-        }
-    }
+
+    // Bind each request to a network that really reaches the internet (normally the
+    // phone's hotspot in Headunit Server mode), never one Android hasn't validated.
+    private val network = { appContext?.let { ctx -> LyricsNetworks.pick(ctx)?.first } }
+    private val lrclib by lazy { LrclibClient(LyricsHttp(appContext, network = network)::get) }
+    private val lrcRed by lazy { LrcRedClient(LyricsHttp(appContext, LrcRedClient.USER_AGENT, network)::get) }
+    private val lrcRedPause = RequestPause()
 
     private val clock = PlaybackClock()
     private val lock = Any()
@@ -129,7 +130,7 @@ object LyricsRepository {
         return true
     }
 
-    /** Lyrics set to Off in Settings: no song is sent to LRCLIB. */
+    /** Lyrics set to Off in Settings: no song is sent anywhere. */
     private fun switchedOff() = appContext?.let { Settings(it).lyricsMode == Settings.LYRICS_MODE_OFF } ?: false
 
     /** The lyrics mode was saved: stop looking up when it is off, or look up the current song when it is on again. */
@@ -137,6 +138,20 @@ object LyricsRepository {
         val track = synchronized(lock) { currentTrack } ?: return
         if (switchedOff() || _state.value == LyricsState.Idle || _state.value is LyricsState.Failed) startLookup(track)
     }
+
+    /** The Sources setting was saved: the next answer may be a different one, so nothing found before counts. */
+    fun onSourcesChanged() {
+        val track = synchronized(lock) { cache.clear(); currentTrack } ?: return
+        startLookup(track)
+    }
+
+    private fun sources() = LyricsSource.order(
+        appContext?.let { Settings(it).lyricsSources } ?: Settings.LYRICS_SOURCES_LRCLIB_FIRST,
+        lrcRed = LrcRedClient.CONTACT.isNotEmpty())
+
+    /** Asked before every request: a lookup outlives its song by the request it is waiting for. */
+    private fun mayAsk(source: LyricsSource, track: TrackInfo) =
+        synchronized(lock) { track == currentTrack } && !switchedOff() && source in sources()
 
     /** One step under the lock: a settings import calls this off the main thread, and the song may change meanwhile. */
     private fun startLookup(track: TrackInfo) {
@@ -148,14 +163,15 @@ object LyricsRepository {
                 return
             }
             setState(LyricsState.Loading(track))
+            val lookup = LyricsLookup(track, sources()) { ask(it, track) }
             lookupJob = scope.launch {
                 var attempt = 0
                 while (isActive) {
-                    val result = lookup(track, willRetry = attempt < RETRY_DELAYS_MS.size)
+                    val result = runLookup(lookup, track, willRetry = attempt < RETRY_DELAYS_MS.size)
                     // A blocking request outlives cancel(), so its late answer is dropped here.
                     if (!isActive || switchedOff()) return@launch
                     if (result !is LyricsState.Failed) {
-                        synchronized(lock) { cache[track] = result }
+                        if (lookup.complete) synchronized(lock) { cache[track] = result }
                         publish(track, result)
                         return@launch
                     }
@@ -237,24 +253,50 @@ object LyricsRepository {
     private fun songName(track: TrackInfo) =
         if (track.artist.isEmpty()) track.title else "${track.title} – ${track.artist}"
 
-    private fun lookup(track: TrackInfo, willRetry: Boolean): LyricsState = try {
-        val exact = client.get(track.title, track.artist, track.album, track.durationSec)
+    private fun ask(source: LyricsSource, track: TrackInfo): LyricsState = when {
+        !mayAsk(source, track) -> LyricsState.NotFound(track)
+        source == LyricsSource.LRCLIB -> askLrclib(track)
+        else -> askLrcRed(track)
+    }
+
+    private fun askLrclib(track: TrackInfo): LyricsState {
+        val exact = lrclib.get(track.title, track.artist, track.album, track.durationSec)
         val picked = LyricsMatchPolicy.pick(listOfNotNull(exact), track.durationSec, track.album)
-            ?: if (switchedOff()) null else LyricsMatchPolicy.pick(client.search(track.title, track.artist), track.durationSec, track.album)
-        when {
+            ?: if (!mayAsk(LyricsSource.LRCLIB, track)) null
+            else LyricsMatchPolicy.pick(lrclib.search(track.title, track.artist), track.durationSec, track.album)
+        return when {
             picked == null -> LyricsState.NotFound(track)
             picked.instrumental -> LyricsState.Instrumental(track)
             else -> LyricsState.Found(
                 track = track,
                 lines = picked.syncedLyrics?.let { LrcParser.parse(it) }.orEmpty(),
                 plainLyrics = picked.plainLyrics,
-                sourceId = picked.id,
+                source = LyricsSource.LRCLIB,
+                sourceId = picked.id.toString(),
             )
         }
+    }
+
+    private fun askLrcRed(track: TrackInfo): LyricsState {
+        if (!lrcRedPause.isOver(SystemClock.elapsedRealtime())) throw LyricsHttpException(429)
+        try {
+            val hit = LrcRedMatchPolicy.pick(lrcRed.search(track), track)
+            val lines = if (hit == null || !mayAsk(LyricsSource.LRC_RED, track)) emptyList() else lrcRed.lines(hit.isrc)
+            lrcRedPause.answered()
+            return if (hit == null || lines.isEmpty()) LyricsState.NotFound(track)
+            else LyricsState.Found(track, lines, plainLyrics = null, source = LyricsSource.LRC_RED, sourceId = hit.isrc)
+        } catch (e: LyricsHttpException) {
+            if (e.code == 429) lrcRedPause.start(SystemClock.elapsedRealtime(), e.retryAfterSec)
+            throw e
+        }
+    }
+
+    private fun runLookup(lookup: LyricsLookup, track: TrackInfo, willRetry: Boolean): LyricsState = try {
+        lookup.run()
     } catch (e: Exception) {
         val kind = LyricsFailure.classify(e, System.currentTimeMillis())
         appContext?.let { AppLog.i("$TAG: networks at failure: ${LyricsNetworks.describe(LyricsNetworks.snapshot(it))}") }
-        val detail = if (e is LrclibHttpException) e.code.toString() else e.javaClass.simpleName
+        val detail = if (e is LyricsHttpException) e.code.toString() else e.javaClass.simpleName
         AppLog.w("$TAG: lookup failed for $track: $kind (${e.javaClass.name}: ${e.message})")
         LyricsState.Failed(track, kind, detail, willRetry)
     }
@@ -269,8 +311,9 @@ object LyricsRepository {
         setState(result)
         when (result) {
             is LyricsState.Found ->
-                if (result.isSynced) AppLog.i("$TAG: found ${result.lines.size} synced lines for $track (lrclib id ${result.sourceId})")
-                else AppLog.i("$TAG: only plain lyrics for $track (lrclib id ${result.sourceId})")
+                if (result.isSynced) AppLog.i("$TAG: found ${result.lines.size} synced lines for $track (${result.source} ${result.sourceId}, " +
+                    "word times in ${result.lines.count { it.words.isNotEmpty() }})")
+                else AppLog.i("$TAG: only plain lyrics for $track (${result.source} ${result.sourceId})")
             is LyricsState.Instrumental -> AppLog.i("$TAG: $track is instrumental")
             is LyricsState.NotFound -> AppLog.i("$TAG: no lyrics found for $track")
             else -> Unit

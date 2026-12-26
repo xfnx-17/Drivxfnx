@@ -23,6 +23,7 @@ class SettingsPendingCopy {
     var navigationUpdateSharePackages: Set<String>? = null
     var syncMediaSessionAaMetadata: Boolean? = null
     var lyricsMode: Int? = null
+    var lyricsSources: Int? = null
     var homeDashboard: Boolean? = null
     var dashboardWeather: Boolean? = null
     var advancedExperimental: Boolean? = null
@@ -167,6 +168,7 @@ class SettingsPendingCopy {
         navigationUpdateSharePackages = settings.navigationUpdateSharePackages
         syncMediaSessionAaMetadata = settings.syncMediaSessionWithAaMetadata
         lyricsMode = settings.lyricsMode
+        lyricsSources = settings.lyricsSources
         homeDashboard = settings.homeDashboard
         dashboardWeather = settings.dashboardWeather
         advancedExperimental = settings.advancedExperimental
@@ -293,6 +295,7 @@ class SettingsPendingCopy {
         navigationUpdateSharePackages != settings.navigationUpdateSharePackages ||
         syncMediaSessionAaMetadata != settings.syncMediaSessionWithAaMetadata ||
         lyricsMode != settings.lyricsMode ||
+        lyricsSources != settings.lyricsSources ||
         homeDashboard != settings.homeDashboard ||
         dashboardWeather != settings.dashboardWeather ||
         advancedExperimental != settings.advancedExperimental ||

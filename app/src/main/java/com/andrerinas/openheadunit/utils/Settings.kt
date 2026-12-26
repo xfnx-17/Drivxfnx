@@ -318,6 +318,11 @@ class Settings(private val context: Context) {
         get() = prefs.getInt(KEY_LYRICS_MODE, LYRICS_MODE_CURRENT)
         set(value) { prefs.edit().putInt(KEY_LYRICS_MODE, value).apply() }
 
+    /** 0 = LRCLIB first, 1 = LRC.RED first, 2 = LRCLIB only. */
+    var lyricsSources: Int
+        get() = prefs.getInt(KEY_LYRICS_SOURCES, LYRICS_SOURCES_LRCLIB_FIRST).coerceIn(LYRICS_SOURCES_LRCLIB_FIRST, LYRICS_SOURCES_LRCLIB_ONLY)
+        set(value) { prefs.edit().putInt(KEY_LYRICS_SOURCES, value).apply() }
+
     /** 0 = over the media card, 1 = top centre, 2 = bottom centre. */
     var lyricsPosition: Int
         get() = prefs.getInt(KEY_LYRICS_POSITION, LYRICS_POSITION_MEDIA_CARD)
@@ -2507,6 +2512,7 @@ class Settings(private val context: Context) {
         /** SharedPreferences key; also used by [com.andrerinas.openheadunit.aap.AapService] for change listener. */
         const val KEY_SYNC_MEDIA_SESSION_AA_METADATA = "sync-media-session-aa-metadata"
         const val KEY_LYRICS_MODE = "drivxfnx-lyrics-mode"
+        const val KEY_LYRICS_SOURCES = "drivxfnx-lyrics-sources"
         const val KEY_HOME_DASHBOARD = "drivxfnx-home-dashboard"
         const val KEY_DASHBOARD_WEATHER = "drivxfnx-dashboard-weather"
         const val KEY_LYRICS_POSITION = "drivxfnx-lyrics-position"
@@ -2523,6 +2529,9 @@ class Settings(private val context: Context) {
         const val LYRICS_MODE_OFF = 0
         const val LYRICS_MODE_CURRENT = 1
         const val LYRICS_MODE_TWO_LINES = 2
+        const val LYRICS_SOURCES_LRCLIB_FIRST = 0
+        const val LYRICS_SOURCES_LRC_RED_FIRST = 1
+        const val LYRICS_SOURCES_LRCLIB_ONLY = 2
         const val LYRICS_POSITION_MEDIA_CARD = 0
         const val LYRICS_POSITION_TOP_CENTER = 1
         const val LYRICS_POSITION_BOTTOM_CENTER = 2

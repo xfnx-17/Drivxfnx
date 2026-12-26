@@ -556,7 +556,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. თქვენი მონაცემები</b><br/>
-        არც ანგარიში, არც რეკლამა, არც თვალთვალი. სიმღერების სათაურები იგზავნება LRCLIB-ში ტექსტების მოსაძებნად. თქვენი მდებარეობა, დაახლოებით 1 კმ-მდე დამრგვალებული, იგზავნება Open-Meteo-ში მთავარი ეკრანის ამინდისთვის. ორივეს გამორთვა შესაძლებელია პარამეტრებში. კონფიდენციალურობის პოლიტიკა და სრული პირობები: %1$s, %2$s.
+        არც ანგარიში, არც რეკლამა, არც თვალთვალი. სიმღერების სათაურები იგზავნება LRCLIB-სა და LRC.RED-ში ტექსტების მოსაძებნად. თქვენი მდებარეობა, დაახლოებით 1 კმ-მდე დამრგვალებული, იგზავნება Open-Meteo-ში მთავარი ეკრანის ამინდისთვის. ორივეს გამორთვა შესაძლებელია პარამეტრებში. კონფიდენციალურობის პოლიტიკა და სრული პირობები: %1$s, %2$s.
     ]]></string>
 
     <string name="searching">მიმდინარეობს ძებნა…</string>
@@ -2033,7 +2033,13 @@
     <string name="carplay_connecting">Apple CarPlay-თან დაკავშირება…</string>
     <string name="exit_dialog_title_carplay">გამოვიდეთ Apple CarPlay-დან?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">აჩვენებს ტელეფონზე მიმდინარე სიმღერის სინქრონიზებულ ტექსტს პატარა ზოლში Android Auto-ს ზემოთ. ტექსტები მოდის LRCLIB-დან (lrclib.net), ამიტომ ამ მოწყობილობას ინტერნეტი სჭირდება. ორი ხაზი შემდეგ ხაზსაც აჩვენებს, მკრთალად.</string>
+    <string name="lyrics_mode_help">აჩვენებს ტელეფონზე მიმდინარე სიმღერის სინქრონიზებულ ტექსტს პატარა ზოლში Android Auto-ს ზემოთ. ტექსტები მოდის LRCLIB-დან (lrclib.net) და LRC.RED-დან (lrc.red), ამიტომ ამ მოწყობილობას ინტერნეტი სჭირდება. ორი ხაზი შემდეგ ხაზსაც აჩვენებს, მკრთალად.</string>
+    <string name="lyrics_sources">წყაროები</string>
+    <string name="lyrics_sources_lrclib_first">ჯერ LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">ჯერ LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">მხოლოდ LRCLIB</string>
+    <string name="lyrics_sources_help">ვის ეკითხება აპი ტექსტს პირველად. მეორეს ეკითხება მხოლოდ მაშინ, როცა პირველს სინქრონიზებული ტექსტი არ აქვს. LRC.RED-მა ხშირად ყოველი სიტყვის დრო იცის, ამიტომ სტრიქონი სიმღერასთან ერთად ივსება. „მხოლოდ LRCLIB“-ის არჩევისას LRC.RED-ში არაფერი იგზავნება.</string>
+    <string name="lyrics_credit_lrcred">ტექსტი: lrc.red</string>
     <string name="lyrics_position_help">სად არის ტექსტის ზოლი. მედია ბარათი მას ათავსებს გაყოფილი ეკრანის მარცხენა მუსიკის ბარათის ცარიელ ზედა ნაწილში. პოზიციები ეკრანის ზომას ერგება.</string>
     <string name="lyrics_offset_help">გადაწიეთ ყოველი ხაზი გვიან (+) ან ადრე (−), თუ ტექსტი სიმღერამდე ან მის შემდეგ ჩნდება. 0,1 წამის ბიჯით.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

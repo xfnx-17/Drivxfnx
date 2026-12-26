@@ -529,7 +529,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Verileriniz</b><br/>
-        Hesap yok, reklam yok, takip yok. Şarkı adları, şarkı sözlerini bulmak için LRCLIB\'e gönderilir. Yaklaşık 1 km\'ye yuvarlanmış konumunuz, ana ekrandaki hava durumu için Open-Meteo\'ya gönderilir. İkisi de ayarlardan kapatılabilir. Gizlilik politikası ve tam koşullar: %1$s, %2$s.
+        Hesap yok, reklam yok, takip yok. Şarkı adları, şarkı sözlerini bulmak için LRCLIB ve LRC.RED\'e gönderilir. Yaklaşık 1 km\'ye yuvarlanmış konumunuz, ana ekrandaki hava durumu için Open-Meteo\'ya gönderilir. İkisi de ayarlardan kapatılabilir. Gizlilik politikası ve tam koşullar: %1$s, %2$s.
     ]]></string>
 
     <string name="searching">Aranıyor…</string>
@@ -2048,7 +2048,13 @@
     <string name="carplay_connecting">Apple CarPlay\'e bağlanılıyor…</string>
     <string name="exit_dialog_title_carplay">Apple CarPlay\'den çıkılsın mı?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Telefonda çalan şarkının senkronize sözlerini Android Auto üzerinde küçük bir şeritte gösterir. Sözler LRCLIB (lrclib.net) kaynağından gelir, bu yüzden bu ünitenin internete ihtiyacı vardır. İki satır, sonraki satırı da soluk gösterir.</string>
+    <string name="lyrics_mode_help">Telefonda çalan şarkının senkronize sözlerini Android Auto üzerinde küçük bir şeritte gösterir. Sözler LRCLIB (lrclib.net) ve LRC.RED (lrc.red) kaynaklarından gelir, bu yüzden bu ünitenin internete ihtiyacı vardır. İki satır, sonraki satırı da soluk gösterir.</string>
+    <string name="lyrics_sources">Kaynaklar</string>
+    <string name="lyrics_sources_lrclib_first">Önce LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Önce LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Yalnızca LRCLIB</string>
+    <string name="lyrics_sources_help">Şarkı sözleri önce kime sorulsun. Diğerine yalnızca ilkinde senkronize söz yoksa sorulur. LRC.RED çoğu zaman her kelimenin zamanını bilir, böylece satır söylendikçe dolar. Yalnızca LRCLIB seçilirse LRC.RED\'e hiçbir şey gönderilmez.</string>
+    <string name="lyrics_credit_lrcred">Sözler: lrc.red</string>
     <string name="lyrics_position_help">Söz şeridinin konumu. Medya kartı, onu bölünmüş ekranın solundaki müzik kartının boş üst kısmına yerleştirir. Konumlar ekran boyutuna göre ölçeklenir.</string>
     <string name="lyrics_offset_help">Sözler söylenmeden önce veya sonra görünüyorsa her satırı daha geç (+) veya daha erken (−) kaydırın. 0,1 saniyelik adımlarla.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

@@ -994,7 +994,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. आपका डेटा</b><br/>
-        कोई खाता नहीं, कोई विज्ञापन नहीं, कोई ट्रैकिंग नहीं। गाने के बोल खोजने के लिए गानों के नाम LRCLIB को भेजे जाते हैं। होम स्क्रीन पर मौसम के लिए आपका स्थान, लगभग 1 किमी तक पूर्णांकित करके, Open-Meteo को भेजा जाता है। दोनों को सेटिंग्स में बंद किया जा सकता है। गोपनीयता नीति और पूरी शर्तें: %1$s, %2$s।
+        कोई खाता नहीं, कोई विज्ञापन नहीं, कोई ट्रैकिंग नहीं। गाने के बोल खोजने के लिए गानों के नाम LRCLIB और LRC.RED को भेजे जाते हैं। होम स्क्रीन पर मौसम के लिए आपका स्थान, लगभग 1 किमी तक पूर्णांकित करके, Open-Meteo को भेजा जाता है। दोनों को सेटिंग्स में बंद किया जा सकता है। गोपनीयता नीति और पूरी शर्तें: %1$s, %2$s।
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2099,7 +2099,13 @@
     <string name="carplay_connecting">Apple CarPlay से कनेक्ट हो रहा है…</string>
     <string name="exit_dialog_title_carplay">Apple CarPlay से बाहर निकलें?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">फ़ोन पर चल रहे गाने के सिंक किए गए बोल Android Auto के ऊपर एक छोटी पट्टी में दिखाता है। बोल LRCLIB (lrclib.net) से आते हैं, इसलिए इस यूनिट को इंटरनेट चाहिए। दो पंक्तियाँ अगली पंक्ति भी हल्के रंग में दिखाता है।</string>
+    <string name="lyrics_mode_help">फ़ोन पर चल रहे गाने के सिंक किए गए बोल Android Auto के ऊपर एक छोटी पट्टी में दिखाता है। बोल LRCLIB (lrclib.net) और LRC.RED (lrc.red) से आते हैं, इसलिए इस यूनिट को इंटरनेट चाहिए। दो पंक्तियाँ अगली पंक्ति भी हल्के रंग में दिखाता है।</string>
+    <string name="lyrics_sources">स्रोत</string>
+    <string name="lyrics_sources_lrclib_first">पहले LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">पहले LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">केवल LRCLIB</string>
+    <string name="lyrics_sources_help">बोल के लिए पहले किससे पूछा जाए। दूसरे से तभी पूछा जाता है जब पहले के पास सिंक किए गए बोल न हों। LRC.RED को अक्सर हर शब्द का समय पता होता है, इसलिए गाने के साथ-साथ पंक्ति भरती जाती है। केवल LRCLIB चुनने पर LRC.RED को कुछ नहीं भेजा जाता।</string>
+    <string name="lyrics_credit_lrcred">बोल: lrc.red</string>
     <string name="lyrics_position_help">बोल की पट्टी कहाँ दिखे। मीडिया कार्ड इसे स्प्लिट स्क्रीन में बाईं ओर के संगीत कार्ड के खाली ऊपरी भाग में रखता है। स्थिति स्क्रीन के आकार के अनुसार बदलती है।</string>
     <string name="lyrics_offset_help">अगर बोल गाए जाने से पहले या बाद में दिखें, तो हर पंक्ति को बाद में (+) या पहले (−) करें। 0.1 सेकंड के चरणों में।</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

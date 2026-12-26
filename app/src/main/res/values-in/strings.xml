@@ -995,7 +995,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Data Anda</b><br/>
-        Tanpa akun, tanpa iklan, tanpa pelacakan. Judul lagu dikirim ke LRCLIB untuk mencari lirik. Lokasi Anda, dibulatkan sekitar 1 km, dikirim ke Open-Meteo untuk cuaca di layar utama. Keduanya dapat dimatikan di pengaturan. Kebijakan privasi dan ketentuan lengkap: %1$s, %2$s.
+        Tanpa akun, tanpa iklan, tanpa pelacakan. Judul lagu dikirim ke LRCLIB dan LRC.RED untuk mencari lirik. Lokasi Anda, dibulatkan sekitar 1 km, dikirim ke Open-Meteo untuk cuaca di layar utama. Keduanya dapat dimatikan di pengaturan. Kebijakan privasi dan ketentuan lengkap: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2100,7 +2100,13 @@
     <string name="carplay_connecting">Menghubungkan ke Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Keluar dari Apple CarPlay?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Menampilkan lirik tersinkron untuk lagu yang diputar di ponsel dalam strip kecil di atas Android Auto. Lirik berasal dari LRCLIB (lrclib.net), jadi unit ini memerlukan internet. Dua baris juga menampilkan baris berikutnya dengan redup.</string>
+    <string name="lyrics_mode_help">Menampilkan lirik tersinkron untuk lagu yang diputar di ponsel dalam strip kecil di atas Android Auto. Lirik berasal dari LRCLIB (lrclib.net) dan LRC.RED (lrc.red), jadi unit ini memerlukan internet. Dua baris juga menampilkan baris berikutnya dengan redup.</string>
+    <string name="lyrics_sources">Sumber</string>
+    <string name="lyrics_sources_lrclib_first">LRCLIB dulu</string>
+    <string name="lyrics_sources_lrcred_first">LRC.RED dulu</string>
+    <string name="lyrics_sources_lrclib_only">Hanya LRCLIB</string>
+    <string name="lyrics_sources_help">Siapa yang ditanya lebih dulu untuk lirik. Yang lain hanya ditanya bila yang pertama tidak punya lirik tersinkron. LRC.RED sering tahu waktu setiap kata, sehingga baris terisi saat dinyanyikan. Dengan Hanya LRCLIB, tidak ada yang dikirim ke LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">Lirik: lrc.red</string>
     <string name="lyrics_position_help">Letak strip lirik. Kartu media menempatkannya di bagian atas kartu musik yang kosong di sisi kiri layar terbagi. Posisi menyesuaikan ukuran layar.</string>
     <string name="lyrics_offset_help">Geser setiap baris lebih lambat (+) atau lebih cepat (−) jika lirik muncul sebelum atau sesudah dinyanyikan. Langkah 0,1 detik.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

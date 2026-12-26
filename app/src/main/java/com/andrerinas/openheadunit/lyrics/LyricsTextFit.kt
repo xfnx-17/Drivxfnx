@@ -65,5 +65,16 @@ class LyricsTextFit(
             if (best <= 0) return t.substring(0, mid) to t.substring(mid)
             return t.substring(0, best).trim() to t.substring(best + 1).trim()
         }
+
+        /** The half of [line] that is sung at [posMs]. Without word times they change halfway to the next line, at [endMs]. */
+        fun sungHalf(line: LyricLine, endMs: Long, posMs: Long): LyricLine {
+            val (first, second) = splitHalves(line.text)
+            val cut = line.text.length - second.length
+            val turnMs = line.words.firstOrNull { it.from >= cut }?.beginMs ?: (line.timeMs + (endMs - line.timeMs) / 2)
+            return if (posMs < turnMs) LyricLine(line.timeMs, first,
+                line.words.filter { it.from < first.length }.map { it.copy(to = minOf(it.to, first.length)) })
+            else LyricLine(turnMs, second,
+                line.words.filter { it.to > cut }.map { it.copy(from = maxOf(it.from - cut, 0), to = it.to - cut) })
+        }
     }
 }

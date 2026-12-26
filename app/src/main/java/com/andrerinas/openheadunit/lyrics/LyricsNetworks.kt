@@ -75,13 +75,23 @@ object LyricsNetworks {
         else -> Transport.OTHER
     }
 
-    /** LRCLIB, Open-Meteo and OpenStreetMap ask every app to name itself. No unit or person is named. */
+    /** LRCLIB, Open-Meteo and OpenStreetMap ask every app to name itself. No unit or person is named. LRC.RED asks for more: [LrcRedClient.USER_AGENT]. */
     const val USER_AGENT = "Drivxfnx/${BuildConfig.VERSION_NAME}"
 
     /** Opens [url] over [network] when given, else over the system default. */
     fun open(url: java.net.URL, network: Network?): java.net.HttpURLConnection =
         ((if (network != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network.openConnection(url)
         else url.openConnection()) as java.net.HttpURLConnection).apply { setRequestProperty("User-Agent", USER_AGENT) }
+
+    /** The link back that LRC.RED asks for wherever its lyrics are shown. */
+    fun openLrcRed(context: Context) {
+        try {
+            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(LrcRedClient.SITE))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            AppLog.w("$TAG: no browser for ${LrcRedClient.SITE}: ${e.message}")
+        }
+    }
 
     /** Opens this unit's Wi-Fi settings, to join the phone's hotspot. False if the unit has no such screen. */
     fun openWifiSettings(context: Context): Boolean =

@@ -534,7 +534,7 @@ Drivxfnx предоставляется «как есть» без каких-л
 Этот проект является независимой инициативой с открытым исходным кодом и никак не связан с Google LLC, Apple Inc. или брендами Android Auto и CarPlay, не одобрен ими и не поддерживается ими.]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Ваши данные</b><br/>
-Без учётной записи, рекламы и слежки. Названия песен отправляются в LRCLIB для поиска текстов. Ваше местоположение, округлённое примерно до 1 км, отправляется в Open-Meteo для погоды на главном экране. И то и другое можно отключить в настройках. Политика конфиденциальности и полные условия: %1$s, %2$s.
+Без учётной записи, рекламы и слежки. Названия песен отправляются в LRCLIB и LRC.RED для поиска текстов. Ваше местоположение, округлённое примерно до 1 км, отправляется в Open-Meteo для погоды на главном экране. И то и другое можно отключить в настройках. Политика конфиденциальности и полные условия: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2093,7 +2093,13 @@ Drivxfnx предоставляется «как есть» без каких-л
     <string name="carplay_connecting">Подключение к Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Выйти из Apple CarPlay?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Показывает синхронизированный текст песни, играющей на телефоне, в небольшой полосе поверх Android Auto. Тексты берутся из LRCLIB (lrclib.net), поэтому устройству нужен интернет. «Две строки» также показывает следующую строку, приглушённо.</string>
+    <string name="lyrics_mode_help">Показывает синхронизированный текст песни, играющей на телефоне, в небольшой полосе поверх Android Auto. Тексты берутся из LRCLIB (lrclib.net) и LRC.RED (lrc.red), поэтому устройству нужен интернет. «Две строки» также показывает следующую строку, приглушённо.</string>
+    <string name="lyrics_sources">Источники</string>
+    <string name="lyrics_sources_lrclib_first">Сначала LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Сначала LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Только LRCLIB</string>
+    <string name="lyrics_sources_help">У кого текст запрашивается сначала. Второй источник запрашивается, только если у первого нет синхронизированного текста. LRC.RED часто знает время каждого слова, поэтому строка заполняется по мере пения. С вариантом «Только LRCLIB» в LRC.RED ничего не отправляется.</string>
+    <string name="lyrics_credit_lrcred">Текст: lrc.red</string>
     <string name="lyrics_position_help">Где находится полоса с текстом. «Карточка медиа» помещает её в пустую верхнюю часть музыкальной карточки слева на разделённом экране. Позиции масштабируются под размер экрана.</string>
     <string name="lyrics_offset_help">Сдвиньте каждую строку позже (+) или раньше (−), если текст появляется до или после пения. Шаг 0,1 секунды.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

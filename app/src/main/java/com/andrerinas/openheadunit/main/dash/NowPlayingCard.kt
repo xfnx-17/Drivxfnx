@@ -25,6 +25,9 @@ import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.lyrics.LrcParser
 import com.andrerinas.openheadunit.lyrics.LyricsRepository
+import com.andrerinas.openheadunit.lyrics.LyricLine
+import com.andrerinas.openheadunit.lyrics.LyricsNetworks
+import com.andrerinas.openheadunit.lyrics.LyricsSource
 import com.andrerinas.openheadunit.lyrics.LyricsState
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.Settings
@@ -72,9 +75,13 @@ class NowPlayingCard(
     private val nextBtn = FrameLayout(context)
     private val playIcon = ImageView(context)
     private val source = TextView(context)
+    /** Names LRC.RED while its lyrics are shown. Beside [source] and never cut: showing it is their condition. */
+    private val credit = TextView(context)
+    private val sourceRow = LinearLayout(context)
     private val lyricNow = CurrentLyric(context,
         TextView(context).also { DashStyle.text(it, DashTokens.Type.lyric, m.lyric, p.label) },
-        maxSp = m.lyric + 4, minSp = 18, maxLines = 3, bright = p.label, dim = p.label3)
+        maxSp = m.lyric + 4, minSp = 18, maxLines = 3, bright = p.label, dim = p.label3,
+        positionMs = { lyricsMs(LyricsRepository.positionMs()) })
     private val lyricNext = TextView(context)
     private val controls = LinearLayout(context)
     private val middle = FrameLayout(context)
@@ -123,7 +130,7 @@ class NowPlayingCard(
     private fun arrange(stacked: Boolean) {
         if (this.stacked == stacked) return
         this.stacked = stacked
-        listOf(artBox, title, artist, controls, source, middle, scrub, times).forEach { detach(it) }
+        listOf(artBox, title, artist, controls, sourceRow, middle, scrub, times).forEach { detach(it) }
         content.removeAllViews()
         val mp = LinearLayout.LayoutParams.MATCH_PARENT
         val wc = LinearLayout.LayoutParams.WRAP_CONTENT
@@ -137,7 +144,7 @@ class NowPlayingCard(
             left.addView(artist, LinearLayout.LayoutParams(mp, wc).apply { topMargin = dp(2) })
             left.addView(controls, LinearLayout.LayoutParams(wc, wc).apply { topMargin = dp(if (m === DashTokens.Regular) 24 else 16) })
             val right = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            right.addView(source)
+            right.addView(sourceRow)
             right.addView(middle, LinearLayout.LayoutParams(mp, 0, 1f))
             right.addView(scrub, LinearLayout.LayoutParams(mp, dp(16)).apply { topMargin = dp(if (m === DashTokens.Regular) 20 else 12) })
             right.addView(times, LinearLayout.LayoutParams(mp, wc).apply { topMargin = dp(4) })
@@ -150,7 +157,7 @@ class NowPlayingCard(
             val small = dp(if (m === DashTokens.Regular) 88 else 64)
             head.addView(artBox, LinearLayout.LayoutParams(small, small))
             val names = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            names.addView(source)
+            names.addView(sourceRow)
             names.addView(title, LinearLayout.LayoutParams(mp, wc).apply { topMargin = dp(2) })
             names.addView(artist, LinearLayout.LayoutParams(mp, wc))
             head.addView(names, LinearLayout.LayoutParams(0, wc, 1f).apply { leftMargin = dp(16) })
@@ -197,6 +204,16 @@ class NowPlayingCard(
 
         DashStyle.text(source, T.captionStrong, 15, p.glassLabel2)
         oneLine(source)
+        DashStyle.text(credit, T.captionStrong, 15, p.glassLabel2)
+        credit.setText(R.string.lyrics_credit_lrcred)
+        credit.paintFlags = credit.paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+        credit.maxLines = 1
+        credit.visibility = GONE
+        credit.setOnClickListener { LyricsNetworks.openLrcRed(context) }
+        // The knob passes it: About names LRC.RED with the same link.
+        credit.isFocusable = false
+        sourceRow.addView(source, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        sourceRow.addView(credit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(12) })
 
         lyricBox.orientation = LinearLayout.VERTICAL
         lyricBox.gravity = Gravity.CENTER_VERTICAL
@@ -282,6 +299,9 @@ class NowPlayingCard(
 
     private fun waitingText() = context.getString(if (carPlay) R.string.dash_carplay_play else R.string.dash_connect_to_play)
 
+    /** The place in the lyrics for a place in the song, moved by the Lyrics timing setting. */
+    private fun lyricsMs(songMs: Long) = songMs - settings.lyricsOffsetMs
+
     private fun renderLyrics(posMs: Long) {
         if (settings.lyricsMode == Settings.LYRICS_MODE_OFF) {
             showEmpty(null, null)
@@ -290,11 +310,10 @@ class NowPlayingCard(
         when (val st = LyricsRepository.state.value) {
             is LyricsState.Found -> if (st.isSynced) {
                 val lines = st.lines
-                val at = posMs - settings.lyricsOffsetMs
-                val idx = LrcParser.indexAt(lines, at)
-                fun text(i: Int) = lines.getOrNull(i)?.text.orEmpty()
-                lyricNow.setText(text(idx).ifBlank { "♪" })
-                setIfChanged(lyricNext, text(idx + 1))
+                val idx = LrcParser.indexAt(lines, lyricsMs(posMs))
+                lyricNow.show(lines.getOrNull(idx)?.takeIf { it.text.isNotBlank() } ?: LyricLine(0, "♪"))
+                setIfChanged(lyricNext, lines.getOrNull(idx + 1)?.text.orEmpty())
+                credit.visibility = if (st.source == LyricsSource.LRC_RED) VISIBLE else GONE
                 lyricBox.visibility = VISIBLE
                 emptyBox.visibility = GONE
             } else {
@@ -328,6 +347,7 @@ class NowPlayingCard(
 
     private fun showEmpty(head: String?, body: String?) {
         lyricBox.visibility = GONE
+        credit.visibility = GONE
         emptyBox.visibility = VISIBLE
         setIfChanged(emptyTitle, head.orEmpty())
         emptyTitle.visibility = if (head == null) GONE else VISIBLE

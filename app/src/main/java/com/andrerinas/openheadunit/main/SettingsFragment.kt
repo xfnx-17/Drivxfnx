@@ -197,7 +197,7 @@ class SettingsFragment : Fragment() {
         // Input
         "keymap",
         // Drivxfnx: what the privacy policy names as the way to stop sending data
-        "lyricsMode", "dashboardWeather",
+        "lyricsMode", "lyricsSources", "dashboardWeather",
         // Audio
         "enableAudioSink", "audioStreamSettings", "audioMatchingMode", "audioMatchingModeHint", "useAAudioOutput", "micSettings", "audioVolumeOffsets",
         // Info
@@ -213,6 +213,7 @@ class SettingsFragment : Fragment() {
     private var pendingNavigationUpdateSharePackages by pending::navigationUpdateSharePackages
     private var pendingSyncMediaSessionAaMetadata by pending::syncMediaSessionAaMetadata
     private var pendingLyricsMode by pending::lyricsMode
+    private var pendingLyricsSources by pending::lyricsSources
     private var pendingHomeDashboard by pending::homeDashboard
     private var pendingDashboardWeather by pending::dashboardWeather
     private var pendingAdvancedExperimental by pending::advancedExperimental
@@ -758,6 +759,7 @@ class SettingsFragment : Fragment() {
         pendingNavigationUpdateSharePackages?.let { if (it != settings.navigationUpdateSharePackages) settings.navigationUpdateSharePackages = it }
         pendingSyncMediaSessionAaMetadata?.let { if (it != settings.syncMediaSessionWithAaMetadata) settings.syncMediaSessionWithAaMetadata = it }
         pendingLyricsMode?.let { if (it != settings.lyricsMode) { settings.lyricsMode = it; com.andrerinas.openheadunit.lyrics.LyricsRepository.onModeChanged() } }
+        pendingLyricsSources?.let { if (it != settings.lyricsSources) { settings.lyricsSources = it; com.andrerinas.openheadunit.lyrics.LyricsRepository.onSourcesChanged() } }
         pendingHomeDashboard?.let { if (it != settings.homeDashboard) settings.homeDashboard = it }
         pendingDashboardWeather?.let {
             if (it != settings.dashboardWeather) settings.dashboardWeather = it
@@ -2370,6 +2372,18 @@ class SettingsFragment : Fragment() {
             helpResId = R.string.lyrics_mode_help,
             onOptionSelected = { index ->
                 pendingLyricsMode = index
+                checkChanges()
+                updateSettingsList()
+            }
+        ))
+        items.add(SettingItem.SegmentedButtonSettingEntry(
+            stableId = "lyricsSources",
+            nameResId = R.string.lyrics_sources,
+            options = listOf(getString(R.string.lyrics_sources_lrclib_first), getString(R.string.lyrics_sources_lrcred_first), getString(R.string.lyrics_sources_lrclib_only)),
+            selectedIndex = pendingLyricsSources ?: settings.lyricsSources,
+            helpResId = R.string.lyrics_sources_help,
+            onOptionSelected = { index ->
+                pendingLyricsSources = index
                 checkChanges()
                 updateSettingsList()
             }

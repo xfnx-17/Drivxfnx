@@ -536,7 +536,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. I tuoi dati</b><br/>
-        Nessun account, nessuna pubblicità, nessun tracciamento. I titoli dei brani vengono inviati a LRCLIB per trovare i testi. La tua posizione, arrotondata a circa 1 km, viene inviata a Open-Meteo per il meteo nella schermata iniziale. Puoi disattivare entrambi nelle impostazioni. Informativa sulla privacy e condizioni complete: %1$s, %2$s.
+        Nessun account, nessuna pubblicità, nessun tracciamento. I titoli dei brani vengono inviati a LRCLIB e LRC.RED per trovare i testi. La tua posizione, arrotondata a circa 1 km, viene inviata a Open-Meteo per il meteo nella schermata iniziale. Puoi disattivare entrambi nelle impostazioni. Informativa sulla privacy e condizioni complete: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2055,7 +2055,13 @@
     <string name="carplay_connecting">Connessione ad Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Uscire da Apple CarPlay?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Mostra il testo sincronizzato del brano in riproduzione sul telefono in una piccola striscia sopra Android Auto. I testi provengono da LRCLIB (lrclib.net), quindi questa unità ha bisogno di internet. Due righe mostra anche la riga successiva, attenuata.</string>
+    <string name="lyrics_mode_help">Mostra il testo sincronizzato del brano in riproduzione sul telefono in una piccola striscia sopra Android Auto. I testi provengono da LRCLIB (lrclib.net) e LRC.RED (lrc.red), quindi questa unità ha bisogno di internet. Due righe mostra anche la riga successiva, attenuata.</string>
+    <string name="lyrics_sources">Fonti</string>
+    <string name="lyrics_sources_lrclib_first">Prima LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Prima LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Solo LRCLIB</string>
+    <string name="lyrics_sources_help">A chi si chiede prima il testo. All\'altra fonte si chiede solo se la prima non ha un testo sincronizzato. LRC.RED conosce spesso il tempo di ogni parola, così la riga si riempie mentre viene cantata. Con Solo LRCLIB non viene inviato nulla a LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">Testo: lrc.red</string>
     <string name="lyrics_position_help">Dove si trova la striscia del testo. Scheda multimediale la mette nella parte superiore vuota della scheda musica, a sinistra dello schermo diviso. Le posizioni si adattano alle dimensioni dello schermo.</string>
     <string name="lyrics_offset_help">Sposta ogni riga più tardi (+) o prima (−) se il testo appare prima o dopo il canto. A passi di 0,1 secondi.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

@@ -505,7 +505,7 @@
      ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. بياناتك</b><br/>
-        لا حساب ولا إعلانات ولا تتبّع. تُرسَل عناوين الأغاني إلى LRCLIB للعثور على الكلمات. ويُرسَل موقعك، مقرّبًا إلى نحو 1 كم، إلى Open-Meteo لعرض الطقس على الشاشة الرئيسية. يمكن إيقاف كليهما من الإعدادات. سياسة الخصوصية والشروط الكاملة: %1$s، %2$s.
+        لا حساب ولا إعلانات ولا تتبّع. تُرسَل عناوين الأغاني إلى LRCLIB وLRC.RED للعثور على الكلمات. ويُرسَل موقعك، مقرّبًا إلى نحو 1 كم، إلى Open-Meteo لعرض الطقس على الشاشة الرئيسية. يمكن إيقاف كليهما من الإعدادات. سياسة الخصوصية والشروط الكاملة: %1$s، %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2054,7 +2054,13 @@
     <string name="carplay_connecting">جارٍ الاتصال بـ Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">إنهاء Apple CarPlay؟</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">يعرض كلمات متزامنة للأغنية التي تُشغَّل على الهاتف في شريط صغير فوق Android Auto. تأتي الكلمات من LRCLIB (lrclib.net)، لذا يحتاج هذا الجهاز إلى الإنترنت. خيار سطرين يعرض أيضًا السطر التالي بشكل باهت.</string>
+    <string name="lyrics_mode_help">يعرض كلمات متزامنة للأغنية التي تُشغَّل على الهاتف في شريط صغير فوق Android Auto. تأتي الكلمات من LRCLIB (lrclib.net) وLRC.RED (lrc.red)، لذا يحتاج هذا الجهاز إلى الإنترنت. خيار سطرين يعرض أيضًا السطر التالي بشكل باهت.</string>
+    <string name="lyrics_sources">المصادر</string>
+    <string name="lyrics_sources_lrclib_first">LRCLIB أولًا</string>
+    <string name="lyrics_sources_lrcred_first">LRC.RED أولًا</string>
+    <string name="lyrics_sources_lrclib_only">LRCLIB فقط</string>
+    <string name="lyrics_sources_help">من يُسأل أولًا عن الكلمات. لا يُسأل الآخر إلا إذا لم تكن لدى الأول كلمات متزامنة. يعرف LRC.RED غالبًا توقيت كل كلمة، فيمتلئ السطر مع الغناء. مع خيار LRCLIB فقط لا يُرسَل شيء إلى LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">الكلمات: lrc.red</string>
     <string name="lyrics_position_help">مكان شريط الكلمات. بطاقة الوسائط تضعه في الجزء العلوي الفارغ من بطاقة الموسيقى على يسار الشاشة المقسومة. تتناسب المواضع مع حجم الشاشة.</string>
     <string name="lyrics_offset_help">حرّك كل سطر لاحقًا (+) أو مبكرًا (−) إذا ظهرت الكلمات قبل غنائها أو بعده. بخطوات 0.1 ثانية.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

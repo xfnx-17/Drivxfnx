@@ -1,7 +1,23 @@
 package com.andrerinas.openheadunit.lyrics
 
-/** One time-stamped lyric line. [timeMs] is when the line starts in the song. */
-data class LyricLine(val timeMs: Long, val text: String)
+/** A word or syllable of a line: its letters [from] until [to], sung from [beginMs] to [endMs]. */
+data class LyricWord(val beginMs: Long, val endMs: Long, val from: Int, val to: Int)
+
+/** One time-stamped lyric line. [timeMs] is when the line starts in the song. [words] is empty when only that is known. */
+data class LyricLine(val timeMs: Long, val text: String, val words: List<LyricWord> = emptyList()) {
+
+    /** How many letters have been sung at [posMs]; 4.5 is halfway through the fifth. All of them without word times. */
+    fun sungAt(posMs: Long): Float {
+        var sung = 0f
+        for (w in words) {
+            if (posMs < w.beginMs) continue
+            val part = if (posMs >= w.endMs) 1f else (posMs - w.beginMs).toFloat() / (w.endMs - w.beginMs)
+            sung = maxOf(sung, w.from + (w.to - w.from) * part)
+        }
+        // A full stop after the last word has no time of its own.
+        return if (sung >= (words.lastOrNull()?.to ?: 0)) text.length.toFloat() else sung
+    }
+}
 
 /**
  * Parses LRC ("synced lyrics") text such as:

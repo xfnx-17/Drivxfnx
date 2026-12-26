@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.lyrics
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Typeface
@@ -15,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatTextView
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.AppLog
@@ -37,6 +39,7 @@ import kotlinx.coroutines.launch
  *   hidden only the button remains, in the same place.
  * - Zones are fractions of the Android Auto picture ([videoBounds]), so they scale.
  * - Text is never ellipsized: see [LyricsTextFit].
+ * - A line with word times fills up as it is sung: see [WordFill].
  * - Drag the pill or button to move it anywhere on the picture; the spot is saved
  *   ([Settings.lyricsDrag]) and kept inside the picture. Picking a position in Settings resets it.
  */
@@ -57,8 +60,14 @@ class LyricsStripView(
     private val padH = (14 * density).toInt()
     private val padV = (10 * density).toInt()
 
-    private val currentText = lyricText(Color.WHITE)
-    private val nextText = lyricText(0x99FFFFFF.toInt())
+    private val currentText = CurrentLine(context).also { lyricText(it, Color.WHITE) }
+    private val nextText = lyricText(TextView(context), DIM)
+    /** LRC.RED asks to be named wherever its lyrics are shown. No link here: a stray tap would leave Android Auto. */
+    private val credit = lyricText(TextView(context), 0xCCFFFFFF.toInt()).apply {
+        setText(R.string.lyrics_credit_lrcred)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, CREDIT_SP)
+        setPadding(0, (4 * density).toInt(), 0, 0)
+    }
 
     private val pill = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -79,6 +88,7 @@ class LyricsStripView(
         isFocusable = false
         addView(currentText)
         addView(nextText)
+        addView(credit)
         visibility = GONE
     }
 
@@ -251,7 +261,7 @@ class LyricsStripView(
     }
 
     /** What the pill should say right now (current, optional next), or null to hide it. */
-    private fun content(): Pair<String, String?>? {
+    private fun content(): Pair<LyricLine, String?>? {
         val now = SystemClock.elapsedRealtime()
         return when (val state = lastState) {
             is LyricsState.Found -> {
@@ -261,35 +271,31 @@ class LyricsStripView(
             is LyricsState.Instrumental -> message(now, R.string.lyrics_instrumental)
             // Failures say why (no internet, clock, TLS...), so the driver can act on it.
             is LyricsState.Failed, is LyricsState.NoTitle ->
-                if (now < messageUntil) LyricsRepository.statusWithNetwork(context, state) to null else null
+                if (now < messageUntil) LyricLine(0, LyricsRepository.statusWithNetwork(context, state)) to null else null
             is LyricsState.Loading, LyricsState.Idle -> null
         }
     }
 
-    private fun syncedContent(state: LyricsState.Found): Pair<String, String?> {
-        val pos = LyricsRepository.positionMs() - offsetMs
+    private fun lyricsMs() = LyricsRepository.positionMs() - offsetMs
+
+    private fun syncedContent(state: LyricsState.Found): Pair<LyricLine, String?> {
+        val pos = lyricsMs()
         val lines = state.lines
         val idx = LrcParser.indexAt(lines, pos)
-        val line = lines.getOrNull(idx)
-        val text = line?.text.orEmpty()
-        if (text.isBlank()) return NOTE to nextOf(lines, idx)
+        val line = lines.getOrNull(idx)?.takeIf { it.text.isNotBlank() } ?: return LyricLine(0, NOTE) to nextOf(lines, idx)
 
-        // Last resort for a line too long even at the minimum size: show its halves in turn,
-        // switching halfway between this line's start and the next line's start.
-        var shown = text
-        if (textWidthPx > 0 && fit.fit(text, textWidthPx, MAX_LINES, START_SP, MIN_SP) == null) {
-            val (first, second) = LyricsTextFit.splitHalves(text)
-            val end = lines.getOrNull(idx + 1)?.timeMs ?: (line!!.timeMs + 6_000)
-            shown = if (pos < line!!.timeMs + (end - line.timeMs) / 2) first else second
-        }
+        // Last resort for a line too long even at the minimum size: show its halves in turn.
+        val tooLong = textWidthPx > 0 && fit.fit(line.text, textWidthPx, MAX_LINES, START_SP, MIN_SP) == null
+        val shown = if (!tooLong) line
+            else LyricsTextFit.sungHalf(line, endMs = lines.getOrNull(idx + 1)?.timeMs ?: (line.timeMs + 6_000), posMs = pos)
         return shown to nextOf(lines, idx)
     }
 
     private fun nextOf(lines: List<LyricLine>, idx: Int): String? =
         if (mode == Settings.LYRICS_MODE_TWO_LINES) lines.drop(idx + 1).firstOrNull { it.text.isNotBlank() }?.text else null
 
-    private fun message(now: Long, res: Int): Pair<String, String?>? =
-        if (now < messageUntil) context.getString(res) to null else null
+    private fun message(now: Long, res: Int): Pair<LyricLine, String?>? =
+        if (now < messageUntil) LyricLine(0, context.getString(res)) to null else null
 
     private fun render() {
         if (mode == Settings.LYRICS_MODE_OFF) {
@@ -299,18 +305,22 @@ class LyricsStripView(
         visibility = VISIBLE
         toggle.alpha = if (visibleSetting) 1f else 0.55f
 
-        val c = if (SystemClock.elapsedRealtime() < statusUntil) {
-            LyricsRepository.statusWithNetwork(context, lastState) to null
+        val statusAsked = SystemClock.elapsedRealtime() < statusUntil
+        val c = if (statusAsked) {
+            LyricLine(0, LyricsRepository.statusWithNetwork(context, lastState)) to null
         } else if (visibleSetting) content() else null
-        showingStatus = SystemClock.elapsedRealtime() < statusUntil ||
+        showingStatus = statusAsked ||
             (c != null && (lastState is LyricsState.Failed || lastState is LyricsState.NoTitle))
-        val key = c?.let { "${it.first}\u0000${it.second}\u0000$textWidthPx" }
+        currentText.fill.show(c?.first)
+        val fromLrcRed = !statusAsked && c != null && (lastState as? LyricsState.Found)?.source == LyricsSource.LRC_RED
+        val key = c?.let { "${it.first.text}\u0000${it.second}\u0000$textWidthPx\u0000$fromLrcRed" }
         if (key == shownKey) return
         shownKey = key
         if (c == null) {
             pill.visibility = GONE
         } else {
-            applyText(currentText, c.first, MAX_LINES, START_SP, MIN_SP)
+            applyText(currentText, c.first.text, MAX_LINES, START_SP, MIN_SP)
+            credit.visibility = if (fromLrcRed) VISIBLE else GONE
             val next = c.second
             if (next.isNullOrBlank()) {
                 nextText.visibility = GONE
@@ -322,7 +332,7 @@ class LyricsStripView(
                 nextText.visibility = VISIBLE
             }
             pill.visibility = VISIBLE
-            AppLog.d("Lyrics: showing '${c.first}' at ${currentText.textSize / resources.displayMetrics.scaledDensity}sp" +
+            AppLog.d("Lyrics: showing '${c.first.text}' at ${currentText.textSize / resources.displayMetrics.scaledDensity}sp" +
                 (next?.let { " / next '$it'" } ?: ""))
         }
         requestLayout()
@@ -407,7 +417,21 @@ class LyricsStripView(
         return if (x in 0f..1f && y in 0f..1f) x to y else null
     }
 
-    private fun lyricText(color: Int) = TextView(context).apply {
+    /** The current line. The text view lays it out; [fill] draws it when it has word times. */
+    private inner class CurrentLine(context: Context) : AppCompatTextView(context) {
+        val fill = WordFill(this, Color.WHITE, DIM) { lyricsMs() }
+
+        override fun onDraw(canvas: Canvas) {
+            val text = layout ?: return super.onDraw(canvas)
+            canvas.save()
+            canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+            val filled = fill.draw(canvas, text)
+            canvas.restore()
+            if (!filled) super.onDraw(canvas)
+        }
+    }
+
+    private fun lyricText(view: TextView, color: Int) = view.apply {
         setTextColor(color)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER_HORIZONTAL
@@ -433,5 +457,8 @@ class LyricsStripView(
         const val MIN_SP = 20f
         const val NEXT_START_SP = 22f
         const val NEXT_MIN_SP = 16f
+        const val CREDIT_SP = 14f
+        /** What is not sung yet. */
+        val DIM = 0x99FFFFFF.toInt()
     }
 }

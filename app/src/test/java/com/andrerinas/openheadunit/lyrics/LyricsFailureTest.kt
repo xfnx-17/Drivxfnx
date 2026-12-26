@@ -40,7 +40,7 @@ class LyricsFailureTest {
     }
 
     @Test fun httpAndOther() {
-        assertEquals(LyricsFailure.HTTP, LyricsFailure.classify(LrclibHttpException(503), now))
+        assertEquals(LyricsFailure.HTTP, LyricsFailure.classify(LyricsHttpException(503), now))
         assertEquals(LyricsFailure.OTHER, LyricsFailure.classify(IllegalStateException("bad json"), now))
     }
 

@@ -34,7 +34,7 @@ enum class LyricsFailure {
             val chain = generateSequence(e) { it.cause?.takeIf { c -> c !== it } }.take(10).toList()
             fun has(predicate: (Throwable) -> Boolean) = chain.any(predicate)
             return when {
-                has { it is LrclibHttpException } -> HTTP
+                has { it is LyricsHttpException } -> HTTP
                 has { it is CertificateExpiredException || it is CertificateNotYetValidException } -> CLOCK
                 has { it is SSLException } -> if (nowMs < CLOCK_FLOOR_MS) CLOCK else TLS
                 has { it is UnknownHostException || it is NoRouteToHostException || it is ConnectException } -> NO_INTERNET

@@ -504,7 +504,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Az adataid</b><br/>
-        Nincs fiók, nincs reklám, nincs követés. A dalok címét az app elküldi az LRCLIB-nek, hogy megtalálja a dalszöveget. A helyzetedet kb. 1 km-re kerekítve elküldi az Open-Meteónak a kezdőképernyő időjárásához. Mindkettő kikapcsolható a beállításokban. Adatvédelmi irányelvek és a teljes feltételek: %1$s, %2$s.
+        Nincs fiók, nincs reklám, nincs követés. A dalok címét az app elküldi az LRCLIB-nek és az LRC.RED-nek, hogy megtalálja a dalszöveget. A helyzetedet kb. 1 km-re kerekítve elküldi az Open-Meteónak a kezdőképernyő időjárásához. Mindkettő kikapcsolható a beállításokban. Adatvédelmi irányelvek és a teljes feltételek: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2048,7 +2048,13 @@
     <string name="carplay_connecting">Csatlakozás az Apple CarPlay-hez…</string>
     <string name="exit_dialog_title_carplay">Kilépés az Apple CarPlay-ből?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Szinkronizált dalszöveget mutat a telefonon szóló dalhoz egy kis sávban az Android Auto felett. A szövegek az LRCLIB-ről (lrclib.net) érkeznek, ezért az egységnek internet kell. A Két sor a következő sort is mutatja, halványítva.</string>
+    <string name="lyrics_mode_help">Szinkronizált dalszöveget mutat a telefonon szóló dalhoz egy kis sávban az Android Auto felett. A szövegek az LRCLIB-ről (lrclib.net) és az LRC.RED-ről (lrc.red) érkeznek, ezért az egységnek internet kell. A Két sor a következő sort is mutatja, halványítva.</string>
+    <string name="lyrics_sources">Források</string>
+    <string name="lyrics_sources_lrclib_first">Előbb LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Előbb LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Csak LRCLIB</string>
+    <string name="lyrics_sources_help">Kitől kéri az app először a dalszöveget. A másiktól csak akkor, ha az elsőnek nincs szinkronizált szövege. Az LRC.RED gyakran minden szó idejét ismeri, így a sor éneklés közben telik meg. A Csak LRCLIB beállítással semmi nem megy az LRC.RED-nek.</string>
+    <string name="lyrics_credit_lrcred">Dalszöveg: lrc.red</string>
     <string name="lyrics_position_help">Hol jelenik meg a dalszöveg-sáv. A Médiakártya a megosztott képernyő bal oldali zenekártyájának üres felső részére teszi. A pozíciók a képernyőmérethez igazodnak.</string>
     <string name="lyrics_offset_help">Tolja minden sort későbbre (+) vagy korábbra (−), ha a szöveg az éneklés előtt vagy után jelenik meg. 0,1 másodperces lépésekben.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

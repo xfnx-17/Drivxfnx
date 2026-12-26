@@ -504,7 +504,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Je gegevens</b><br/>
-        Geen account, geen reclame, geen tracking. Songtitels gaan naar LRCLIB om songteksten te vinden. Je locatie, afgerond op ongeveer 1 km, gaat naar Open-Meteo voor het weer op het startscherm. Beide kun je uitzetten in de instellingen. Privacybeleid en volledige voorwaarden: %1$s, %2$s.
+        Geen account, geen reclame, geen tracking. Songtitels gaan naar LRCLIB en LRC.RED om songteksten te vinden. Je locatie, afgerond op ongeveer 1 km, gaat naar Open-Meteo voor het weer op het startscherm. Beide kun je uitzetten in de instellingen. Privacybeleid en volledige voorwaarden: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2052,7 +2052,13 @@
     <string name="carplay_connecting">Verbinden met Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Apple CarPlay afsluiten?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Toont gesynchroniseerde songteksten van het nummer dat op de telefoon speelt in een kleine balk boven Android Auto. De teksten komen van LRCLIB (lrclib.net), dus dit apparaat heeft internet nodig. Twee regels toont ook de volgende regel, gedimd.</string>
+    <string name="lyrics_mode_help">Toont gesynchroniseerde songteksten van het nummer dat op de telefoon speelt in een kleine balk boven Android Auto. De teksten komen van LRCLIB (lrclib.net) en LRC.RED (lrc.red), dus dit apparaat heeft internet nodig. Twee regels toont ook de volgende regel, gedimd.</string>
+    <string name="lyrics_sources">Bronnen</string>
+    <string name="lyrics_sources_lrclib_first">Eerst LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Eerst LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Alleen LRCLIB</string>
+    <string name="lyrics_sources_help">Wie het eerst om de songtekst wordt gevraagd. De andere bron wordt alleen gevraagd als de eerste geen gesynchroniseerde tekst heeft. LRC.RED kent vaak de tijd van elk woord, zodat de regel zich vult terwijl die wordt gezongen. Met Alleen LRCLIB gaat er niets naar LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">Songtekst: lrc.red</string>
     <string name="lyrics_position_help">Waar de tekstbalk staat. Mediakaart plaatst hem in het lege bovenste deel van de muziekkaart links in het gesplitste scherm. Posities schalen mee met de schermgrootte.</string>
     <string name="lyrics_offset_help">Schuif elke regel later (+) of eerder (−) als de tekst vóór of na het zingen verschijnt. In stappen van 0,1 seconde.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

@@ -155,6 +155,7 @@ object SettingsBackupManager {
         "show-navigation-notifications" to ValueType.BOOLEAN,
         Settings.KEY_SYNC_MEDIA_SESSION_AA_METADATA to ValueType.BOOLEAN,
         Settings.KEY_LYRICS_MODE to ValueType.INT,
+        Settings.KEY_LYRICS_SOURCES to ValueType.INT,
         Settings.KEY_LYRICS_POSITION to ValueType.INT,
         Settings.KEY_LYRICS_OFFSET_MS to ValueType.INT,
         Settings.KEY_LYRICS_VISIBLE to ValueType.BOOLEAN,
@@ -523,7 +524,7 @@ object SettingsBackupManager {
             applyValues(context.getSharedPreferences("wifi-scan-option", Context.MODE_PRIVATE), scanValues)
         }
         syncImportedSettings(context, applyTheme)
-        applyLyricsMode(changedKeys)
+        applyLyricsSettings(changedKeys)
 
         return ImportResult(
             importedKeys = importData.values.size,
@@ -558,7 +559,7 @@ object SettingsBackupManager {
             if (!editor.commit()) throw IllegalStateException("Unable to reset Wi-Fi scan settings")
         }
         syncImportedSettings(context, applyTheme)
-        applyLyricsMode(result.changedKeys)
+        applyLyricsSettings(result.changedKeys)
         return ResetResult(result.resetKeys + scanKeys.size, result.changedKeys + scanKeys.keys)
     }
 
@@ -744,8 +745,9 @@ object SettingsBackupManager {
         }
     }
 
-    /** Drivxfnx: a changed lyrics mode also counts for the song that is playing, not only for the next one. */
-    private fun applyLyricsMode(changedKeys: Set<String>) {
+    /** Drivxfnx: a changed lyrics mode or source also counts for the song that is playing, not only for the next one. */
+    private fun applyLyricsSettings(changedKeys: Set<String>) {
+        if (Settings.KEY_LYRICS_SOURCES in changedKeys) LyricsRepository.onSourcesChanged()
         if (Settings.KEY_LYRICS_MODE in changedKeys) LyricsRepository.onModeChanged()
     }
 

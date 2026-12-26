@@ -995,7 +995,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. ข้อมูลของคุณ</b><br/>
-        ไม่มีบัญชี ไม่มีโฆษณา ไม่มีการติดตาม ชื่อเพลงจะถูกส่งไปยัง LRCLIB เพื่อค้นหาเนื้อเพลง ตำแหน่งของคุณซึ่งปัดเศษเป็นระยะประมาณ 1 กม. จะถูกส่งไปยัง Open-Meteo เพื่อแสดงสภาพอากาศบนหน้าจอหลัก ปิดทั้งสองอย่างได้ในการตั้งค่า นโยบายความเป็นส่วนตัวและข้อกำหนดฉบับเต็ม: %1$s, %2$s
+        ไม่มีบัญชี ไม่มีโฆษณา ไม่มีการติดตาม ชื่อเพลงจะถูกส่งไปยัง LRCLIB และ LRC.RED เพื่อค้นหาเนื้อเพลง ตำแหน่งของคุณซึ่งปัดเศษเป็นระยะประมาณ 1 กม. จะถูกส่งไปยัง Open-Meteo เพื่อแสดงสภาพอากาศบนหน้าจอหลัก ปิดทั้งสองอย่างได้ในการตั้งค่า นโยบายความเป็นส่วนตัวและข้อกำหนดฉบับเต็ม: %1$s, %2$s
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2101,7 +2101,13 @@
     <string name="carplay_connecting">กำลังเชื่อมต่อ Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">ออกจาก Apple CarPlay?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">แสดงเนื้อเพลงแบบซิงก์ของเพลงที่เล่นบนโทรศัพท์ในแถบเล็กๆ เหนือ Android Auto เนื้อเพลงมาจาก LRCLIB (lrclib.net) เครื่องนี้จึงต้องใช้อินเทอร์เน็ต แบบสองบรรทัดจะแสดงบรรทัดถัดไปแบบจางด้วย</string>
+    <string name="lyrics_mode_help">แสดงเนื้อเพลงแบบซิงก์ของเพลงที่เล่นบนโทรศัพท์ในแถบเล็กๆ เหนือ Android Auto เนื้อเพลงมาจาก LRCLIB (lrclib.net) และ LRC.RED (lrc.red) เครื่องนี้จึงต้องใช้อินเทอร์เน็ต แบบสองบรรทัดจะแสดงบรรทัดถัดไปแบบจางด้วย</string>
+    <string name="lyrics_sources">แหล่งที่มา</string>
+    <string name="lyrics_sources_lrclib_first">LRCLIB ก่อน</string>
+    <string name="lyrics_sources_lrcred_first">LRC.RED ก่อน</string>
+    <string name="lyrics_sources_lrclib_only">LRCLIB เท่านั้น</string>
+    <string name="lyrics_sources_help">จะขอเนื้อเพลงจากที่ใดก่อน อีกแหล่งจะถูกถามเฉพาะเมื่อแหล่งแรกไม่มีเนื้อเพลงแบบซิงก์ LRC.RED มักรู้เวลาของทุกคำ บรรทัดจึงค่อยๆ เต็มตามเสียงร้อง หากเลือก LRCLIB เท่านั้น จะไม่มีการส่งอะไรไปยัง LRC.RED</string>
+    <string name="lyrics_credit_lrcred">เนื้อเพลง: lrc.red</string>
     <string name="lyrics_position_help">ตำแหน่งของแถบเนื้อเพลง การ์ดสื่อจะวางไว้ในส่วนบนที่ว่างของการ์ดเพลงทางซ้ายของหน้าจอแบ่ง ตำแหน่งจะปรับตามขนาดหน้าจอ</string>
     <string name="lyrics_offset_help">เลื่อนทุกบรรทัดให้ช้าลง (+) หรือเร็วขึ้น (−) หากเนื้อเพลงขึ้นก่อนหรือหลังการร้อง ปรับครั้งละ 0.1 วินาที</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

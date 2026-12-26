@@ -10,11 +10,13 @@ import android.text.TextPaint
 import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
+import com.andrerinas.openheadunit.lyrics.LyricLine
+import com.andrerinas.openheadunit.lyrics.WordFill
 
 /**
- * Drivxfnx: the current lyric line. A new line comes in dim and brightens as a whole. The text takes
- * the largest size from [maxSp] down to [minSp] that fits [maxLines] lines in the view, so it stays
- * as large as the space allows.
+ * Drivxfnx: the current lyric line. A line with word times fills up as it is sung ([WordFill]); any
+ * other comes in dim and brightens as a whole. The text takes the largest size from [maxSp] down to
+ * [minSp] that fits [maxLines] lines in the view, so it stays as large as the space allows.
  */
 class CurrentLyric(
     context: Context,
@@ -24,21 +26,26 @@ class CurrentLyric(
     private val maxLines: Int,
     private val bright: Int,
     private val dim: Int,
+    /** The song's position in the lyrics, for the word fill. */
+    positionMs: () -> Long,
 ) : View(context) {
 
     private val paint = TextPaint(style.paint).apply { isAntiAlias = true; color = bright }
     private var layout: Layout? = null
     private var text: String = ""
     private var brighten: ValueAnimator? = null
+    private val fill = WordFill(this, bright, dim, positionMs)
 
-    fun setText(t: String) {
-        if (t == text) return
-        text = t
+    /** Call a few times a second. */
+    fun show(line: LyricLine) {
+        fill.show(line)
+        if (line.text == text) return
+        text = line.text
         relayout()
         brighten?.cancel()
         brighten = null
         paint.color = bright
-        if (DashStyle.animationsEnabled(context)) {
+        if (line.words.isEmpty() && DashStyle.animationsEnabled(context)) {
             brighten = ValueAnimator.ofObject(ArgbEvaluator(), dim, bright).apply {
                 duration = BRIGHTEN_MS
                 addUpdateListener { paint.color = it.animatedValue as Int; invalidate() }
@@ -76,7 +83,7 @@ class CurrentLyric(
         val top = paddingTop + ((height - paddingTop - paddingBottom - l.height) / 2f).coerceAtLeast(0f)
         canvas.save()
         canvas.translate(paddingLeft.toFloat(), top)
-        l.draw(canvas)
+        if (!fill.draw(canvas, l)) l.draw(canvas)
         canvas.restore()
     }
 

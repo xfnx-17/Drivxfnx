@@ -545,7 +545,7 @@
     ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Dữ liệu của bạn</b><br/>
-        Không tài khoản, không quảng cáo, không theo dõi. Tên bài hát được gửi đến LRCLIB để tìm lời bài hát. Vị trí của bạn, làm tròn khoảng 1 km, được gửi đến Open-Meteo để hiển thị thời tiết trên màn hình chính. Bạn có thể tắt cả hai trong phần cài đặt. Chính sách quyền riêng tư và điều khoản đầy đủ: %1$s, %2$s.
+        Không tài khoản, không quảng cáo, không theo dõi. Tên bài hát được gửi đến LRCLIB và LRC.RED để tìm lời bài hát. Vị trí của bạn, làm tròn khoảng 1 km, được gửi đến Open-Meteo để hiển thị thời tiết trên màn hình chính. Bạn có thể tắt cả hai trong phần cài đặt. Chính sách quyền riêng tư và điều khoản đầy đủ: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2055,7 +2055,13 @@
     <string name="carplay_connecting">Đang kết nối Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">Thoát Apple CarPlay?</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Hiển thị lời bài hát đồng bộ của bài đang phát trên điện thoại trong một dải nhỏ phía trên Android Auto. Lời lấy từ LRCLIB (lrclib.net), nên thiết bị này cần Internet. Hai dòng sẽ hiện thêm dòng tiếp theo, làm mờ.</string>
+    <string name="lyrics_mode_help">Hiển thị lời bài hát đồng bộ của bài đang phát trên điện thoại trong một dải nhỏ phía trên Android Auto. Lời lấy từ LRCLIB (lrclib.net) và LRC.RED (lrc.red), nên thiết bị này cần Internet. Hai dòng sẽ hiện thêm dòng tiếp theo, làm mờ.</string>
+    <string name="lyrics_sources">Nguồn</string>
+    <string name="lyrics_sources_lrclib_first">LRCLIB trước</string>
+    <string name="lyrics_sources_lrcred_first">LRC.RED trước</string>
+    <string name="lyrics_sources_lrclib_only">Chỉ LRCLIB</string>
+    <string name="lyrics_sources_help">Hỏi lời bài hát ở đâu trước. Nguồn còn lại chỉ được hỏi khi nguồn đầu không có lời đồng bộ. LRC.RED thường biết thời điểm của từng từ, nên dòng lời được tô dần theo tiếng hát. Với Chỉ LRCLIB, không có gì được gửi đến LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">Lời: lrc.red</string>
     <string name="lyrics_position_help">Vị trí của dải lời bài hát. Thẻ đa phương tiện đặt nó vào phần trên trống của thẻ nhạc bên trái màn hình chia đôi. Vị trí tự điều chỉnh theo kích thước màn hình.</string>
     <string name="lyrics_offset_help">Dời mọi dòng muộn hơn (+) hoặc sớm hơn (−) nếu lời hiện trước hoặc sau khi hát. Mỗi bước 0,1 giây.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

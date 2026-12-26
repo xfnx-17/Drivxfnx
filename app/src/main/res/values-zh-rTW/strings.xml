@@ -504,7 +504,7 @@
      ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. 您的資料</b><br/>
-        無需帳號，沒有廣告，沒有追蹤。歌曲名稱會傳送到 LRCLIB 以尋找歌詞。您的位置（精確到約 1 公里）會傳送到 Open-Meteo，用於主畫面上的天氣。兩者都可以在設定中關閉。隱私權政策與完整條款：%1$s，%2$s。
+        無需帳號，沒有廣告，沒有追蹤。歌曲名稱會傳送到 LRCLIB 和 LRC.RED 以尋找歌詞。您的位置（精確到約 1 公里）會傳送到 Open-Meteo，用於主畫面上的天氣。兩者都可以在設定中關閉。隱私權政策與完整條款：%1$s，%2$s。
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2051,7 +2051,13 @@
     <string name="carplay_connecting">正在連接 Apple CarPlay…</string>
     <string name="exit_dialog_title_carplay">結束 Apple CarPlay？</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">在 Android Auto 上方的小條中顯示手機上正在播放歌曲的同步歌詞。歌詞來自 LRCLIB (lrclib.net)，因此本裝置需要網路。「兩行」還會以較暗的顏色顯示下一行。</string>
+    <string name="lyrics_mode_help">在 Android Auto 上方的小條中顯示手機上正在播放歌曲的同步歌詞。歌詞來自 LRCLIB (lrclib.net) 和 LRC.RED (lrc.red)，因此本裝置需要網路。「兩行」還會以較暗的顏色顯示下一行。</string>
+    <string name="lyrics_sources">來源</string>
+    <string name="lyrics_sources_lrclib_first">LRCLIB 優先</string>
+    <string name="lyrics_sources_lrcred_first">LRC.RED 優先</string>
+    <string name="lyrics_sources_lrclib_only">僅 LRCLIB</string>
+    <string name="lyrics_sources_help">先向哪一方查詢歌詞。只有當第一方沒有同步歌詞時，才會查詢另一方。LRC.RED 通常知道每個字詞的時間，因此歌詞行會隨演唱逐漸填滿。選擇「僅 LRCLIB」時，不會向 LRC.RED 傳送任何內容。</string>
+    <string name="lyrics_credit_lrcred">歌詞：lrc.red</string>
     <string name="lyrics_position_help">歌詞條的位置。「媒體卡片」會把它放在分割畫面左側音樂卡片上方的空白處。位置會隨螢幕尺寸縮放。</string>
     <string name="lyrics_offset_help">如果歌詞早於或晚於演唱出現，可將每一行延後 (+) 或提前 (−)。每次調整 0.1 秒。</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>

@@ -1131,7 +1131,7 @@
     <!-- Drivxfnx: added below the text above. %1$s and %2$s are the names of Settings and its About row. -->
     <string name="disclaimer_data"><![CDATA[
         <b>4. Your data</b><br/>
-        No account, no ads, no tracking. Song titles are sent to LRCLIB to find lyrics. Your location, rounded to about 1 km, is sent to Open-Meteo for the weather on the home screen. Both can be switched off in Settings. Privacy policy and full terms: %1$s, %2$s.
+        No account, no ads, no tracking. Song titles are sent to LRCLIB and LRC.RED to find lyrics. Your location, rounded to about 1 km, is sent to Open-Meteo for the weather on the home screen. Both can be switched off in Settings. Privacy policy and full terms: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2198,7 +2198,13 @@
     <string name="lyrics_mode_off">Off</string>
     <string name="lyrics_mode_current">Current line</string>
     <string name="lyrics_mode_two">Two lines</string>
-    <string name="lyrics_mode_help">Shows synced lyrics for the song playing on the phone in a small strip over Android Auto. Lyrics come from LRCLIB (lrclib.net), so this unit needs internet. Two lines also shows the next line, dimmed.</string>
+    <string name="lyrics_mode_help">Shows synced lyrics for the song playing on the phone in a small strip over Android Auto. Lyrics come from LRCLIB (lrclib.net) and LRC.RED (lrc.red), so this unit needs internet. Two lines also shows the next line, dimmed.</string>
+    <string name="lyrics_sources">Sources</string>
+    <string name="lyrics_sources_lrclib_first">LRCLIB first</string>
+    <string name="lyrics_sources_lrcred_first">LRC.RED first</string>
+    <string name="lyrics_sources_lrclib_only">LRCLIB only</string>
+    <string name="lyrics_sources_help">Who is asked for lyrics first. The other one is asked only when the first has no synced lyrics. LRC.RED often knows the time of every word, so the line fills up as it is sung. With LRCLIB only, nothing is sent to LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">Lyrics: lrc.red</string>
     <string name="lyrics_position">Lyrics position</string>
     <string name="lyrics_position_media_card">Media card</string>
     <string name="lyrics_position_top">Top centre</string>

@@ -596,7 +596,7 @@
      ]]></string>
     <string name="disclaimer_data"><![CDATA[
         <b>4. Deine Daten</b><br/>
-        Kein Konto, keine Werbung, kein Tracking. Songtitel gehen an LRCLIB, um Liedtexte zu finden. Dein Standort, auf etwa 1 km gerundet, geht für das Wetter auf dem Startbildschirm an Open-Meteo. Beides lässt sich in den Einstellungen abschalten. Datenschutzerklärung und vollständige Bedingungen: %1$s, %2$s.
+        Kein Konto, keine Werbung, kein Tracking. Songtitel gehen an LRCLIB und LRC.RED, um Liedtexte zu finden. Dein Standort, auf etwa 1 km gerundet, geht für das Wetter auf dem Startbildschirm an Open-Meteo. Beides lässt sich in den Einstellungen abschalten. Datenschutzerklärung und vollständige Bedingungen: %1$s, %2$s.
     ]]></string>
 
     <!-- Toast Messages -->
@@ -2056,7 +2056,13 @@
     <string name="device_specific_lynk_co_wifi_summary">Ermöglicht der App die Nutzung des internen WLANs der Headunit.</string>
     <string name="device_specific_lynk_co_wifi_help">Nur auf Lynk &amp; Co 09 getestet.</string>
     <!-- Drivxfnx lyrics -->
-    <string name="lyrics_mode_help">Zeigt synchronisierte Liedtexte zum Song auf dem Telefon in einer kleinen Leiste über Android Auto. Die Texte stammen von LRCLIB (lrclib.net), daher braucht dieses Gerät Internet. Zwei Zeilen zeigt zusätzlich die nächste Zeile, abgedunkelt.</string>
+    <string name="lyrics_mode_help">Zeigt synchronisierte Liedtexte zum Song auf dem Telefon in einer kleinen Leiste über Android Auto. Die Texte stammen von LRCLIB (lrclib.net) und LRC.RED (lrc.red), daher braucht dieses Gerät Internet. Zwei Zeilen zeigt zusätzlich die nächste Zeile, abgedunkelt.</string>
+    <string name="lyrics_sources">Quellen</string>
+    <string name="lyrics_sources_lrclib_first">Zuerst LRCLIB</string>
+    <string name="lyrics_sources_lrcred_first">Zuerst LRC.RED</string>
+    <string name="lyrics_sources_lrclib_only">Nur LRCLIB</string>
+    <string name="lyrics_sources_help">Wer zuerst nach dem Liedtext gefragt wird. Die andere Quelle wird nur gefragt, wenn die erste keinen synchronisierten Text hat. LRC.RED kennt oft die Zeit jedes Wortes, dann füllt sich die Zeile beim Singen. Mit Nur LRCLIB geht nichts an LRC.RED.</string>
+    <string name="lyrics_credit_lrcred">Liedtext: lrc.red</string>
     <string name="lyrics_position_help">Wo die Liedtext-Leiste sitzt. Medienkarte legt sie in den leeren oberen Teil der Musikkarte links im geteilten Bildschirm. Die Positionen passen sich der Bildschirmgröße an.</string>
     <string name="lyrics_offset_help">Verschiebt jede Zeile später (+) oder früher (−), wenn der Text vor oder nach dem Gesang erscheint. In Schritten von 0,1 Sekunden.</string>
     <string name="advanced_experimental_summary">Shows Native, Wireless Helper, own hotspot and Self Mode</string>
