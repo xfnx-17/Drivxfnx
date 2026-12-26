@@ -11,9 +11,10 @@ head unit into a display for your phone.
 
 - **Android Auto over USB or Wi-Fi.** Plug the phone into the tablet/head unit (USB,
   Android Open Accessory), or connect wirelessly (Android Auto's head unit server,
-  native wireless, Wi-Fi Direct, wireless dongles). Tested on one head unit (Topway / FILIX,
+  native wireless, Wi-Fi Direct, wireless dongles). Tested most on one head unit (Topway / FILIX,
   Android 10): over USB, and with the head unit server over the phone's hotspot. Native wireless
-  did not connect there. The other ways come from Open Headunit and are not tested here.
+  did not connect there. It also ran on two older units (Allwinner T3, Android 8.1), where the app
+  stood still for 1 to 4 seconds at times. The other ways come from Open Headunit and are not tested here.
 - **Apple CarPlay (experimental).** Over USB or without a cable, on head units that can sign for
   it. See [What CarPlay needs](#what-carplay-needs).
 - **Home screen.** The song with its cover, lyrics and buttons, the weather and your favorite

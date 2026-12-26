@@ -1,4 +1,22 @@
 # Changelog
+
+### Drivxfnx 1.0.0
+
+The first release. It is built on Open Headunit 4.2.0, whose own list of changes follows below.
+
+- Home screen with the song, its cover, lyrics and buttons, the weather and your favorite apps. On head units whose firmware allows app windows, an app can open beside the song.
+- Lyrics strip over Android Auto with the current line of the song.
+- CarPlay with the Apple chip that some head units have. Without a cable it uses a Wi-Fi network that the head unit and the iPhone both join.
+- An app that plays sound on the head unit, such as YouTube, pauses the music on the phone. The music goes on when that app stops.
+- The settings backup also holds the projection platform and the apps hidden from the app drawer.
+- The blurred background, the mix of several sounds and the decryption of CarPlay are written in Rust, for Android 5 or later.
+
+Known limits:
+
+- On two head units with an Allwinner T3 processor and Android 8.1 the app stood still for 1 to 4 seconds at times, for example at its start or when the settings opened.
+- CarPlay without a cable did not start over the iPhone's own Personal Hotspot.
+- Siri and phone calls over CarPlay have had one short test. The iPhone does not get the head unit's microphone yet.
+
 ### 4.2.0
 - Apple CarPlay (experimental, verified on real hardware): supports USB CarPlay dongles, Native Wired USB CarPlay (userspace IPv6/TCP/UDP over USB CDC-NCM, no VPN required), and Native Wireless CarPlay (Bluetooth iAP2 + 5 GHz Wi-Fi Direct + mDNS + AirPlay; native modes require a user-supplied MFi identity) with Wireless AAC audio routing, Android Audio Focus & per-channel volume offsets, platform selector (Android Auto / Apple CarPlay / Both) with setup wizard & settings filtering, OEM "Return to Car" icon, HID steering-wheel/hardware keys, driver switching, and clean screen teardown on disconnect (#1374, #1386, #1389, #1391, #1396, #1414, #1427), thanks to @o-jcardenass for the initial implementation and TCP/unplug hardening
 - Calls: raise the projection screen during calls on any connected session (not just Self Mode / FYT), add a "Keep calls on the phone" switch (off by default, via silent HFP hold), and integrate the hzbhd / Boda AC8257 vendor Bluetooth service (`SET_AA_DEVICE`, `DISABLE_HFP`) with automatic fallback (#1417), thanks to @o-jcardenass
