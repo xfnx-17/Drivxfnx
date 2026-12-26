@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.connection.carplaynative.crypto
 
+import com.andrerinas.openheadunit.utils.RustCore
 import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.generators.HKDFBytesGenerator
 import org.bouncycastle.crypto.modes.ChaCha20Poly1305
@@ -18,7 +19,7 @@ import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * BouncyCastle lightweight primitives for CarPlay pairing and the AirPlay channels.
+ * BouncyCastle lightweight primitives for CarPlay pairing and the AirPlay channels; [ChaChaOpener] asks [RustCore] first.
  * The code never registers a JCA provider, so R8 needs no keep rule.
  * Ported from xcertplay (https://github.com/shilapi/xcertplay).
  */
@@ -104,7 +105,8 @@ object CarPlayCrypto {
     /** Opens many frames under one key and writes into a caller buffer, so a stream allocates once. */
     class ChaChaOpener(key: ByteArray) {
         private val cipher = ChaCha20Poly1305()
-        private val keyParameter = KeyParameter(key.copyOf())
+        private val key = key.copyOf()
+        private val keyParameter = KeyParameter(this.key)
         private val nonce = ByteArray(Nonces.SIZE)
 
         /** Opens with the counter nonce of [Nonces.counter]. Returns the plain length or null. */
@@ -116,6 +118,11 @@ object CarPlayCrypto {
         /** After a null, [out] may hold unchecked bytes: do not read it. */
         fun open(nonce: ByteArray, sealed: ByteArray, sealedLength: Int, aad: ByteArray, out: ByteArray): Int? {
             if (sealedLength < TAG_SIZE || sealedLength > sealed.size || out.size < sealedLength - TAG_SIZE) return null
+            when (val length = RustCore.open(key, nonce, sealed, sealedLength, aad, out)) {
+                RustCore.FAILED -> Unit
+                RustCore.FORGED -> return null
+                else -> return length
+            }
             return try {
                 cipher.init(false, AEADParameters(keyParameter, MAC_BITS, nonce, aad))
                 val n = cipher.processBytes(sealed, 0, sealedLength, out, 0)

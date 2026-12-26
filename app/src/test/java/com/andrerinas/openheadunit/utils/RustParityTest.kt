@@ -1,9 +1,11 @@
 package com.andrerinas.openheadunit.utils
 
+import com.andrerinas.openheadunit.connection.carplaynative.crypto.CarPlayCrypto
 import com.andrerinas.openheadunit.decoder.audio.MixerDuckingEnvelope
 import com.andrerinas.openheadunit.decoder.audio.MixerSoftClipper
 import com.andrerinas.openheadunit.main.dash.BackdropPixels
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -81,6 +83,42 @@ class RustParityTest {
         assertFalse(RustCore.finishMix(mix, null, fades, ShortArray(7)))
         assertArrayEquals(IntArray(8) { it }, mix)
         assertTrue(fades.all { it == 1f } && out.all { it == 0.toShort() })
+    }
+
+    private fun bytes(n: Int) = ByteArray(n).also { random.nextBytes(it) }
+
+    /** Packets sealed by BouncyCastle, of every length around the cipher's blocks and up to a big picture. */
+    @Test fun carPlayPackets() {
+        for (size in (0..200) + listOf(1_023, 1_024, 1_025, 65_536, 300_001)) {
+            val key = bytes(32); val nonce = bytes(12); val aad = bytes(random.nextInt(130)); val plain = bytes(size)
+            val sealed = CarPlayCrypto.chachaSeal(key, nonce, plain, aad)
+            // The packet may lie in a longer buffer, and so may the result.
+            val out = ByteArray(size + 5)
+            assertEquals(size, RustCore.open(key, nonce, sealed + bytes(3), sealed.size, aad, out))
+            assertArrayEquals("$size bytes", plain + ByteArray(5), out)
+
+            // One changed bit anywhere: refused, and nothing of the content gets out.
+            fun flip(a: ByteArray) = a.copyOf().also { val i = random.nextInt(it.size); it[i] = (it[i].toInt() xor (1 shl random.nextInt(8))).toByte() }
+            val untouched = ByteArray(size)
+            assertEquals(RustCore.FORGED, RustCore.open(key, nonce, flip(sealed), sealed.size, aad, untouched))
+            assertEquals(RustCore.FORGED, RustCore.open(flip(key), nonce, sealed, sealed.size, aad, untouched))
+            assertEquals(RustCore.FORGED, RustCore.open(key, flip(nonce), sealed, sealed.size, aad, untouched))
+            assertEquals(RustCore.FORGED, RustCore.open(key, nonce, sealed, sealed.size, aad + 0, untouched))
+            assertArrayEquals(ByteArray(size), untouched)
+        }
+    }
+
+    @Test fun aPacketWithAWrongLengthIsLeftToKotlin() {
+        val key = bytes(32); val nonce = bytes(12); val none = ByteArray(0)
+        val sealed = CarPlayCrypto.chachaSeal(key, nonce, bytes(40))
+        val out = ByteArray(40)
+        assertEquals(RustCore.FAILED, RustCore.open(key, nonce, sealed, sealed.size, none, ByteArray(39)))
+        assertEquals(RustCore.FAILED, RustCore.open(key, nonce, sealed, sealed.size + 1, none, out))
+        assertEquals(RustCore.FAILED, RustCore.open(key, nonce, sealed, 15, none, out))
+        assertEquals(RustCore.FAILED, RustCore.open(key, nonce, sealed, -1, none, out))
+        assertEquals(RustCore.FAILED, RustCore.open(bytes(31), nonce, sealed, sealed.size, none, out))
+        assertEquals(RustCore.FAILED, RustCore.open(key, bytes(24), sealed, sealed.size, none, out))
+        assertArrayEquals(ByteArray(40), out)
     }
 
     @Test fun aPictureThatDoesNotFitIsRefused() {

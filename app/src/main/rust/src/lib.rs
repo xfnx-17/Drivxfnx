@@ -5,10 +5,13 @@
 
 mod java;
 mod picture;
+mod seal;
 mod sound;
 
 use java::Java;
-use jni_sys::{jboolean, jfloat, jfloatArray, jint, jintArray, jobject, jshortArray, JNIEnv, JNI_FALSE, JNI_TRUE};
+use jni_sys::{
+    jboolean, jbyteArray, jfloat, jfloatArray, jint, jintArray, jobject, jshortArray, JNIEnv, JNI_FALSE, JNI_TRUE,
+};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// Runs one call. A panic must not cross into Kotlin: it counts as failed, like `None`.
@@ -76,5 +79,32 @@ pub unsafe extern "system" fn Java_com_andrerinas_openheadunit_utils_RustCore_na
         java.put_shorts(out, &finished)?;
         java.put_floats(state, &fades)?;
         Some(JNI_TRUE)
+    })
+}
+
+/// The same numbers as in RustCore.kt.
+const FORGED: jint = -1;
+const FAILED: jint = -2;
+
+/// `RustCore.nativeOpen`: the length of the content now in `out`, or FORGED or FAILED with `out` untouched.
+///
+/// # Safety
+/// Only for the JVM, which passes a valid `env` and arrays of the declared types.
+#[no_mangle]
+pub unsafe extern "system" fn Java_com_andrerinas_openheadunit_utils_RustCore_nativeOpen(
+    env: *mut JNIEnv, _this: jobject,
+    key: jbyteArray, nonce: jbyteArray, sealed: jbyteArray, sealed_length: jint, aad: jbyteArray, out: jbyteArray,
+) -> jint {
+    guarded(FAILED, || {
+        let java = Java(env);
+        let all = |array| java.bytes(array, java.len(array)?);
+        let mut packet = java.bytes(sealed, usize::try_from(sealed_length).ok()?)?;
+        match seal::open(&all(key)?, &all(nonce)?, &all(aad)?, &mut packet)? {
+            Ok(content) => {
+                java.put_bytes(out, content)?;
+                jint::try_from(content.len()).ok()
+            }
+            Err(seal::Forged) => Some(FORGED),
+        }
     })
 }

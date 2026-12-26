@@ -29,6 +29,7 @@ The app uses these libraries as separate files, so you can replace them with you
 - dexmaker 2.28.3, Copyright 2016 LinkedIn Corp., with dalvik-dx, Copyright The Android Open Source Project
 - Guava ListenableFuture and Error Prone annotations, Copyright Google; JetBrains annotations, Copyright JetBrains s.r.o.
 - The Rust standard library 1.101.0, Copyright The Rust Project Contributors, and jni-sys 0.3.0, Copyright 2015 The rust-jni-sys Developers
+- chacha20poly1305 0.11.0 and what it needs (aead, block-buffer, chacha20, cipher, cmov, cpufeatures, crypto-common, ctutils, hybrid-array, inout, poly1305, universal-hash), Copyright The RustCrypto Project Developers: https://github.com/RustCrypto. With cfg-if, Copyright 2014 Alex Crichton, libc, Copyright The Rust Project Developers, and typenum, Copyright 2014 Paho Lurie-Gregg
 - Material Symbols (icons), Copyright Google: https://github.com/google/material-design-icons
 
 ## Under the BSD and MIT licences
