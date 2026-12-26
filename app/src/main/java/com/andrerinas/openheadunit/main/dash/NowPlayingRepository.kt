@@ -36,6 +36,8 @@ object NowPlayingRepository {
     val song: StateFlow<Song?> = mutable.asStateFlow()
 
     @Volatile private var loaded = false
+    /** The cover of the last message that had one: the phone sends a song several times. */
+    private var lastArt: ByteArray? = null
 
     /** Load the saved last song once (cheap; call from the dashboard). */
     fun init(context: Context) {
@@ -69,9 +71,11 @@ object NowPlayingRepository {
         loaded = true
         val old = mutable.value
         val sameSong = old != null && old.title == title && old.artist == artist
-        val art = artBytes?.let(::decode) ?: if (sameSong) old?.art else null
+        val sameArt = sameSong && (artBytes == null || old?.art != null && artBytes.contentEquals(lastArt))
+        val art = if (sameArt) old?.art else artBytes?.let(::decode)
+        if (artBytes != null) lastArt = artBytes
         mutable.value = Song(title, artist, album, art, durationSec, playing = old?.playing ?: false, live = true)
-        save(context.applicationContext, title, artist, album, durationSec, artBytes, keepArt = sameSong && artBytes == null)
+        save(context.applicationContext, title, artist, album, durationSec, artBytes, keepArt = sameArt)
     }
 
     fun onPlaying(playing: Boolean) {
@@ -91,9 +95,22 @@ object NowPlayingRepository {
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= ART_MAX_PX && bounds.outHeight / (sample * 2) >= ART_MAX_PX) sample *= 2
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?.let(::withoutBars)
     } catch (e: Exception) {
         AppLog.w("Dashboard: album art not decodable: ${e.message}")
         null
+    }
+
+    /** A tall picture between bars becomes a square of the picture alone, from a little below its top: heads are there. */
+    private fun withoutBars(cover: Bitmap): Bitmap {
+        val w = cover.width
+        val h = cover.height
+        val bar = CoverBars.width(List(CoverBars.ROWS) { i ->
+            IntArray(w).also { cover.getPixels(it, 0, w, 0, (2 * i + 1) * h / (2 * CoverBars.ROWS), w, 1) }
+        })
+        if (bar == 0) return cover
+        val side = minOf(w - 2 * bar, h)
+        return Bitmap.createBitmap(cover, (w - side) / 2, (h - side) / 5, side, side)
     }
 
     private fun save(app: Context, title: String, artist: String, album: String?, durationSec: Int?, artBytes: ByteArray?, keepArt: Boolean) {
@@ -104,8 +121,9 @@ object NowPlayingRepository {
                     .putInt("duration", durationSec ?: -1).apply()
                 val file = File(app.filesDir, ART_FILE)
                 when {
+                    keepArt -> Unit
                     artBytes != null -> file.writeBytes(artBytes)
-                    !keepArt -> file.delete()
+                    else -> file.delete()
                 }
             } catch (e: Exception) {
                 AppLog.w("Dashboard: could not save the last song: ${e.message}")
