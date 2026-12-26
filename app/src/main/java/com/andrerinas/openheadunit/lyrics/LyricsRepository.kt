@@ -277,6 +277,8 @@ object LyricsRepository {
     }
 
     private fun askLrcRed(track: TrackInfo): LyricsState {
+        // Without an artist no hit could be trusted.
+        if (track.artist.isBlank()) return LyricsState.NotFound(track)
         if (!lrcRedPause.isOver(SystemClock.elapsedRealtime())) throw LyricsHttpException(429)
         try {
             val hit = LrcRedMatchPolicy.pick(lrcRed.search(track), track)

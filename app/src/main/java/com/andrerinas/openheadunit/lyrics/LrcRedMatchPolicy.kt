@@ -10,7 +10,8 @@ import kotlin.math.abs
  * The length has to be within [LyricsMatchPolicy.MAX_DURATION_DIFF_SEC], and title and artist have to
  * fit: more words on one side are fine for the artist, and for the title in brackets or after a dash
  * ("Love - Remastered" is "Love", "Love Story" is not). Of those, the closest title and artist wins,
- * then the closest length. Without a length the title has to be the same. Wrong lyrics are worse than none.
+ * then the closest length. Without a length the title has to be the same, and without an artist nothing
+ * fits. Wrong lyrics are worse than none.
  */
 object LrcRedMatchPolicy {
 
@@ -23,8 +24,8 @@ object LrcRedMatchPolicy {
         val hitTitle = words(hit.title)
         val artist = words(track.artist)
         val hitArtist = words(hit.artist)
-        if (title.isEmpty() || hitTitle.isEmpty()) return false
-        if (artist.isNotEmpty() && (hitArtist.isEmpty() || !oneHoldsTheOther(artist, hitArtist))) return false
+        if (listOf(title, hitTitle, artist, hitArtist).any { it.isEmpty() }) return false
+        if (!oneHoldsTheOther(artist, hitArtist)) return false
         val off = off(hit, track) ?: return title == hitTitle
         return off <= LyricsMatchPolicy.MAX_DURATION_DIFF_SEC && (title == hitTitle ||
             oneHoldsTheOther(title, hitTitle) && songName(track.title, artist) == songName(hit.title, hitArtist))
@@ -50,15 +51,16 @@ object LrcRedMatchPolicy {
 
     /** Lower case, without accents, punctuation and guests: "Café (feat. X)" is "cafe". */
     private fun words(name: String): Set<String> =
-        Normalizer.normalize(withoutGuests(name), Normalizer.Form.NFKD).replace(ACCENTS, "").lowercase(Locale.ROOT)
-            .split(NOT_A_WORD).filterTo(LinkedHashSet()) { it.isNotEmpty() }
+        Normalizer.normalize(Normalizer.normalize(withoutGuests(name), Normalizer.Form.NFKD).replace(ACCENTS, ""), Normalizer.Form.NFC)
+            .lowercase(Locale.ROOT).split(NOT_A_WORD).filterTo(LinkedHashSet()) { it.isNotEmpty() }
 
     /** "Song (feat. Somebody)" is "Song". */
     fun withoutGuests(title: String): String = title.replace(GUESTS, "").trim().ifEmpty { title }
 
-    private val GUESTS = Regex("""\s*[(\[](feat|ft|featuring|with)\b[^)\]]*[)\]]|\s+(feat|ft)\.\s.*$""", RegexOption.IGNORE_CASE)
+    private val GUESTS = Regex("""\s*[(\[](feat|ft|featuring)\b[^)\]]*[)\]]|\s+(feat|ft)\.\s.*$""", RegexOption.IGNORE_CASE)
     private val BRACKETS = Regex("""[(\[【（][^)\]】）]*[)\]】）]""")
     private val DASH = Regex("""\s[-–—|]\s""")
-    private val ACCENTS = Regex("""\p{M}+""")
-    private val NOT_A_WORD = Regex("""[^\p{L}\p{N}]+""")
+    /** Only those of Latin, Greek and Cyrillic: the marks of Hindi, Thai or Japanese make another word. */
+    private val ACCENTS = Regex("""[\u0300-\u036F]+""")
+    private val NOT_A_WORD = Regex("""[^\p{L}\p{M}\p{N}]+""")
 }

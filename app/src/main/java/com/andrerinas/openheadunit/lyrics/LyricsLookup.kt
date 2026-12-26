@@ -23,7 +23,7 @@ enum class LyricsSource {
  *
  * The first source with synced lyrics (or that knows the song is instrumental) wins; plain lyrics count
  * only when no source has synced ones. A source that answered is not asked again when [run] is repeated,
- * not even after an error of LRC.RED: that service asks for few requests.
+ * and LRC.RED not even when it answered with an error: that service asks for few requests.
  */
 class LyricsLookup(
     private val track: TrackInfo,
@@ -37,7 +37,7 @@ class LyricsLookup(
     /** False while a source has not answered: the result may be better the next time the song plays. */
     val complete get() = order.all { it in answers } || answers.values.any(::isFinal)
 
-    /** The best answer. Throws what LRCLIB threw when there is none and it is worth another try. */
+    /** The best answer. Throws the error when there is none and another try may help. */
     fun run(): LyricsState {
         var failure: Exception? = null
         for (source in order) {
@@ -49,6 +49,7 @@ class LyricsLookup(
                 else {
                     // Only a request that never arrived may be sent again.
                     lrcRedRefused = e !is IOException || e is LyricsHttpException
+                    if (!lrcRedRefused && failure == null) failure = e
                     AppLog.w("Lyrics: LRC.RED gave nothing for $track (${e.javaClass.simpleName}: ${e.message})")
                 }
                 continue

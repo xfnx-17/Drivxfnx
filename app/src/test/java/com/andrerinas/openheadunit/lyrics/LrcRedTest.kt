@@ -99,6 +99,24 @@ class LrcRedTest {
         assertEquals("夜に駆ける", pick(hit("夜に駆ける", "YOASOBI", 258.0), t = TrackInfo("夜に駆ける", "YOASOBI", null, 259))?.title)
     }
 
+    @Test fun withoutAnArtistNothingFits() {
+        assertNull(pick(hit("kita", "Feby Putri", 233.0), t = track.copy(artist = "")))
+    }
+
+    @Test fun wordsInBracketsThatAreNoGuestsCount() {
+        val t = TrackInfo("Stay (With Me)", "Tulus", null, null)
+        assertNull(pick(hit("Stay", "Tulus", 200.0), t = t))
+        assertEquals("Stay (With Me)", pick(hit("Stay (With Me)", "Tulus", 200.0), t = t)?.title)
+    }
+
+    @Test fun marksThatMakeAnotherWordCount() {
+        fun same(phone: String, found: String) = pick(hit(found, "Tulus", 210.0), t = TrackInfo(phone, "Tulus", null, 210)) != null
+        assertEquals("Hindi", false, same("\u0926\u093F\u0932", "\u0926\u094C\u0932"))
+        assertEquals("Japanese", false, same("\u304C", "\u304B"))
+        assertEquals("written in two ways", true, same("\u304C", "\u304B\u3099"))
+        assertEquals("Korean", true, same("\uD55C", "\uD55C"))
+    }
+
     @Test fun withoutALengthTheTitleHasToBeTheSame() {
         val t = track.copy(durationSec = null)
         assertNull(pick(hit("kita (live)", "Feby Putri", 233.0), t = t))

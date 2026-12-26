@@ -70,6 +70,16 @@ class LyricsLookupTest {
         assertEquals(synced(LRC_RED), l.run())
     }
 
+    @Test fun aLostRequestToLrcRedAloneIsTriedAgain() {
+        val l = lookup(LRCLIB, LRC_RED, red = { throw SocketTimeoutException() })
+        assertThrows(SocketTimeoutException::class.java) { l.run() }
+        answers = answers + (LRC_RED to { synced(LRC_RED) })
+        assertEquals(synced(LRC_RED), l.run())
+        assertEquals("LRCLIB had answered", listOf(LRCLIB, LRC_RED, LRC_RED), asked)
+        assertEquals("plain lyrics are shown at once", plain,
+            lookup(LRCLIB, LRC_RED, lrclib = { plain }, red = { throw SocketTimeoutException() }).run())
+    }
+
     /** An error of LRC.RED alone neither hides LRCLIB's answer nor makes it final. */
     @Test fun aResultWithoutLrcRedIsShownButNotKept() {
         val l = lookup(LRCLIB, LRC_RED, red = { throw LyricsHttpException(429) })
