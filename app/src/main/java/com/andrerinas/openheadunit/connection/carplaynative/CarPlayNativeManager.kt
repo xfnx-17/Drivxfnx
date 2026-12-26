@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.connection.carplaynative
 
 import android.os.SystemClock
+import com.andrerinas.openheadunit.aap.ConnectedPhone
 import com.andrerinas.openheadunit.connection.ConnectionArbiter
 import com.andrerinas.openheadunit.connection.carplaybox.BoxAudioSink
 import com.andrerinas.openheadunit.connection.carplaybox.BoxVideoSink
@@ -553,7 +554,11 @@ class CarPlayNativeManager(
     }
 
     private inner class AirPlayEvents(private val owner: Session) : AirPlayServer.Listener {
-        override fun onControlConnection(peer: String) = owner.post(Event.AirPlayConnected)
+        override fun onControlConnection(peer: String) {
+            ConnectedPhone.iphone = null
+            owner.post(Event.AirPlayConnected)
+        }
+        override fun onPhoneName(name: String) { ConnectedPhone.iphone = name }
         override fun onVideoSize(width: Int, height: Int) { if (session === owner) videoSizeFlow.value = width to height }
         override fun onStreaming() = owner.post(Event.Streaming)
         override fun onRequestUi() {

@@ -58,6 +58,9 @@ class AirPlayServer(
         /** The phone opened a control connection. [peer] is the short address text. */
         fun onControlConnection(peer: String)
 
+        /** Drivxfnx: the iPhone's own name from the session SETUP, empty when it sent none. */
+        fun onPhoneName(name: String) = Unit
+
         /** The size of the picture in the screen config. */
         fun onVideoSize(width: Int, height: Int)
 
@@ -371,6 +374,7 @@ class AirPlayServer(
         private fun openSession(session: SetupNegotiation.Session): PlistValue.Dict? {
             if (sessionOpen) { AppLog.w("CarPlayNative: a second session SETUP was refused"); return null }
             sessionOpen = true
+            listener.onPhoneName(session.name)
             val quiet = PhoneSilence(elapsed()).also { silence = it }
             val timingPort = TimingChannel(sockets, peer, session.peerTimingPort, own, quiet, elapsed, nanoClock, wallClock).listen()
             val keepAlivePort = if (session.wantsKeepAlive) KeepAliveChannel(sockets, peer, own, quiet, elapsed).listen() else null

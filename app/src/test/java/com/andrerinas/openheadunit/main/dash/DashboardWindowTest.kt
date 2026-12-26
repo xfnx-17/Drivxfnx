@@ -158,6 +158,21 @@ class DashboardWindowTest {
     private fun text(id: Int) = views().filterIsInstance<android.widget.TextView>().firstOrNull { it.isShown && it.text.toString() == activity.getString(id) }
 
     @Test
+    fun `the bar names the iPhone`() {
+        fun shows(text: String) = views().filterIsInstance<TextView>().any { it.isShown && it.text.toString() == text }
+        com.andrerinas.openheadunit.aap.ConnectedPhone.iphone = "Sam's iPhone"
+        try {
+            hooks.carPlay = CarPlayLive.State.CONNECTED
+            // The status round reads the radios on a real thread, which is slow the first time.
+            assertTrue(awaitTrue(10_000) { settle(); shows("Apple CarPlay - Sam's iPhone") })
+            com.andrerinas.openheadunit.aap.ConnectedPhone.iphone = null
+            assertTrue(awaitTrue(10_000) { settle(); shows("Apple CarPlay") })
+        } finally {
+            com.andrerinas.openheadunit.aap.ConnectedPhone.iphone = null
+        }
+    }
+
+    @Test
     fun `with CarPlay the bar goes back to it and the card waits for the iPhone`() {
         assertTrue(text(R.string.dash_connect_to_play) != null)
         hooks.carPlay = CarPlayLive.State.CONNECTED

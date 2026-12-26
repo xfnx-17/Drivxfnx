@@ -25,6 +25,7 @@ class AirPlayServerTest {
 
     private class Events : AirPlayServer.Listener {
         val peers = CopyOnWriteArrayList<String>()
+        val names = CopyOnWriteArrayList<String>()
         val sizes = CopyOnWriteArrayList<Pair<Int, Int>>()
         val streaming = java.util.concurrent.atomic.AtomicInteger()
         val ended = CopyOnWriteArrayList<String>()
@@ -33,6 +34,7 @@ class AirPlayServerTest {
         @Volatile var whenEnded: () -> Unit = {}
         override fun onControlConnectionAccepted(peer: String) = accepts
         override fun onControlConnection(peer: String) { peers.add(peer) }
+        override fun onPhoneName(name: String) { names.add(name) }
         override fun onVideoSize(width: Int, height: Int) { sizes.add(width to height) }
         override fun onStreaming() { streaming.incrementAndGet() }
         override fun onEnded(reason: String) { ended.add(reason); whenEnded() }
@@ -118,6 +120,12 @@ class AirPlayServerTest {
         assertTrue(s.ports.keepAlive != null && s.ports.keepAlive!! > 0)
         assertTrue(s.ports.timing > 0 && s.ports.event > 0)
         assertTrue(awaitTrue { threadsAlive().isNotEmpty() })
+    }
+
+    @Test fun theSessionSetupTellsThePhonesNameAndTheLogDoesNot() {
+        session()
+        assertEquals(listOf("Phone"), events.names)
+        assertEquals(0, log.count("'Phone'"))
     }
 
     @Test fun aSessionSetupWithoutKeepAliveGetsNoKeepAlivePort() {

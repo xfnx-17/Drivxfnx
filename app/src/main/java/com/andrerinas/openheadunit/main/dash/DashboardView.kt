@@ -923,7 +923,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 addOpenButton { closeWindow(animate = false); hooks.onOpenProjection() }
             }
             DashAaStatusPolicy.State.CARPLAY -> {
-                aaTitle.setText(R.string.dash_aa_connected); aaSub.setText(R.string.projection_platform_carplay)
+                aaTitle.setText(R.string.dash_aa_connected); aaSub.text = listOfNotNull(context.getString(R.string.projection_platform_carplay), phone).joinToString(" - ")
                 addOpenButton { closeWindow(animate = false); hooks.onOpenProjection() }
             }
             DashAaStatusPolicy.State.CARPLAY_CONNECTING -> {
@@ -1011,7 +1011,7 @@ class DashboardView(context: Context, private val night: Boolean, private val ho
                 val showsWifi = settings.showsWifi()
                 val connected = comm.isConnected
                 val hotspot = if (connected) comm.wifiPeerIp?.let { withContext(Dispatchers.IO) { DeviceStatus.phoneHotspotName(context, it) } } else null
-                val phone = if (connected) DashAaStatusPolicy.phoneName(hotspot, ConnectedPhone.model) else null
+                val phone = if (connected) DashAaStatusPolicy.phoneName(hotspot, ConnectedPhone.model) else ConnectedPhone.iphone
                 renderAa(DashAaStatusPolicy.state(
                     connected = connected,
                     paused = showsWifi && settings.wirelessPaused,

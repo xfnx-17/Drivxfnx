@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import com.andrerinas.openheadunit.BuildConfig
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.aap.ConnectedPhone
 import com.andrerinas.openheadunit.connection.carplaybox.BoxAudioSink
 import com.andrerinas.openheadunit.connection.carplaybox.BoxVideoSink
 import com.andrerinas.openheadunit.connection.carplaynative.BoxGate
@@ -638,8 +639,11 @@ class CarPlayWirelessManager(
 
         override fun onControlConnection(peer: String) {
             AppLog.i("CarPlayWireless: AirPlay control connection from $peer")
+            ConnectedPhone.iphone = null
             onRaiseScreen()
         }
+
+        override fun onPhoneName(name: String) { ConnectedPhone.iphone = name }
 
         override fun onVideoSize(width: Int, height: Int) {
             videoSizeFlow.value = width to height
