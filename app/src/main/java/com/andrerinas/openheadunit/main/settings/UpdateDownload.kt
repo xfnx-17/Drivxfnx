@@ -53,25 +53,29 @@ internal fun downloadUpdate(
         load { percent -> bar.post { bar.isIndeterminate = false; bar.progress = percent } }
     }
     var problem = R.string.update_download_failed
-    val apk = try {
-        loading.await()
+    try {
+        val apk = try {
+            loading.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: NotAnUpdateException) {
+            problem = R.string.update_refused
+            null
+        } catch (e: Exception) {
+            AppLog.e("AppUpdate: download failed", e)
+            null
+        } finally {
+            loading.cancel()
+            dialog.dismiss()
+        }
+        // Android lets no app open another one from the background.
+        activity.lifecycle.withResumed {
+            if (apk == null || !AppUpdate.install(activity, apk)) showUpdateProblem(activity, problem, info.releaseUrl)
+        }
     } catch (e: CancellationException) {
         // ponytail: a screen that is made anew, as when day turns to night, ends the download. Keep it in App if users meet that.
         if (!stopped) ToastUtils.showToast(activity.applicationContext, problem, Toast.LENGTH_LONG, force = true)
         throw e
-    } catch (e: NotAnUpdateException) {
-        problem = R.string.update_refused
-        null
-    } catch (e: Exception) {
-        AppLog.e("AppUpdate: download failed", e)
-        null
-    } finally {
-        loading.cancel()
-        dialog.dismiss()
-    }
-    // Android lets no app open another one from the background.
-    activity.lifecycle.withResumed {
-        if (apk == null || !AppUpdate.install(activity, apk)) showUpdateProblem(activity, problem, info.releaseUrl)
     }
 }
 

@@ -64,6 +64,8 @@ class UpdateCheckerTest {
         val got = read(release("1.0.2-test", """"prerelease": true,"""), release("1.0.3", """"draft": true,"""), release("1.0.0"))
         assertFalse(got.isUpdateAvailable)
         assertFalse("the box was forgotten", read(release("1.0.2-test"), release("1.0.0")).isUpdateAvailable)
+        val builtName = release("1.0.2-test").replace("Drivxfnx-1.0.2-test.apk", "com.xfnx.drivxfnx_1.0.2.apk")
+        assertFalse("only the tag says it", read(builtName, release("1.0.0")).isUpdateAvailable)
     }
 
     @Test

@@ -133,8 +133,10 @@ object UpdateChecker {
                 pageUrl = rel.optString("html_url", GITHUB_RELEASES_WEB),
                 assets = assetPairs(rel.optJSONArray("assets"))
             )
-            // Its name tells it too, if the box "pre-release" on GitHub was forgotten.
-            if (UpdateLinkPolicy.versionOf(release)?.first?.preReleaseStage == STABLE) releases.add(release)
+            // Its name or tag tells it too, if the box "pre-release" on GitHub was forgotten.
+            val version = UpdateLinkPolicy.versionOf(release)?.first ?: continue
+            val tag = AppVersion.parse(release.tag) ?: version
+            if (version.preReleaseStage == STABLE && tag.preReleaseStage == STABLE) releases.add(release)
         }
         if (releases.isEmpty()) throw IOException("no release in the answer")
         releases.filter(UpdateLinkPolicy::tagDisagrees).forEach {

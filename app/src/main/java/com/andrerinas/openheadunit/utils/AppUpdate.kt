@@ -16,7 +16,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** The loaded file is not a newer version of this app by the same signer. */
+/** The loaded file is not this app, by another signer, or older than the installed version. */
 class NotAnUpdateException : IOException("not an update for this app")
 
 /** Drivxfnx: loads a new version inside the app and hands it to Android's installer, which asks the user. */
@@ -84,14 +84,17 @@ object AppUpdate {
         }
     }
 
-    /** True if [apk] is this app, made by the same signer, and newer. Android checks the signer again when it installs. */
+    /**
+     * True if [apk] is this app, made by the same signer, and not older: a test version can have the number of the
+     * real one. Android checks the signer again when it installs.
+     */
     @Suppress("DEPRECATION") // The newer way to read signers gives none for a file on some versions of Android.
     fun isUpdate(context: Context, apk: File): Boolean {
         val pm = context.packageManager
         val new = pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNATURES)
         val own = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
         val signers = own.signatures?.toSet().orEmpty()
-        return (new != null && new.packageName == own.packageName && new.versionCode > own.versionCode &&
+        return (new != null && new.packageName == own.packageName && new.versionCode >= own.versionCode &&
             signers.isNotEmpty() && new.signatures?.toSet() == signers).also {
             AppLog.i("$TAG: loaded ${new?.packageName} ${new?.versionName} (${new?.versionCode}), an update: $it")
         }

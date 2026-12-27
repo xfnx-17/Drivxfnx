@@ -17,7 +17,7 @@ class LyricsHttpException(val code: Int, val retryAfterSec: Long? = null) : IOEx
 /**
  * Drivxfnx: the request every lyrics source makes, the weather and the updates. Blocking: call it off the main thread.
  *
- * [context] lets Android < 5 use TLS 1.2 and up-to-date root certificates (Conscrypt), as
+ * [context] lets Android < 7.1 use up-to-date root certificates, and Android < 5 TLS 1.2 (Conscrypt), as
  * the platform HTTPS stack there can't reach these services.
  */
 class LyricsHttp(

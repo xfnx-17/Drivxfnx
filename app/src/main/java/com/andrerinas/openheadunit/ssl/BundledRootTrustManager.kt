@@ -11,8 +11,9 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 /**
- * The system trust store first, then two bundled roots. Below API 21 the platform store predates
+ * The system trust store first, then the bundled roots. Below API 21 the platform store predates
  * USERTrust ECC, the root GitHub's chain ends at, so the update check could never validate it.
+ * Drivxfnx: ISRG Root X1 is missing below Android 7.1.1. GitHub's API, the weather and LRC.RED end at it.
  */
 class BundledRootTrustManager(roots: List<X509Certificate>) : X509TrustManager {
 
@@ -34,7 +35,7 @@ class BundledRootTrustManager(roots: List<X509Certificate>) : X509TrustManager {
         system.acceptedIssuers + bundled.acceptedIssuers
 
     companion object {
-        val ROOT_RESOURCES = intArrayOf(R.raw.usertrust_ecc_root, R.raw.usertrust_rsa_root)
+        val ROOT_RESOURCES = intArrayOf(R.raw.usertrust_ecc_root, R.raw.usertrust_rsa_root, R.raw.isrg_root_x1)
 
         fun create(context: Context): BundledRootTrustManager =
             BundledRootTrustManager(ROOT_RESOURCES.map { id ->

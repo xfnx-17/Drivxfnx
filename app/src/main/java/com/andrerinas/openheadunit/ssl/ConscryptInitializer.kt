@@ -58,12 +58,13 @@ object ConscryptInitializer {
 
     // Registering the provider does not move HttpsURLConnection off the platform stack, whose hello
     // below API 21 offers no TLS 1.2, and its root store lacks the roots in BundledRootTrustManager.
+    // Drivxfnx: from API 21 to 24 the platform stack is good enough, only a root is missing.
     @Synchronized
     fun httpsSocketFactory(context: Context): SSLSocketFactory? {
-        if (!isNeededForTls12() || !conscryptAvailable) return null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1 || (isNeededForTls12() && !conscryptAvailable)) return null
         httpsFactory?.let { return it }
         return try {
-            val context = SSLContext.getInstance("TLS", "Conscrypt").apply {
+            val context = (if (isNeededForTls12()) SSLContext.getInstance("TLS", "Conscrypt") else SSLContext.getInstance("TLS")).apply {
                 init(null, arrayOf(BundledRootTrustManager.create(context)), null)
             }
             ModernTlsSocketFactory(context.socketFactory).also { httpsFactory = it }

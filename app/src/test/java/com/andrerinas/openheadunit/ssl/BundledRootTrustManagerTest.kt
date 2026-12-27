@@ -36,8 +36,18 @@ class BundledRootTrustManagerTest {
     }
 
     @Test
-    fun bothRootsAreSelfSignedCertificateAuthorities() {
-        for (cert in listOf(load("usertrust_ecc_root"), load("usertrust_rsa_root"))) {
+    fun isrgRootIsPinnedByFingerprint() {
+        val cert = load("isrg_root_x1")
+        assertEquals(
+            "96:BC:EC:06:26:49:76:F3:74:60:77:9A:CF:28:C5:A7:CF:E8:A3:C0:AA:E1:1A:8F:FC:EE:05:C0:BD:DF:08:C6",
+            sha256(cert)
+        )
+        assertTrue(cert.subjectX500Principal.name.contains("ISRG Root X1"))
+    }
+
+    @Test
+    fun allRootsAreSelfSignedCertificateAuthorities() {
+        for (cert in listOf(load("usertrust_ecc_root"), load("usertrust_rsa_root"), load("isrg_root_x1"))) {
             assertEquals(cert.subjectX500Principal, cert.issuerX500Principal)
             cert.verify(cert.publicKey)
             assertTrue(cert.basicConstraints >= 0)

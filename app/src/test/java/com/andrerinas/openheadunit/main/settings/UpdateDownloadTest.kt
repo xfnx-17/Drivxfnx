@@ -135,6 +135,17 @@ class UpdateDownloadTest {
     }
 
     @Test
+    fun `the user is told when the screen is gone before the installer could open`() {
+        val job = downloadUpdate(activity, info) { loaded("me") }
+        screen.pause().stop()
+        repeat(40) { Thread.sleep(5); shadowOf(Looper.getMainLooper()).idle() }
+        screen.destroy()
+        await(job)
+        assertNull(started())
+        assertEquals(app.getString(R.string.update_download_failed), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
     fun `a closed screen closes the dialog`() {
         val answer = CountDownLatch(1)
         val job = downloadUpdate(activity, info) { answer.await(); loaded("me") }

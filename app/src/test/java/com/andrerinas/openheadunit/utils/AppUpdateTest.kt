@@ -147,7 +147,10 @@ class AppUpdateTest {
     }
 
     @Test
-    fun `a newer file of this app and this signer is an update`() = assertTrue(isUpdate(packageInfo(signers = arrayOf("me"))))
+    fun `a file of this app and this signer is an update`() {
+        assertTrue(isUpdate(packageInfo(signers = arrayOf("me"))))
+        assertTrue("the real one after its test version", isUpdate(packageInfo(version = 161, signers = arrayOf("me"))))
+    }
 
     @Test
     fun `nothing else is`() {
@@ -155,7 +158,6 @@ class AppUpdateTest {
         assertFalse("another signer beside ours", isUpdate(packageInfo(signers = arrayOf("me", "other"))))
         assertFalse("no signer", isUpdate(packageInfo()))
         assertFalse("another app", isUpdate(packageInfo(name = "com.andrerinas.headunitrevived", signers = arrayOf("me"))))
-        assertFalse("the same version", isUpdate(packageInfo(version = 161, signers = arrayOf("me"))))
         assertFalse("an older version", isUpdate(packageInfo(version = 160, signers = arrayOf("me"))))
         assertFalse("not an app", isUpdate(null))
     }
