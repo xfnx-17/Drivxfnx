@@ -978,6 +978,12 @@
     <string name="open_play_store">Buka Play Store</string>
     <string name="open_github_releases">Buka GitHub Releases</string>
     <string name="download_apk">Unduh APK</string>
+    <string name="update_in_app_message">Versi %1$s tersedia. Drivxfnx mengunduhnya, lalu Android meminta Anda memasangnya. Saat pertama kali, Android juga meminta Anda mengizinkan pemasangan dari Drivxfnx.</string>
+    <string name="update_major_message">Versi %1$s adalah pembaruan besar. Halamannya di GitHub menunjukkan apa yang berubah dan berisi APK.</string>
+    <string name="update_downloading">Mengunduh versi %1$s</string>
+    <string name="update_download_failed">Pembaruan tidak dapat diunduh atau dibuka. Periksa koneksi internet Anda dan coba lagi, atau ambil APK dari GitHub.</string>
+    <string name="update_refused">Berkas yang diunduh bukan pembaruan yang sah untuk aplikasi ini, jadi berkas itu dihapus.</string>
+    <string name="update_no_browser">Tidak ada browser yang dapat dibuka. Buka alamat ini di ponsel Anda: %1$s</string>
     <string name="about_title">Tentang Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

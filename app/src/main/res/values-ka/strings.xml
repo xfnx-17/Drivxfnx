@@ -540,6 +540,12 @@
     <string name="open_play_store">Play Store-ის გახსნა</string>
     <string name="open_github_releases">GitHub Releases-ის გახსნა</string>
     <string name="download_apk">APK-ის ჩამოტვირთვა</string>
+    <string name="update_in_app_message">ხელმისაწვდომია ვერსია %1$s. Drivxfnx ჩამოტვირთავს მას, შემდეგ Android მოგთხოვთ დაყენებას. პირველად Android ასევე მოგთხოვთ Drivxfnx-იდან დაყენების ნებართვას.</string>
+    <string name="update_major_message">ვერსია %1$s დიდი განახლებაა. მისი გვერდი GitHub-ზე აჩვენებს ცვლილებებს და შეიცავს APK-ს.</string>
+    <string name="update_downloading">იტვირთება ვერსია %1$s</string>
+    <string name="update_download_failed">განახლების ჩამოტვირთვა ან გახსნა ვერ მოხერხდა. შეამოწმეთ ინტერნეტთან კავშირი და სცადეთ ხელახლა, ან აიღეთ APK GitHub-იდან.</string>
+    <string name="update_refused">ჩამოტვირთული ფაილი არ არის ამ აპის სწორი განახლება, ამიტომ წაიშალა.</string>
+    <string name="update_no_browser">ბრაუზერის გახსნა ვერ მოხერხდა. გახსენით ეს მისამართი ტელეფონში: %1$s</string>
     <string name="about_title">Drivxfnx-ის შესახებ</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

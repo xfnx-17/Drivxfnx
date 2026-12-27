@@ -488,6 +488,12 @@
     <string name="open_play_store">Otevřít Play Store</string>
     <string name="open_github_releases">Přejít na GitHub Releases</string>
     <string name="download_apk">Stáhnout APK</string>
+    <string name="update_in_app_message">Je k dispozici verze %1$s. Drivxfnx ji stáhne a Android vás pak požádá o instalaci. Poprvé vás Android také požádá o povolení instalací z aplikace Drivxfnx.</string>
+    <string name="update_major_message">Verze %1$s je velká aktualizace. Její stránka na GitHubu ukazuje, co se mění, a obsahuje APK.</string>
+    <string name="update_downloading">Stahování verze %1$s</string>
+    <string name="update_download_failed">Aktualizaci se nepodařilo stáhnout nebo otevřít. Zkontrolujte připojení k internetu a zkuste to znovu, nebo si stáhněte APK z GitHubu.</string>
+    <string name="update_refused">Stažený soubor není platná aktualizace této aplikace, proto byl smazán.</string>
+    <string name="update_no_browser">Nepodařilo se otevřít žádný prohlížeč. Otevřete tuto adresu v telefonu: %1$s</string>
     <string name="about_title">O aplikaci Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

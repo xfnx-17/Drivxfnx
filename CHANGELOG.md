@@ -8,6 +8,7 @@ The first release. It is built on Open Headunit 4.2.0, whose own list of changes
 - Lyrics strip over Android Auto with the current line of the song. Lyrics come from LRCLIB and LRC.RED; where a song has a time for every word, the line fills up as it is sung.
 - CarPlay with the Apple chip that some head units have. Without a cable it uses a Wi-Fi network that the head unit and the iPhone both join.
 - An app that plays sound on the head unit, such as YouTube, pauses the music on the phone. The music goes on when that app stops.
+- "Check for updates" in the settings downloads a newer version in the app, checks its signature and opens Android's installer. A new main version opens its page on GitHub.
 - The settings backup also holds the projection platform and the apps hidden from the app drawer.
 - The blurred background, the mix of several sounds and the decryption of CarPlay are written in Rust, for Android 5 or later.
 

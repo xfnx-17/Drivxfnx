@@ -977,6 +977,12 @@
     <string name="open_play_store">Play Store खोलें</string>
     <string name="open_github_releases">GitHub Releases खोलें</string>
     <string name="download_apk">APK डाउनलोड करें</string>
+    <string name="update_in_app_message">संस्करण %1$s उपलब्ध है। Drivxfnx इसे डाउनलोड करता है, फिर Android आपसे इसे इंस्टॉल करने के लिए पूछता है। पहली बार Android यह भी पूछता है कि Drivxfnx से इंस्टॉल करने की अनुमति दें या नहीं।</string>
+    <string name="update_major_message">संस्करण %1$s एक बड़ा अपडेट है। GitHub पर इसके पेज में बदलाव दिखते हैं और APK मिलता है।</string>
+    <string name="update_downloading">संस्करण %1$s डाउनलोड हो रहा है</string>
+    <string name="update_download_failed">अपडेट डाउनलोड नहीं हो सका या खुल नहीं सका। अपना इंटरनेट कनेक्शन जांचें और फिर कोशिश करें, या GitHub से APK लें।</string>
+    <string name="update_refused">डाउनलोड की गई फ़ाइल इस ऐप का मान्य अपडेट नहीं है, इसलिए उसे हटा दिया गया।</string>
+    <string name="update_no_browser">कोई ब्राउज़र नहीं खुल सका। यह पता अपने फ़ोन पर खोलें: %1$s</string>
     <string name="about_title">Drivxfnx के बारे में</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

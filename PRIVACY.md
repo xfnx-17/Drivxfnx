@@ -1,13 +1,13 @@
 # Privacy Policy for Drivxfnx
 
-**Last updated:** December 26, 2026
+**Last updated:** December 27, 2026
 
 Drivxfnx (package name `com.xfnx.drivxfnx`) is a free, open-source app published at https://github.com/xfnx-17/Drivxfnx. It is based on Open Headunit by André Rinas, who does not publish this app.
 
 ## In short
 
 - No account, no ads, no analytics. The Drivxfnx project runs no servers and receives no data from the app.
-- Lyrics and dashboard weather contact outside services. Both are on from the start, and you can switch each one off in Settings. The map for picking a place contacts one too, but only when you open it.
+- Lyrics and dashboard weather contact outside services. Both are on from the start, and you can switch each one off in Settings. The map for picking a place and the check for updates each contact one too, but only when you open or tap them.
 - Use wireless Android Auto and CarPlay on a network you trust, such as your own hotspot, and install only apps you trust on the unit.
 
 ## What leaves the device
@@ -17,6 +17,7 @@ Drivxfnx (package name `com.xfnx.drivxfnx`) is a free, open-source app published
 - **Weather (Open-Meteo, open-meteo.com):** the unit's location, rounded to about 1 km, is sent every 30 minutes while the dashboard is on the screen and location permission is granted. Turn off: Settings, Weather on the dashboard.
 - **Town name:** with weather on, Android's own geocoder turns the same rounded location into a town name. On units with Google services, Google provides it.
 - **Map (OpenStreetMap, openstreetmap.org):** when you open the map to pick a place, the map images for the area shown are downloaded, which reveals that area.
+- **Updates (GitHub, github.com):** when you tap "Check for updates", the app asks GitHub for the list of Drivxfnx versions. If you then choose to download one, it comes from GitHub too. The app never checks by itself.
 - **Your phone:** Android Auto on the phone receives your taps and button presses, the unit's Bluetooth address and screen size, the car and unit names set in the app, whether it is day or night, and microphone audio while it asks for it (voice commands, calls). It also receives the unit's GPS position, unless you turn off "Use this unit's GPS in Android Auto". When the unit makes the Wi-Fi network for wireless Android Auto, the phone receives its name and password.
 - **Your iPhone:** CarPlay on the iPhone receives the unit's name, app version, Bluetooth address and screen size, whether it is day or night, and your taps and button presses. With wireless CarPlay on, it also receives the name of the Wi-Fi network the unit is on, and its password if you saved it in the app. It does not receive the unit's location or microphone.
 - **USB CarPlay box (optional):** receives your taps, and microphone audio while it asks for it.
@@ -53,6 +54,7 @@ You can refuse each of these. The app works without it, except for the function 
 - **Modify system settings (optional):** turns the hotspot on, and changes the screen brightness from the home screen.
 - **Storage (Android 10 and older, optional):** settings backups, exported logs and your own loading picture.
 - **Notification access (optional):** reads which media app is playing. Notifications are not read.
+- **Install unknown apps (optional):** opens Android's installer with an update you downloaded in the app. Android asks you before it installs anything.
 - **VPN (optional):** a VPN inside the unit that carries no traffic. It is used for Android Auto on the unit itself without internet, or if you turn on "Keep the offline VPN up while connected". Other apps have no internet while it is on.
 - **Device admin (optional):** turns the screen off when the car's power goes away.
 - **System log (optional, Android 12 and older):** reads the steering wheel buttons of some cars. It can be granted only with a computer.

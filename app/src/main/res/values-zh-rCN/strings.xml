@@ -487,6 +487,12 @@
     <string name="open_play_store">打开 Play 商店</string>
     <string name="open_github_releases">打开 GitHub Releases</string>
     <string name="download_apk">下载 APK</string>
+    <string name="update_in_app_message">有新版本 %1$s 可用。Drivxfnx 会下载它，然后 Android 会询问您是否安装。第一次时，Android 还会请您允许从 Drivxfnx 安装应用。</string>
+    <string name="update_major_message">版本 %1$s 是一次大更新。GitHub 页面上有更新内容和 APK。</string>
+    <string name="update_downloading">正在下载版本 %1$s</string>
+    <string name="update_download_failed">无法下载或打开更新。请检查网络连接后重试，或从 GitHub 获取 APK。</string>
+    <string name="update_refused">下载的文件不是此应用的有效更新，已将其删除。</string>
+    <string name="update_no_browser">无法打开浏览器。请在手机上打开此地址：%1$s</string>
     <string name="about_title">关于 Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

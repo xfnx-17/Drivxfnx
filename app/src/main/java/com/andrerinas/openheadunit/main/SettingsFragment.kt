@@ -68,7 +68,10 @@ import com.andrerinas.openheadunit.decoder.video.VideoFaultInjector
 import com.andrerinas.openheadunit.decoder.video.DeviceMemoryProfile
 import com.andrerinas.openheadunit.main.settings.DisplaysChoices
 import com.andrerinas.openheadunit.main.settings.SettingItem
+import com.andrerinas.openheadunit.main.settings.downloadUpdate
+import com.andrerinas.openheadunit.main.settings.openUpdatePage
 import com.andrerinas.openheadunit.main.settings.showNumericInputDialog
+import com.andrerinas.openheadunit.main.settings.showUpdateProblem
 import com.andrerinas.openheadunit.main.settings.SettingsAdapter
 import com.andrerinas.openheadunit.main.settings.confirmRemoveScreenOffGrant
 import com.andrerinas.openheadunit.main.settings.requestScreenOffGrant
@@ -3661,8 +3664,7 @@ class SettingsFragment : Fragment() {
             onClick = { /* Read only */ }
         ))
 
-        // Drivxfnx: hidden while UpdateChecker.ENABLED is false (it points at the upstream project).
-        if (UpdateChecker.ENABLED) items.add(SettingItem.SettingEntry(
+        items.add(SettingItem.SettingEntry(
             stableId = "check_for_updates",
             nameResId = R.string.check_for_updates,
             value = getString(R.string.check_for_updates_description),
@@ -6236,11 +6238,12 @@ class SettingsFragment : Fragment() {
             result.fold(
                 onSuccess = { info ->
                     if (info.isUpdateAvailable) {
-                        val message = if (info.isPlayStore) {
-                            getString(R.string.update_available_playstore_message, info.latestVersionName)
-                        } else {
-                            getString(R.string.update_available_github_message, info.latestVersionName)
-                        }
+                        val message = getString(when {
+                            info.isPlayStore -> R.string.update_available_playstore_message
+                            info.isMajor -> R.string.update_major_message
+                            info.inApp -> R.string.update_in_app_message
+                            else -> R.string.update_available_github_message
+                        }, info.latestVersionName)
 
                         val builder = MaterialAlertDialogBuilder(ctx, R.style.DarkAlertDialog)
                             .setTitle(R.string.update_available_title)
@@ -6252,12 +6255,17 @@ class SettingsFragment : Fragment() {
                                 UpdateChecker.openPlayStore(ctx)
                             }
                         } else {
-                            val (primary, secondary) = UpdateLinkPolicy.choices(info.apkUrl)
+                            // Drivxfnx: a new main version leads to its page, a smaller one is loaded in the app.
+                            val (primary, secondary) = UpdateLinkPolicy.choices(info.apkUrl.takeUnless { info.isMajor })
                             val open = { choice: UpdateLinkPolicy.Choice ->
                                 val apk = choice == UpdateLinkPolicy.Choice.APK
-                                val link = if (apk) info.apkUrl ?: info.releaseUrl else info.releaseUrl
-                                AppLog.i("SettingsFragment: opening update link (${if (apk) "apk" else "release page"}) $link")
-                                UpdateChecker.openGitHubReleases(ctx, link)
+                                if (apk && info.inApp) {
+                                    downloadUpdate(ctx, viewLifecycleOwner, info)
+                                } else {
+                                    val link = if (apk) info.apkUrl ?: info.releaseUrl else info.releaseUrl
+                                    AppLog.i("SettingsFragment: opening update link (${if (apk) "apk" else "release page"}) $link")
+                                    openUpdatePage(ctx, link)
+                                }
                             }
                             val label = { choice: UpdateLinkPolicy.Choice ->
                                 if (choice == UpdateLinkPolicy.Choice.APK) R.string.download_apk else R.string.open_github_releases
@@ -6276,13 +6284,7 @@ class SettingsFragment : Fragment() {
                             .show()
                     }
                 },
-                onFailure = {
-                    MaterialAlertDialogBuilder(ctx, R.style.DarkAlertDialog)
-                        .setTitle(R.string.check_for_updates)
-                        .setMessage(R.string.update_check_failed)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show()
-                }
+                onFailure = { showUpdateProblem(ctx, R.string.update_check_failed) }
             )
         }
     }

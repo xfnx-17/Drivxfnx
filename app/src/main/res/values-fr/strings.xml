@@ -801,6 +801,12 @@
     <string name="open_play_store">Ouvrir le Play Store</string>
     <string name="open_github_releases">Ouvrir GitHub Releases</string>
     <string name="download_apk">Télécharger l\'APK</string>
+    <string name="update_in_app_message">La version %1$s est disponible. Drivxfnx la télécharge, puis Android vous demande de l\'installer. La première fois, Android vous demande aussi d\'autoriser les installations depuis Drivxfnx.</string>
+    <string name="update_major_message">La version %1$s est une mise à jour importante. Sa page sur GitHub montre ce qui change et contient l\'APK.</string>
+    <string name="update_downloading">Téléchargement de la version %1$s</string>
+    <string name="update_download_failed">Impossible de télécharger ou d\'ouvrir la mise à jour. Vérifiez votre connexion Internet et réessayez, ou récupérez l\'APK sur GitHub.</string>
+    <string name="update_refused">Le fichier téléchargé n\'est pas une mise à jour valide de cette application, il a donc été supprimé.</string>
+    <string name="update_no_browser">Aucun navigateur n\'a pu être ouvert. Ouvrez cette adresse sur votre téléphone : %1$s</string>
     <string name="about_title">À propos d\'Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

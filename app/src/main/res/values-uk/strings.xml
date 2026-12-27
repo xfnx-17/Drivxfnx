@@ -515,6 +515,12 @@
     <string name="open_play_store">Відкрити Play Store</string>
     <string name="open_github_releases">Відкрити GitHub Releases</string>
     <string name="download_apk">Завантажити APK</string>
+    <string name="update_in_app_message">Доступна версія %1$s. Drivxfnx завантажить її, а потім Android запропонує встановити. Уперше Android також попросить дозволити встановлення з Drivxfnx.</string>
+    <string name="update_major_message">Версія %1$s — велике оновлення. На її сторінці в GitHub описано зміни та є APK.</string>
+    <string name="update_downloading">Завантаження версії %1$s</string>
+    <string name="update_download_failed">Не вдалося завантажити або відкрити оновлення. Перевірте з\'єднання з інтернетом і спробуйте ще раз або візьміть APK з GitHub.</string>
+    <string name="update_refused">Завантажений файл не є правильним оновленням цього застосунку, тому його видалено.</string>
+    <string name="update_no_browser">Не вдалося відкрити браузер. Відкрийте цю адресу на телефоні: %1$s</string>
     <string name="about_title">Про Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

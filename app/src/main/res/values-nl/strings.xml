@@ -487,6 +487,12 @@
     <string name="open_play_store">Play Store openen</string>
     <string name="open_github_releases">GitHub Releases openen</string>
     <string name="download_apk">APK downloaden</string>
+    <string name="update_in_app_message">Versie %1$s is beschikbaar. Drivxfnx downloadt de versie, daarna vraagt Android of je die wilt installeren. De eerste keer vraagt Android ook of Drivxfnx apps mag installeren.</string>
+    <string name="update_major_message">Versie %1$s is een grote update. De pagina op GitHub laat zien wat er verandert en bevat de APK.</string>
+    <string name="update_downloading">Versie %1$s wordt gedownload</string>
+    <string name="update_download_failed">De update kon niet worden gedownload of geopend. Controleer je internetverbinding en probeer het opnieuw, of haal de APK van GitHub.</string>
+    <string name="update_refused">Het gedownloade bestand is geen geldige update voor deze app en is verwijderd.</string>
+    <string name="update_no_browser">Er kon geen browser worden geopend. Open dit adres op je telefoon: %1$s</string>
     <string name="about_title">Over Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

@@ -5,15 +5,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import com.andrerinas.openheadunit.BuildConfig
-import com.andrerinas.openheadunit.ssl.ConscryptInitializer
+import com.andrerinas.openheadunit.lyrics.LyricsHttp
+import com.andrerinas.openheadunit.lyrics.LyricsNetworks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import java.io.BufferedReader
-import java.io.InputStreamReader
-import java.net.HttpURLConnection
+import java.io.IOException
 import java.net.URL
-import javax.net.ssl.HttpsURLConnection
 
 data class AppVersion(
     val major: Int,
@@ -78,20 +76,18 @@ data class UpdateInfo(
     val currentVersionName: String,
     val releaseUrl: String,
     val apkUrl: String?,
-    val isPlayStore: Boolean
+    val isPlayStore: Boolean,
+    /** Drivxfnx: a new main version (2.0.0). Its page tells what changed. */
+    val isMajor: Boolean = false,
+    /** Drivxfnx: [AppUpdate] loads it; else the browser does. */
+    val inApp: Boolean = false
 )
 
 object UpdateChecker {
     private const val TAG = "UpdateChecker"
 
-    /**
-     * Drivxfnx: update checks are off. The release URLs below belong to the upstream
-     * Open Headunit project, whose APKs are a different app (different applicationId).
-     * Point them at Drivxfnx's own releases before turning this back on.
-     */
-    const val ENABLED = false
-    private const val GITHUB_RELEASES_API = "https://api.github.com/repos/andreknieriem/open-headunit/releases?per_page=5"
-    const val GITHUB_RELEASES_WEB = "https://github.com/andreknieriem/open-headunit/releases"
+    private const val GITHUB_RELEASES_API = "https://api.github.com/repos/xfnx-17/Drivxfnx/releases?per_page=5"
+    const val GITHUB_RELEASES_WEB = "https://github.com/xfnx-17/Drivxfnx/releases"
 
     fun isPlayStoreInstallation(context: Context): Boolean {
         if (BuildConfig.FLAVOR == "playstore") return true
@@ -109,72 +105,52 @@ object UpdateChecker {
     }
 
     suspend fun check(context: Context): Result<UpdateInfo> = withContext(Dispatchers.IO) {
-        if (!ENABLED) return@withContext Result.failure(IllegalStateException("Update checks are disabled in Drivxfnx"))
         try {
-            val url = URL(GITHUB_RELEASES_API)
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 8000
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "OpenHeadunit-App")
-                setRequestProperty("Accept", "application/vnd.github.v3+json")
-            }
-            if (conn is HttpsURLConnection) {
-                ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
-            }
-
-            val code = conn.responseCode
-            if (code != 200) {
-                return@withContext Result.failure(Exception("HTTP error $code from GitHub API"))
-            }
-
-            val responseText = conn.inputStream.use { stream ->
-                BufferedReader(InputStreamReader(stream)).readText()
-            }
-
-            val releasesJson = JSONArray(responseText)
-            if (releasesJson.length() == 0) {
-                return@withContext Result.failure(Exception("No releases found"))
-            }
-
-            val releases = ArrayList<UpdateLinkPolicy.Release>(releasesJson.length())
-            for (i in 0 until releasesJson.length()) {
-                val rel = releasesJson.getJSONObject(i)
-                if (rel.optBoolean("draft", false)) continue
-                releases.add(UpdateLinkPolicy.Release(
-                    tag = rel.optString("tag_name", ""),
-                    pageUrl = rel.optString("html_url", GITHUB_RELEASES_WEB),
-                    assets = assetPairs(rel.optJSONArray("assets"))
-                ))
-            }
-            if (releases.none { UpdateLinkPolicy.versionOf(it) != null }) {
-                return@withContext Result.failure(Exception("Could not parse any release versions"))
-            }
-            releases.filter(UpdateLinkPolicy::tagDisagrees).forEach {
-                AppLog.w("$TAG: release tag ${it.tag} disagrees with its APK name; using the APK's version")
-            }
-
-            val newest = UpdateLinkPolicy.newestInstallable(releases)
-            val currentVersion = AppVersion.parse(BuildConfig.VERSION_NAME)
-            val isUpdateAvailable = newest != null && currentVersion != null && newest.version > currentVersion
-            if (newest == null) AppLog.i("$TAG: no listed release has its APK uploaded yet")
-
-            val isPlayStore = isPlayStoreInstallation(context)
-
-            Result.success(
-                UpdateInfo(
-                    isUpdateAvailable = isUpdateAvailable,
-                    latestVersionName = newest?.versionName ?: BuildConfig.VERSION_NAME,
-                    currentVersionName = BuildConfig.VERSION_NAME,
-                    releaseUrl = newest?.pageUrl ?: GITHUB_RELEASES_WEB,
-                    apkUrl = newest?.apkUrl,
-                    isPlayStore = isPlayStore
-                )
-            )
+            // Drivxfnx: over the same network as the lyrics, such as the phone's hotspot.
+            val answer = LyricsHttp(context) { LyricsNetworks.pick(context)?.first }.get(URL(GITHUB_RELEASES_API))
+                ?: throw IOException("HTTP 404 from GitHub")
+            Result.success(read(answer, BuildConfig.VERSION_NAME, isPlayStoreInstallation(context)))
         } catch (e: Exception) {
             AppLog.e("$TAG: Update check failed: ${e.message}", e)
             Result.failure(e)
         }
+    }
+
+    /** What the list of releases that GitHub sent means for an app of version [current]. */
+    internal fun read(answer: String, current: String, isPlayStore: Boolean, android: Int = Build.VERSION.SDK_INT): UpdateInfo {
+        val releasesJson = JSONArray(answer)
+        val releases = ArrayList<UpdateLinkPolicy.Release>(releasesJson.length())
+        for (i in 0 until releasesJson.length()) {
+            val rel = releasesJson.getJSONObject(i)
+            // Drivxfnx: a pre-release is a test version, for nobody but its testers.
+            if (rel.optBoolean("draft", false) || rel.optBoolean("prerelease", false)) continue
+            releases.add(UpdateLinkPolicy.Release(
+                tag = rel.optString("tag_name", ""),
+                pageUrl = rel.optString("html_url", GITHUB_RELEASES_WEB),
+                assets = assetPairs(rel.optJSONArray("assets"))
+            ))
+        }
+        releases.filter(UpdateLinkPolicy::tagDisagrees).forEach {
+            AppLog.w("$TAG: release tag ${it.tag} disagrees with its APK name; using the APK's version")
+        }
+
+        val newest = UpdateLinkPolicy.newestInstallable(releases)
+        val currentVersion = AppVersion.parse(current)
+        val isUpdateAvailable = newest != null && currentVersion != null && newest.version > currentVersion
+        val isMajor = newest != null && currentVersion != null && newest.version.major > currentVersion.major
+        if (newest == null) AppLog.i("$TAG: no listed release has its APK uploaded yet")
+
+        return UpdateInfo(
+            isUpdateAvailable = isUpdateAvailable,
+            latestVersionName = newest?.versionName ?: current,
+            currentVersionName = current,
+            releaseUrl = newest?.pageUrl ?: GITHUB_RELEASES_WEB,
+            apkUrl = newest?.apkUrl,
+            isPlayStore = isPlayStore,
+            isMajor = isMajor,
+            // Below Android 7 the installer cannot read a file that stays in the app's private storage.
+            inApp = isUpdateAvailable && !isMajor && android >= Build.VERSION_CODES.N
+        )
     }
 
     private fun assetPairs(assets: JSONArray?): List<Pair<String, String>> {
@@ -208,14 +184,17 @@ object UpdateChecker {
         }
     }
 
-    fun openGitHubReleases(context: Context, url: String = GITHUB_RELEASES_WEB) {
-        try {
+    /** False if no browser opened. */
+    fun openGitHubReleases(context: Context, url: String = GITHUB_RELEASES_WEB): Boolean {
+        return try {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
+            true
         } catch (e: Exception) {
             AppLog.e("$TAG: Failed to open GitHub releases URL: $url", e)
+            false
         }
     }
 }

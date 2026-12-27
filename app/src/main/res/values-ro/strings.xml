@@ -514,6 +514,12 @@
     <string name="open_play_store">Deschide Play Store</string>
     <string name="open_github_releases">Deschide GitHub Releases</string>
     <string name="download_apk">Descarcă APK</string>
+    <string name="update_in_app_message">Versiunea %1$s este disponibilă. Drivxfnx o descarcă, apoi Android îți cere să o instalezi. Prima dată, Android îți cere și să permiți instalările din Drivxfnx.</string>
+    <string name="update_major_message">Versiunea %1$s este o actualizare mare. Pagina ei de pe GitHub arată ce se schimbă și conține APK-ul.</string>
+    <string name="update_downloading">Se descarcă versiunea %1$s</string>
+    <string name="update_download_failed">Actualizarea nu a putut fi descărcată sau deschisă. Verifică conexiunea la internet și încearcă din nou sau ia APK-ul de pe GitHub.</string>
+    <string name="update_refused">Fișierul descărcat nu este o actualizare validă pentru această aplicație, așa că a fost șters.</string>
+    <string name="update_no_browser">Nu s-a putut deschide niciun browser. Deschide această adresă pe telefon: %1$s</string>
     <string name="about_title">Despre Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

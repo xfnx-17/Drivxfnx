@@ -28,6 +28,9 @@ head unit into a display for your phone.
   (auto-start on boot or when a phone is plugged in) and lyrics: mode (off / current
   line / two lines), sources (who is asked first), position (media card / top centre / bottom centre) and timing
   offset (−3 s … +3 s).
+- **Updates.** "Check for updates" in the settings downloads a new version in the app and opens Android's
+  installer. A new main version, such as 2.0.0, opens its page on GitHub instead. Below Android 7 the browser
+  downloads the APK.
 
 ## What CarPlay needs
 

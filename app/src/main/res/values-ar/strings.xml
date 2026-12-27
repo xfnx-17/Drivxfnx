@@ -488,6 +488,12 @@
     <string name="open_play_store">فتح متجر Play</string>
     <string name="open_github_releases">فتح إصدارات GitHub</string>
     <string name="download_apk">تنزيل APK</string>
+    <string name="update_in_app_message">الإصدار %1$s متاح. ينزّله Drivxfnx ثم يطلب منك Android تثبيته. في المرة الأولى يطلب منك Android أيضًا السماح بالتثبيت من Drivxfnx.</string>
+    <string name="update_major_message">الإصدار %1$s تحديث كبير. تعرض صفحته على GitHub ما يتغير وتحتوي على ملف APK.</string>
+    <string name="update_downloading">جارٍ تنزيل الإصدار %1$s</string>
+    <string name="update_download_failed">تعذر تنزيل التحديث أو فتحه. تحقق من اتصال الإنترنت وحاول مرة أخرى، أو احصل على ملف APK من GitHub.</string>
+    <string name="update_refused">الملف الذي تم تنزيله ليس تحديثًا صالحًا لهذا التطبيق، لذلك تم حذفه.</string>
+    <string name="update_no_browser">تعذر فتح أي متصفح. افتح هذا العنوان على هاتفك: %1$s</string>
     <string name="about_title">حول Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

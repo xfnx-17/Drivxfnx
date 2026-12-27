@@ -487,6 +487,12 @@
     <string name="open_play_store">Play Áruház megnyitása</string>
     <string name="open_github_releases">GitHub-kiadások megnyitása</string>
     <string name="download_apk">APK letöltése</string>
+    <string name="update_in_app_message">Elérhető a(z) %1$s verzió. A Drivxfnx letölti, majd az Android megkérdezi, hogy telepíti-e. Az első alkalommal az Android arra is engedélyt kér, hogy a Drivxfnx alkalmazást telepíthessen.</string>
+    <string name="update_major_message">A(z) %1$s verzió nagy frissítés. A GitHub-oldala megmutatja a változásokat, és ott van az APK is.</string>
+    <string name="update_downloading">A(z) %1$s verzió letöltése</string>
+    <string name="update_download_failed">A frissítést nem sikerült letölteni vagy megnyitni. Ellenőrizze az internetkapcsolatot, és próbálja újra, vagy töltse le az APK-t a GitHubról.</string>
+    <string name="update_refused">A letöltött fájl nem érvényes frissítése ennek az alkalmazásnak, ezért töröltük.</string>
+    <string name="update_no_browser">Nem sikerült böngészőt megnyitni. Nyissa meg ezt a címet a telefonján: %1$s</string>
     <string name="about_title">Az Drivxfnx névjegye</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

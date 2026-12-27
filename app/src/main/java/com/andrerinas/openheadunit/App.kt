@@ -25,6 +25,7 @@ import com.andrerinas.openheadunit.connection.usb.UsbPermissionAsks
 import com.andrerinas.openheadunit.ssl.ConscryptInitializer
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.AppThemeManager
+import com.andrerinas.openheadunit.utils.AppUpdate
 import com.andrerinas.openheadunit.utils.Settings
 import android.os.SystemClock
 import com.andrerinas.openheadunit.main.AppDrawerFragment
@@ -181,6 +182,7 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
                 OemAppManager.runAutoKillIfEnabled(this@App)
             }
         }
+        CoroutineScope(Dispatchers.IO).launch { AppUpdate.deleteInstalled(this@App) }
     }
 
     private var unlockedInitDone = false

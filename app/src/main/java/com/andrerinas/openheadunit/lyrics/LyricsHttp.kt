@@ -7,6 +7,7 @@ import com.andrerinas.openheadunit.ssl.ConscryptInitializer
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.HttpURLConnection
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
@@ -14,7 +15,7 @@ import javax.net.ssl.HttpsURLConnection
 class LyricsHttpException(val code: Int, val retryAfterSec: Long? = null) : IOException("HTTP $code")
 
 /**
- * Drivxfnx: the request every lyrics source makes, and the weather. Blocking: call it off the main thread.
+ * Drivxfnx: the request every lyrics source makes, the weather and the updates. Blocking: call it off the main thread.
  *
  * [context] lets Android < 5 use TLS 1.2 and up-to-date root certificates (Conscrypt), as
  * the platform HTTPS stack there can't reach these services.
@@ -30,13 +31,8 @@ class LyricsHttp(
 ) {
     /** The text at [url], or null when there is none (HTTP 404). */
     fun get(url: URL): String? {
-        val conn = LyricsNetworks.open(url, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network() else null, userAgent)
+        val conn = connect(url)
         try {
-            if (conn is HttpsURLConnection && context != null) {
-                ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
-            }
-            conn.connectTimeout = TIMEOUT_MS
-            conn.readTimeout = TIMEOUT_MS
             return when (val code = conn.responseCode) {
                 200 -> read(conn.inputStream)
                 404 -> null
@@ -45,6 +41,17 @@ class LyricsHttp(
         } finally {
             conn.disconnect()
         }
+    }
+
+    /** The connection to [url], for an answer that is no text. The caller reads and closes it. */
+    fun connect(url: URL): HttpURLConnection {
+        val conn = LyricsNetworks.open(url, if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) network() else null, userAgent)
+        if (conn is HttpsURLConnection && context != null) {
+            ConscryptInitializer.httpsSocketFactory(context)?.let { conn.sslSocketFactory = it }
+        }
+        conn.connectTimeout = TIMEOUT_MS
+        conn.readTimeout = TIMEOUT_MS
+        return conn
     }
 
     private fun read(input: InputStream): String = input.use {

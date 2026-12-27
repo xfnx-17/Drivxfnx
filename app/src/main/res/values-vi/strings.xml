@@ -528,6 +528,12 @@
     <string name="open_play_store">Mở Play Store</string>
     <string name="open_github_releases">Mở GitHub Releases</string>
     <string name="download_apk">Tải xuống APK</string>
+    <string name="update_in_app_message">Đã có phiên bản %1$s. Drivxfnx tải xuống, sau đó Android hỏi bạn có cài đặt không. Lần đầu, Android cũng yêu cầu bạn cho phép cài đặt từ Drivxfnx.</string>
+    <string name="update_major_message">Phiên bản %1$s là bản cập nhật lớn. Trang của nó trên GitHub cho biết những gì thay đổi và có APK.</string>
+    <string name="update_downloading">Đang tải xuống phiên bản %1$s</string>
+    <string name="update_download_failed">Không thể tải xuống hoặc mở bản cập nhật. Hãy kiểm tra kết nối internet và thử lại, hoặc lấy APK từ GitHub.</string>
+    <string name="update_refused">Tệp đã tải xuống không phải là bản cập nhật hợp lệ của ứng dụng này nên đã bị xóa.</string>
+    <string name="update_no_browser">Không thể mở trình duyệt nào. Hãy mở địa chỉ này trên điện thoại của bạn: %1$s</string>
     <string name="about_title">Giới thiệu Drivxfnx</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

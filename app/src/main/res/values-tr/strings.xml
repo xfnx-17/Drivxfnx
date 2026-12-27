@@ -513,6 +513,12 @@
     <string name="open_play_store">Play Store\'u Aç</string>
     <string name="open_github_releases">GitHub Releases\'ı Aç</string>
     <string name="download_apk">APK\'yı İndir</string>
+    <string name="update_in_app_message">%1$s sürümü mevcut. Drivxfnx sürümü indirir, ardından Android yüklemenizi ister. İlk seferde Android, Drivxfnx\'ten yüklemelere izin vermenizi de ister.</string>
+    <string name="update_major_message">%1$s sürümü büyük bir güncellemedir. GitHub sayfası nelerin değiştiğini gösterir ve APK\'yı içerir.</string>
+    <string name="update_downloading">%1$s sürümü indiriliyor</string>
+    <string name="update_download_failed">Güncelleme indirilemedi veya açılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin ya da APK\'yı GitHub\'dan alın.</string>
+    <string name="update_refused">İndirilen dosya bu uygulama için geçerli bir güncelleme değil, bu yüzden silindi.</string>
+    <string name="update_no_browser">Hiçbir tarayıcı açılamadı. Bu adresi telefonunuzda açın: %1$s</string>
     <string name="about_title">Drivxfnx Hakkında</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 

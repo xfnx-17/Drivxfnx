@@ -520,6 +520,12 @@
     <string name="open_play_store">Play ストアを開く</string>
     <string name="open_github_releases">GitHub Releases を開く</string>
     <string name="download_apk">APK をダウンロード</string>
+    <string name="update_in_app_message">バージョン %1$s が利用可能です。Drivxfnx がダウンロードした後、Android がインストールの確認を表示します。初回は、Drivxfnx からのインストールの許可も求められます。</string>
+    <string name="update_major_message">バージョン %1$s は大きなアップデートです。GitHub のページで変更内容を確認し、APK を入手できます。</string>
+    <string name="update_downloading">バージョン %1$s をダウンロード中</string>
+    <string name="update_download_failed">アップデートをダウンロードできないか、開けませんでした。インターネット接続を確認してもう一度試すか、GitHub から APK を入手してください。</string>
+    <string name="update_refused">ダウンロードしたファイルはこのアプリの有効なアップデートではないため、削除しました。</string>
+    <string name="update_no_browser">ブラウザを開けませんでした。スマートフォンでこのアドレスを開いてください: %1$s</string>
     <string name="about_title">Drivxfnxについて</string>
     <string name="copyright">© 2025-%d André Rinas</string>
 
