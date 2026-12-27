@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.connection.wifi.server
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.os.Build
 import android.os.SystemClock
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.aap.AapService
@@ -73,7 +74,10 @@ class WirelessServer(
     fun start() {
         val commManager = App.provide(service).commManager
 
-        nsdManager = service.getSystemService(Context.NSD_SERVICE) as? NsdManager
+        // Before 4.4 NsdManager returns before the system knows this app, and a registration that
+        // comes first crashes the system process: the whole unit restarts.
+        nsdManager = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) null
+            else service.getSystemService(Context.NSD_SERVICE) as? NsdManager
         if (nsdManager == null) {
             AppLog.e("WirelessServer: NsdManager not available on this device.")
         } else if (registerNsd) {

@@ -422,7 +422,7 @@ class AppDrawerFragment : DialogFragment() {
         body.addView(strip, FrameLayout.LayoutParams(dp(STRIP_DP), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END))
 
         progress = ProgressBar(ctx).apply {
-            indeterminateTintList = ColorStateList.valueOf(DRAWER_ACCENT)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) indeterminateTintList = ColorStateList.valueOf(DRAWER_ACCENT)
             visibility = View.GONE
         }
         body.addView(progress, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
