@@ -1049,7 +1049,9 @@ class SettingsFragment : Fragment() {
         if (budget == VideoFaultInjector.UNLIMITED_BUDGET) "Whole session" else "$budget faults"
 
     private fun updateSettingsList() {
-        val app = App.provide(requireContext())
+        // A page made anew is dropped before its lifecycle starts, so its scope is never cancelled
+        // and a check started by the list still ends here.
+        val app = App.provide(context ?: return)
         val scrollState = settingsRecyclerView.layoutManager?.onSaveInstanceState()
         val items = mutableListOf<SettingItem>()
         scopeNotice()?.let { items.add(it) }
