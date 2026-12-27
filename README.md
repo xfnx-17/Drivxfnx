@@ -30,7 +30,7 @@ head unit into a display for your phone.
   offset (−3 s … +3 s).
 - **Updates.** "Check for updates" in the settings downloads a new version in the app and opens Android's
   installer. A new main version, such as 2.0.0, opens its page on GitHub instead. Below Android 7 the browser
-  downloads the APK.
+  downloads the APK. If an old browser cannot do that, use a USB stick.
 
 ## What CarPlay needs
 
