@@ -50,6 +50,8 @@ data class AppVersion(
             if (parts.size > 1) {
                 val suffix = parts[1].lowercase()
                 when {
+                    // Drivxfnx: "1.0.1-test" comes before 1.0.1, so its testers get the real one.
+                    suffix.startsWith("test") -> stage = 0
                     suffix.startsWith("alpha") -> {
                         stage = 0
                         preNum = suffix.removePrefix("alpha").toIntOrNull() ?: 0
@@ -85,8 +87,10 @@ data class UpdateInfo(
 
 object UpdateChecker {
     private const val TAG = "UpdateChecker"
+    private const val STABLE = 3
 
-    private const val GITHUB_RELEASES_API = "https://api.github.com/repos/xfnx-17/Drivxfnx/releases?per_page=5"
+    /** All of one page: many test versions in a row must not push the newest real one off the list. */
+    private const val GITHUB_RELEASES_API = "https://api.github.com/repos/xfnx-17/Drivxfnx/releases?per_page=100"
     const val GITHUB_RELEASES_WEB = "https://github.com/xfnx-17/Drivxfnx/releases"
 
     fun isPlayStoreInstallation(context: Context): Boolean {
@@ -124,12 +128,15 @@ object UpdateChecker {
             val rel = releasesJson.getJSONObject(i)
             // Drivxfnx: a pre-release is a test version, for nobody but its testers.
             if (rel.optBoolean("draft", false) || rel.optBoolean("prerelease", false)) continue
-            releases.add(UpdateLinkPolicy.Release(
+            val release = UpdateLinkPolicy.Release(
                 tag = rel.optString("tag_name", ""),
                 pageUrl = rel.optString("html_url", GITHUB_RELEASES_WEB),
                 assets = assetPairs(rel.optJSONArray("assets"))
-            ))
+            )
+            // Its name tells it too, if the box "pre-release" on GitHub was forgotten.
+            if (UpdateLinkPolicy.versionOf(release)?.first?.preReleaseStage == STABLE) releases.add(release)
         }
+        if (releases.isEmpty()) throw IOException("no release in the answer")
         releases.filter(UpdateLinkPolicy::tagDisagrees).forEach {
             AppLog.w("$TAG: release tag ${it.tag} disagrees with its APK name; using the APK's version")
         }

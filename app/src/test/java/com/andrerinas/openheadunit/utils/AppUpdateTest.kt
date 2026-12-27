@@ -8,6 +8,7 @@ import android.content.pm.Signature
 import androidx.core.content.FileProvider
 import com.andrerinas.openheadunit.App
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -24,6 +25,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -57,8 +59,8 @@ class AppUpdateTest {
         override fun getInputStream() = body
     }
 
-    private fun load(answer: Answer, max: Long = 1_000_000, onPercent: (Int) -> Unit = {}) =
-        runBlocking { AppUpdate.download(context, link, max, { answer }, onPercent) }
+    private fun load(answer: Answer, max: Long = 1_000_000, check: (File) -> Boolean = { true }, onPercent: (Int) -> Unit = {}) =
+        runBlocking { AppUpdate.download(context, link, max, { answer }, check, onPercent) }
 
     private fun failsAndLeavesNothing(message: String, block: () -> Unit) {
         val failure = try { block(); null } catch (e: IOException) { e }
@@ -96,6 +98,7 @@ class AppUpdateTest {
                 override fun read() = if (sent++ < 4) 1 else throw IOException("reset")
             }))
         }
+        failsAndLeavesNothing("complete, but no update") { load(Answer(200, 3, ByteArrayInputStream(ByteArray(3))), check = { false }) }
     }
 
     @Test
@@ -107,7 +110,18 @@ class AppUpdateTest {
     fun `cancel stops the download and leaves no file`() = runBlocking {
         val job: Job = launch {
             val answer = Answer(200, 1_000_000, object : InputStream() { override fun read() = 1 })
-            AppUpdate.download(context, link, 1_000_000, { answer }) { if (it >= 10) throw CancellationException("Cancel") }
+            AppUpdate.download(context, link, 1_000_000, { answer }, { true }) { if (it >= 10) throw CancellationException("Cancel") }
+        }
+        job.join()
+        assertTrue(job.isCancelled)
+        assertFalse(apk.exists())
+    }
+
+    @Test
+    fun `cancel while the file is checked leaves no file either`() = runBlocking {
+        lateinit var job: Job
+        job = launch(start = CoroutineStart.LAZY) {
+            AppUpdate.download(context, link, 1_000, { Answer(200, 3, ByteArrayInputStream(ByteArray(3))) }, { job.cancel(); true }) {}
         }
         job.join()
         assertTrue(job.isCancelled)

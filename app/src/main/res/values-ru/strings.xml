@@ -521,7 +521,7 @@
     <string name="about_title">О приложении Drivxfnx</string>
     <string name="download_apk">Скачать APK</string>
     <string name="update_in_app_message">Доступна версия %1$s. Drivxfnx скачает её, затем Android предложит установить. В первый раз Android также попросит разрешить установку из Drivxfnx.</string>
-    <string name="update_major_message">Версия %1$s — большое обновление. На её странице в GitHub описаны изменения и есть APK.</string>
+    <string name="update_major_message">Версия %1$s: большое обновление. На её странице в GitHub описаны изменения и есть APK.</string>
     <string name="update_downloading">Скачивание версии %1$s</string>
     <string name="update_download_failed">Не удалось скачать или открыть обновление. Проверьте подключение к интернету и попробуйте ещё раз или скачайте APK с GitHub.</string>
     <string name="update_refused">Скачанный файл не является правильным обновлением этого приложения, поэтому он удалён.</string>

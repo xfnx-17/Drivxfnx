@@ -204,7 +204,7 @@ class SettingsFragment : Fragment() {
         // Audio
         "enableAudioSink", "audioStreamSettings", "audioMatchingMode", "audioMatchingModeHint", "useAAudioOutput", "micSettings", "audioVolumeOffsets",
         // Info
-        "version", "about", "support"
+        "version", "check_for_updates", "about", "support"
     )
 
     // Local state to hold changes before saving
@@ -6228,7 +6228,7 @@ class SettingsFragment : Fragment() {
     }
 
     private fun handleCheckForUpdates() {
-        val ctx = context ?: return
+        val ctx = activity ?: return
         ToastUtils.showToast(ctx, R.string.checking_for_updates, Toast.LENGTH_SHORT, force = true)
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -6260,7 +6260,7 @@ class SettingsFragment : Fragment() {
                             val open = { choice: UpdateLinkPolicy.Choice ->
                                 val apk = choice == UpdateLinkPolicy.Choice.APK
                                 if (apk && info.inApp) {
-                                    downloadUpdate(ctx, viewLifecycleOwner, info)
+                                    downloadUpdate(ctx, info)
                                 } else {
                                     val link = if (apk) info.apkUrl ?: info.releaseUrl else info.releaseUrl
                                     AppLog.i("SettingsFragment: opening update link (${if (apk) "apk" else "release page"}) $link")

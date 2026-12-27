@@ -40,6 +40,8 @@ class AppVersionTest {
         val beta1 = AppVersion.parse("3.5.0-beta1")!!
         val beta2 = AppVersion.parse("3.5.0-beta2")!!
         val stable = AppVersion.parse("3.5.0")!!
+        assertTrue(AppVersion.parse("3.5.0-test")!! < stable)
+        assertTrue(AppVersion.parse("3.5.0-test")!! > AppVersion.parse("3.4.9")!!)
         val nextPatch = AppVersion.parse("3.5.1")!!
         val oldStable = AppVersion.parse("3.4.0")!!
 

@@ -16,6 +16,9 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** The loaded file is not a newer version of this app by the same signer. */
+class NotAnUpdateException : IOException("not an update for this app")
+
 /** Drivxfnx: loads a new version inside the app and hands it to Android's installer, which asks the user. */
 object AppUpdate {
     private const val TAG = "AppUpdate"
@@ -27,12 +30,16 @@ object AppUpdate {
     /** Always the same file, in the private storage: no other app can swap it after [isUpdate]. */
     internal fun file(context: Context) = File(context.cacheDir, "update/Drivxfnx.apk")
 
-    /** The complete file at [link]. [onPercent] is called off the main thread, never when the size is unknown. */
+    /**
+     * The complete file at [link], once [check] accepts it; any other file is deleted. [onPercent] is called off
+     * the main thread, never when the size is unknown.
+     */
     suspend fun download(
         context: Context,
         link: String,
         max: Long = MAX_BYTES,
         connect: (URL) -> HttpURLConnection = LyricsHttp(context) { LyricsNetworks.pick(context)?.first }::connect,
+        check: (File) -> Boolean = { isUpdate(context, it) },
         onPercent: (Int) -> Unit,
     ): File = withContext(Dispatchers.IO) {
         oneAtATime.withLock {
@@ -66,6 +73,9 @@ object AppUpdate {
                 } finally {
                     conn.disconnect()
                 }
+                // Under the lock, and before a cancelled one leaves: the next download writes the same file.
+                if (!check(file)) throw NotAnUpdateException()
+                ensureActive()
                 complete = true
                 file
             } finally {
@@ -87,11 +97,19 @@ object AppUpdate {
         }
     }
 
-    /** Frees the space of a file that was loaded before this version was installed. */
-    fun deleteInstalled(context: Context) {
-        val file = file(context)
-        val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-        if (file.exists() && file.lastModified() < installed) AppLog.i("$TAG: installed, file deleted: ${file.delete()}")
+    /** Frees the space of a file that is installed by now. By its version: the clock of a head unit is often wrong. */
+    @Suppress("DEPRECATION")
+    suspend fun deleteInstalled(context: Context) = oneAtATime.withLock {
+        try {
+            val file = file(context)
+            if (file.exists()) {
+                val pm = context.packageManager
+                val loaded = pm.getPackageArchiveInfo(file.path, 0)?.versionCode ?: 0
+                if (loaded <= pm.getPackageInfo(context.packageName, 0).versionCode) AppLog.i("$TAG: installed, file deleted: ${file.delete()}")
+            }
+        } catch (e: Exception) {
+            AppLog.e("$TAG: could not look at the loaded file", e) // This runs at every start of the app.
+        }
     }
 
     /** Opens Android's installer. It asks for the "install unknown apps" permission itself. False if there is none. */

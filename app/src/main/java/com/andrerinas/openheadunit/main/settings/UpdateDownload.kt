@@ -1,14 +1,17 @@
 package com.andrerinas.openheadunit.main.settings
 
 import android.content.Context
+import android.widget.Toast
 import android.widget.FrameLayout
 import android.widget.ProgressBar
-import androidx.lifecycle.LifecycleOwner
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.withResumed
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.AppUpdate
+import com.andrerinas.openheadunit.utils.NotAnUpdateException
+import com.andrerinas.openheadunit.utils.ToastUtils
 import com.andrerinas.openheadunit.utils.UpdateChecker
 import com.andrerinas.openheadunit.utils.UpdateInfo
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -22,49 +25,53 @@ import java.io.File
 
 /**
  * Drivxfnx: loads the new version while a dialog shows how far it is, then opens Android's installer.
- * Whatever goes wrong, the user still gets to the page on GitHub.
+ * Whatever goes wrong, the user still gets to the page on GitHub. It goes on when the settings are left:
+ * the dialog belongs to [activity], not to a page in it.
  */
 internal fun downloadUpdate(
-    context: Context,
-    owner: LifecycleOwner,
+    activity: ComponentActivity,
     info: UpdateInfo,
-    load: suspend (onPercent: (Int) -> Unit) -> File = { AppUpdate.download(context.applicationContext, info.apkUrl!!, onPercent = it) },
-): Job = owner.lifecycleScope.launch {
+    load: suspend (onPercent: (Int) -> Unit) -> File = { AppUpdate.download(activity.applicationContext, info.apkUrl!!, onPercent = it) },
+): Job = activity.lifecycleScope.launch {
     val self = coroutineContext[Job]!!
-    val builder = MaterialAlertDialogBuilder(context, R.style.DarkAlertDialog)
+    var stopped = false
+    val stop = { stopped = true; self.cancel() }
+    val builder = MaterialAlertDialogBuilder(activity, R.style.DarkAlertDialog)
     val bar = ProgressBar(builder.context, null, android.R.attr.progressBarStyleHorizontal).apply { isIndeterminate = true }
-    val margin = (24 * context.resources.displayMetrics.density).toInt()
+    val margin = (24 * activity.resources.displayMetrics.density).toInt()
     val dialog = builder
-        .setTitle(context.getString(R.string.update_downloading, info.latestVersionName))
+        .setTitle(activity.getString(R.string.update_downloading, info.latestVersionName))
         .setView(FrameLayout(builder.context).apply { setPadding(margin, margin / 2, margin, 0); addView(bar) })
-        .setNegativeButton(R.string.cancel) { _, _ -> self.cancel() }
-        .setOnCancelListener { self.cancel() }
+        .setNegativeButton(R.string.cancel) { _, _ -> stop() }
+        .setOnCancelListener { stop() }
         .create()
     dialog.setCanceledOnTouchOutside(false)
     dialog.show()
 
     // Not a child of this job: a read that still waits for the network must not hold the dialog open.
     val loading = CoroutineScope(Dispatchers.IO).async {
-        val apk = load { percent -> bar.post { bar.isIndeterminate = false; bar.progress = percent } }
-        if (AppUpdate.isUpdate(context, apk)) apk else null.also { apk.delete() }
+        load { percent -> bar.post { bar.isIndeterminate = false; bar.progress = percent } }
     }
-    var problem = R.string.update_refused
+    var problem = R.string.update_download_failed
     val apk = try {
         loading.await()
     } catch (e: CancellationException) {
+        // ponytail: a screen that is made anew, as when day turns to night, ends the download. Keep it in App if users meet that.
+        if (!stopped) ToastUtils.showToast(activity.applicationContext, problem, Toast.LENGTH_LONG, force = true)
         throw e
+    } catch (e: NotAnUpdateException) {
+        problem = R.string.update_refused
+        null
     } catch (e: Exception) {
         AppLog.e("AppUpdate: download failed", e)
-        problem = R.string.update_download_failed
         null
     } finally {
         loading.cancel()
         dialog.dismiss()
     }
     // Android lets no app open another one from the background.
-    owner.lifecycle.withResumed {
-        if (apk == null) showUpdateProblem(context, problem, info.releaseUrl)
-        else if (!AppUpdate.install(context, apk)) showUpdateProblem(context, R.string.update_download_failed, info.releaseUrl)
+    activity.lifecycle.withResumed {
+        if (apk == null || !AppUpdate.install(activity, apk)) showUpdateProblem(activity, problem, info.releaseUrl)
     }
 }
 

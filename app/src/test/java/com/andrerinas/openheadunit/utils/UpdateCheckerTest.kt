@@ -3,11 +3,13 @@ package com.andrerinas.openheadunit.utils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.IOException
 
 /** What "Check for updates" makes of the list of releases that GitHub sends. */
 @RunWith(RobolectricTestRunner::class)
@@ -21,8 +23,8 @@ class UpdateCheckerTest {
          "assets": [${if (apk) """{"name": "Drivxfnx-$version.apk", "state": "uploaded",
             "browser_download_url": "$releases/download/v$version/Drivxfnx-$version.apk"}""" else ""}]}"""
 
-    private fun read(vararg listed: String, android: Int = 27) =
-        UpdateChecker.read(listed.joinToString(",", "[", "]"), "1.0.0", isPlayStore = false, android = android)
+    private fun read(vararg listed: String, android: Int = 27, current: String = "1.0.0") =
+        UpdateChecker.read(listed.joinToString(",", "[", "]"), current, isPlayStore = false, android = android)
 
     @Test
     fun `a small new version is loaded inside the app`() {
@@ -61,6 +63,20 @@ class UpdateCheckerTest {
     fun `test versions and drafts are offered to nobody`() {
         val got = read(release("1.0.2-test", """"prerelease": true,"""), release("1.0.3", """"draft": true,"""), release("1.0.0"))
         assertFalse(got.isUpdateAvailable)
+        assertFalse("the box was forgotten", read(release("1.0.2-test"), release("1.0.0")).isUpdateAvailable)
+    }
+
+    @Test
+    fun `whoever runs a test version gets the real one`() {
+        assertTrue(read(release("1.0.1"), current = "1.0.1-test").inApp)
+        assertFalse(read(release("1.0.0"), current = "1.0.1-test").isUpdateAvailable)
+    }
+
+    @Test
+    fun `an answer without any release is no proof that the app is up to date`() {
+        assertThrows(IOException::class.java) { read() }
+        assertThrows(IOException::class.java) { read(release("1.0.2-test", """"prerelease": true,""")) }
+        assertThrows(IOException::class.java) { read(release("latest")) }
     }
 
     @Test

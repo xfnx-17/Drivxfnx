@@ -11,9 +11,11 @@ import androidx.appcompat.app.AppCompatActivity
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.AppUpdate
+import com.andrerinas.openheadunit.utils.NotAnUpdateException
 import com.andrerinas.openheadunit.utils.UpdateInfo
 import com.andrerinas.openheadunit.utils.forgetFileProviderFolders
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +29,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -53,10 +56,9 @@ class UpdateDownloadTest {
         signatures = arrayOf(Signature(by.toByteArray()))
     }
 
-    private fun installed(version: Int, at: Long = 0) = shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).apply {
+    private fun installed(version: Int) = shadowOf(app.packageManager).getInternalMutablePackageInfo(app.packageName).apply {
         versionCode = version
         signatures = arrayOf(Signature("me".toByteArray()))
-        lastUpdateTime = at
     }
 
     /** A download that ends with a file signed by [signer]. */
@@ -83,23 +85,22 @@ class UpdateDownloadTest {
 
     @Test
     fun `a good file goes to the installer`() {
-        await(downloadUpdate(activity, activity, info) { loaded("me") })
+        await(downloadUpdate(activity, info) { loaded("me") })
         assertFalse(dialog().isShowing)
         assertEquals("application/vnd.android.package-archive", started()?.type)
         assertTrue(apk.exists())
     }
 
     @Test
-    fun `a file of another signer is deleted and never reaches the installer`() {
-        await(downloadUpdate(activity, activity, info) { loaded("other") })
+    fun `a refused file never reaches the installer`() {
+        await(downloadUpdate(activity, info) { throw NotAnUpdateException() })
         assertNull(started())
-        assertFalse(apk.exists())
         assertEquals(activity.getString(R.string.update_refused), message())
     }
 
     @Test
     fun `a failed download offers the page of the release`() {
-        await(downloadUpdate(activity, activity, info) { throw IOException("reset") })
+        await(downloadUpdate(activity, info) { throw IOException("reset") })
         assertEquals(activity.getString(R.string.update_download_failed), message())
         dialog().getButton(DialogInterface.BUTTON_POSITIVE).performClick()
         shadowOf(Looper.getMainLooper()).idle()
@@ -109,12 +110,13 @@ class UpdateDownloadTest {
     @Test
     fun `cancel ends it at once, also while the network does not answer`() {
         val answer = CountDownLatch(1)
-        val job = downloadUpdate(activity, activity, info) { answer.await(); loaded("me") }
+        val job = downloadUpdate(activity, info) { answer.await(); loaded("me") }
         shadowOf(Looper.getMainLooper()).idle()
         assertTrue(dialog().isShowing)
         dialog().getButton(DialogInterface.BUTTON_NEGATIVE).performClick()
         await(job)
         assertFalse(dialog().isShowing)
+        assertNull("the user knows", ShadowToast.getLatestToast())
         answer.countDown()
         Thread.sleep(200)
         shadowOf(Looper.getMainLooper()).idle()
@@ -123,7 +125,7 @@ class UpdateDownloadTest {
 
     @Test
     fun `the installer waits until the app is in front again`() {
-        val job = downloadUpdate(activity, activity, info) { loaded("me") }
+        val job = downloadUpdate(activity, info) { loaded("me") }
         screen.pause().stop()
         repeat(40) { Thread.sleep(5); shadowOf(Looper.getMainLooper()).idle() }
         assertNull(started())
@@ -135,22 +137,23 @@ class UpdateDownloadTest {
     @Test
     fun `a closed screen closes the dialog`() {
         val answer = CountDownLatch(1)
-        val job = downloadUpdate(activity, activity, info) { answer.await(); loaded("me") }
+        val job = downloadUpdate(activity, info) { answer.await(); loaded("me") }
         shadowOf(Looper.getMainLooper()).idle()
         val open = dialog()
         screen.pause().stop().destroy()
         await(job)
         assertFalse(open.isShowing)
+        assertEquals(app.getString(R.string.update_download_failed), ShadowToast.getTextOfLatestToast())
         answer.countDown()
     }
 
     @Test
     fun `the file is deleted once the new version is installed`() {
         loaded("me")
-        AppUpdate.deleteInstalled(app)
+        runBlocking { AppUpdate.deleteInstalled(app) }
         assertTrue("not installed yet", apk.exists())
-        installed(version = 162, at = apk.lastModified() + 60_000)
-        AppUpdate.deleteInstalled(app)
+        installed(version = 162)
+        runBlocking { AppUpdate.deleteInstalled(app) }
         assertFalse(apk.exists())
     }
 }
