@@ -59,6 +59,12 @@
 # Drivxfnx: instantiated by Shizuku in the same way.
 -keep class com.andrerinas.openheadunit.utils.SUExecutor$ShizukuImpl$PrivilegedService { *; }
 
+# --- Classes the system has too (Drivxfnx) ---
+# dexmaker brings com.android.dex along. Up to Android 7.1 the system has classes of the same name and
+# takes its own. Without this rule R8 merges other code into them, which is then missing there: the
+# app did not start on Android 7.0.
+-keep class com.android.dex.** { *; }
+
 # --- Names (Drivxfnx) ---
 # The code is open source, so renaming it hides nothing. Class names are used as text: every line of
 # an exported log starts with "Class.method", and the automation state is a class name.
